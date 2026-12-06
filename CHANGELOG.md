@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this package are recorded in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## 1.0.0 - 2026-12-06
+
+First public release.
+
+### Added
+
+- `TheRundown` client with a typed method for every REST endpoint of the API: V2 (`sports`, `events`, `markets`, `odds`, `futures`, `teams`, `players`, `stats`, `promotions`, `reference`, `public`) and legacy V1 (`client.v1`).
+- Typed parameters and typed responses for every endpoint, generated from the API's OpenAPI description and checked against live responses.
+- `...All` methods that page through cursor endpoints as async iterators.
+- API key from the `apiKey` option or the `THERUNDOWN_API_KEY` environment variable, sent in the `X-TheRundown-Key` header or, with `auth: "query"`, as the `key` query parameter. The key is removed from error messages and URLs.
+- Retries with exponential backoff and jitter for connection errors, timeouts, 408, 429 and 5xx responses, honoring `Retry-After`. Configurable for the client and for one call.
+- Timeouts for the client and for one call, and cancellation with an `AbortSignal`.
+- Typed errors: `APIError` with `status`, `code`, `message`, `requestId`, `headers` and `body`, and the subclasses `BadRequestError`, `AuthenticationError`, `PermissionDeniedError`, `NotFoundError`, `RateLimitError` and `ServerError`; plus `APIConnectionError`, `APITimeoutError`, `MissingAPIKeyError` and `InvalidArgumentError`.
+- Usage and rate-limit headers on every response (`response.datapoints`, `response.datapointsRemaining`, `response.rateLimit`, `response.tier` and more).
+- WebSocket streams: `client.stream.markets()`, `client.stream.multiplexed()` and `client.stream.v1()`, with typed messages, heartbeat monitoring, automatic reconnect with backoff, resubscribe after reconnect, play-by-play resume, gap detection and a clean close.
+- ESM and CommonJS builds with type declarations. No runtime dependencies. Node.js 18 and later.

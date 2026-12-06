@@ -1,0 +1,82 @@
+{
+  "name": "therundown",
+  "version": "1.0.0",
+  "description": "Official TypeScript and JavaScript SDK for TheRundown sports data API: real-time odds from 25+ sportsbooks, scores, schedules, player props and a live WebSocket stream.",
+  "keywords": [
+    "therundown",
+    "sports data api",
+    "sports betting",
+    "odds api",
+    "sportsbook odds",
+    "live odds",
+    "player props",
+    "websocket",
+    "typescript",
+    "sdk"
+  ],
+  "homepage": "https://docs.therundown.io",
+  "bugs": {
+    "url": "https://github.com/TheRundown/therundown-typescript/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheRundown/therundown-typescript.git"
+  },
+  "license": "MIT",
+  "author": "TheRundown (https://therundown.io)",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "generate": "python3 codegen/generate.py --lang ts --out . && prettier --write src/models.ts src/params.ts src/resources src/stream/payloads.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/write-dist-package-json.mjs",
+    "typecheck": "tsc -p tsconfig.typecheck.json",
+    "test": "npm run build && node --test test/*.test.mjs test/*.test.cjs",
+    "test:integration": "npm run build && node --test test/integration/*.test.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint:package": "publint && attw --pack .",
+    "prepare": "npm run build"
+  },
+  "peerDependencies": {
+    "ws": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ws": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@types/node": "18.19.130",
+    "prettier": "3.10.2",
+    "publint": "0.3.25",
+    "typescript": "5.9.3",
+    "ws": "8.23.1"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
