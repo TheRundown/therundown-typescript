@@ -38,10 +38,10 @@ function buildArgs(op) {
 }
 
 describe("operations.json", () => {
-  it("has 78 rows with unique operation ids and calls", () => {
-    assert.equal(operations.length, 78);
-    assert.equal(new Set(operations.map((op) => op.operationId)).size, 78);
-    assert.equal(new Set(operations.map((op) => op.call)).size, 78);
+  it("has 82 rows with unique operation ids and calls", () => {
+    assert.equal(operations.length, 82);
+    assert.equal(new Set(operations.map((op) => op.operationId)).size, 82);
+    assert.equal(new Set(operations.map((op) => op.call)).size, 82);
   });
 
   it("resolves every call to a function on the client", () => {
@@ -99,7 +99,7 @@ describe("keyless operations", () => {
   it("splits the rows into both groups", () => {
     assert.ok(keyless.length > 0);
     assert.ok(keyed.length > 0);
-    assert.equal(keyless.length + keyed.length, 78);
+    assert.equal(keyless.length + keyed.length, 82);
   });
 
   for (const op of keyless) {

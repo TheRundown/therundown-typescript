@@ -9,6 +9,8 @@ import type {
   BestPricesResponse,
   BulkConsensusResponse,
   ConsensusResponse,
+  DislocationsResponse,
+  OddsSampleResponse,
   OutlierResponse,
   ParlayBookRequest,
   ParlayBookResponse,
@@ -22,6 +24,9 @@ import type {
   OddsConsensusByDateParams,
   OddsConsensusForEventParams,
   OddsConsensusParams,
+  OddsDislocationsByDateParams,
+  OddsDislocationsForEventParams,
+  OddsDislocationsParams,
   OddsOutliersByDateParams,
   OddsOutliersParams,
   OddsParlayBookParams,
@@ -30,7 +35,8 @@ import type {
 } from "../params.js";
 
 /**
- * Derived odds views: best price, consensus, steamers, outliers and same-book parlay prices.
+ * Derived odds views: best price, consensus, dislocations, steamers, outliers, sample showcase and
+ * same-book parlay prices.
  *
  * Reach it as `client.odds`.
  */
@@ -329,6 +335,175 @@ export class Odds extends APIResource {
         ],
         operationId: "v2GetConsensusBySportAndDate",
       },
+      options,
+    );
+  }
+
+  /**
+   * Get cross-venue dislocations.
+   *
+   * Scan a single event for ranked positive-edge dislocations where prediction exchanges or retail
+   * sportsbooks quote a price richer than the de-vigged fair-value sportsbook consensus for
+   * prematch two-way markets. Authenticate with X-TheRundown-Key (recommended) or key=. Requires
+   * Ultra+ API access (Ultra, Super, Mega, Max or Enterprise); web access separately admits Pro+
+   * and active HedgeMaker pass or add-on sessions. Exchanges never vote in the sportsbook
+   * consensus core.
+   *
+   * `GET /api/v2/odds/dislocations`
+   *
+   * @param params - Query parameters. Required: `eventId`.
+   * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
+   * @returns `{ data, response }`: the parsed body and the response details (status, headers,
+   *   usage).
+   */
+  async dislocations(
+    params: OddsDislocationsParams,
+    options?: RequestOptions,
+  ): Promise<APIResult<DislocationsResponse>> {
+    return this.client.request<DislocationsResponse>(
+      {
+        method: "GET",
+        path: path`/api/v2/odds/dislocations`,
+        query: [
+          ["event_id", q.str(params.eventId)],
+          ["odds_format", q.str(params?.oddsFormat)],
+          ["market_id", q.str(params?.marketId)],
+          ["period_id", q.str(params?.periodId)],
+          ["line", q.str(params?.line)],
+          ["include_alternates", q.bool(params?.includeAlternates)],
+          ["affiliate_ids", q.csv(params?.affiliateIds)],
+          ["venue_type", q.str(params?.venueType)],
+          ["min_edge_bps", q.str(params?.minEdgeBps)],
+          ["min_liquidity_usd", q.str(params?.minLiquidityUsd)],
+          ["sort", q.str(params?.sort)],
+          ["devig", q.str(params?.devig)],
+          ["min_books", q.str(params?.minBooks)],
+          ["limit", q.str(params?.limit)],
+        ],
+        operationId: "v2GetDislocations",
+      },
+      options,
+    );
+  }
+
+  /**
+   * Get event cross-venue dislocations.
+   *
+   * Path-parameter equivalent of GET /api/v2/odds/dislocations. Scans a single event for ranked
+   * positive-edge dislocations across prediction exchanges and/or retail sportsbooks versus
+   * de-vigged fair-value sportsbook consensus. Authenticate with X-TheRundown-Key (recommended) or
+   * key=. Requires Ultra+ API access; web access separately admits Pro+ and active HedgeMaker pass
+   * or add-on sessions.
+   *
+   * `GET /api/v2/events/{eventID}/odds/dislocations`
+   *
+   * @param eventId - Canonical V2 event identifier.
+   * @param params - Optional query parameters.
+   * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
+   * @returns `{ data, response }`: the parsed body and the response details (status, headers,
+   *   usage).
+   */
+  async dislocationsForEvent(
+    eventId: string,
+    params?: OddsDislocationsForEventParams,
+    options?: RequestOptions,
+  ): Promise<APIResult<DislocationsResponse>> {
+    return this.client.request<DislocationsResponse>(
+      {
+        method: "GET",
+        path: path`/api/v2/events/${eventId}/odds/dislocations`,
+        query: [
+          ["odds_format", q.str(params?.oddsFormat)],
+          ["market_id", q.str(params?.marketId)],
+          ["period_id", q.str(params?.periodId)],
+          ["line", q.str(params?.line)],
+          ["include_alternates", q.bool(params?.includeAlternates)],
+          ["affiliate_ids", q.csv(params?.affiliateIds)],
+          ["venue_type", q.str(params?.venueType)],
+          ["min_edge_bps", q.str(params?.minEdgeBps)],
+          ["min_liquidity_usd", q.str(params?.minLiquidityUsd)],
+          ["sort", q.str(params?.sort)],
+          ["devig", q.str(params?.devig)],
+          ["min_books", q.str(params?.minBooks)],
+          ["limit", q.str(params?.limit)],
+        ],
+        operationId: "v2GetEventDislocations",
+      },
+      options,
+    );
+  }
+
+  /**
+   * Get cross-venue dislocations by sport and date.
+   *
+   * Scan an entire prematch sport/date slate for ranked positive-edge dislocations across
+   * prediction exchanges and/or retail sportsbooks versus de-vigged fair-value sportsbook
+   * consensus. Authenticate with X-TheRundown-Key (recommended) or key=. Requires Ultra+ API
+   * access; web access separately admits Pro+ and active HedgeMaker pass or add-on sessions. Each
+   * returned dislocation row costs one data point (minimum 1 for an empty response).
+   *
+   * `GET /api/v2/sports/{sportID}/odds/dislocations/{date}`
+   *
+   * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
+   *   every ID.
+   * @param date - Target slate date in YYYY-MM-DD format.
+   * @param params - Optional query parameters.
+   * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
+   * @returns `{ data, response }`: the parsed body and the response details (status, headers,
+   *   usage).
+   */
+  async dislocationsByDate(
+    sportId: number,
+    date: DateInput,
+    params?: OddsDislocationsByDateParams,
+    options?: RequestOptions,
+  ): Promise<APIResult<DislocationsResponse>> {
+    return this.client.request<DislocationsResponse>(
+      {
+        method: "GET",
+        path: path`/api/v2/sports/${sportId}/odds/dislocations/${q.date(date)}`,
+        query: [
+          ["offset", q.str(params?.offset)],
+          ["odds_format", q.str(params?.oddsFormat)],
+          ["market_id", q.str(params?.marketId)],
+          ["period_id", q.str(params?.periodId)],
+          ["line", q.str(params?.line)],
+          ["include_alternates", q.bool(params?.includeAlternates)],
+          ["affiliate_ids", q.csv(params?.affiliateIds)],
+          ["venue_type", q.str(params?.venueType)],
+          ["min_edge_bps", q.str(params?.minEdgeBps)],
+          ["min_liquidity_usd", q.str(params?.minLiquidityUsd)],
+          ["sort", q.str(params?.sort)],
+          ["devig", q.str(params?.devig)],
+          ["min_books", q.str(params?.minBooks)],
+          ["sample_limit", q.str(params?.sampleLimit)],
+          ["limit", q.str(params?.limit)],
+        ],
+        operationId: "v2GetDislocationsBySportAndDate",
+      },
+      options,
+    );
+  }
+
+  /**
+   * Get a fixed V2 odds showcase sample.
+   *
+   * Returns a fixed, marked single-event V2 odds showcase for schema and coverage evaluation.
+   * Authenticate with X-TheRundown-Key (recommended) or key=. Returns X-Datapoints: 0 and consumes
+   * zero data points. Accessible even after a Free API key reaches its daily or monthly data-point
+   * cap. Demonstrates sharp and US sportsbooks (including Pinnacle), prediction exchanges (Kalshi,
+   * Polymarket, Polymarket US, Novig, ProphetX), player props, openers and closing snapshots,
+   * fair-value consensus, and cross-venue dislocations.
+   *
+   * `GET /api/v2/odds/sample`
+   *
+   * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
+   * @returns `{ data, response }`: the parsed body and the response details (status, headers,
+   *   usage).
+   */
+  async sample(options?: RequestOptions): Promise<APIResult<OddsSampleResponse>> {
+    return this.client.request<OddsSampleResponse>(
+      { method: "GET", path: path`/api/v2/odds/sample`, operationId: "v2GetOddsSample" },
       options,
     );
   }

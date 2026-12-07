@@ -3524,6 +3524,569 @@
     "call": "odds.consensusByDate"
   },
   {
+    "operationId": "v2GetDislocations",
+    "resource": [
+      "odds"
+    ],
+    "method": "dislocations",
+    "httpMethod": "GET",
+    "path": "/api/v2/odds/dislocations",
+    "keyless": false,
+    "paged": false,
+    "hasBody": false,
+    "body": null,
+    "pathArgs": [],
+    "queryArgs": [
+      {
+        "name": "event_id",
+        "kind": "string",
+        "required": true,
+        "value": "abc123",
+        "option": "eventId"
+      },
+      {
+        "name": "odds_format",
+        "kind": "enum",
+        "required": false,
+        "value": "probability",
+        "option": "oddsFormat"
+      },
+      {
+        "name": "market_id",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "marketId"
+      },
+      {
+        "name": "period_id",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "periodId"
+      },
+      {
+        "name": "line",
+        "kind": "int_or_string",
+        "required": false,
+        "value": "2026",
+        "option": "line"
+      },
+      {
+        "name": "include_alternates",
+        "kind": "boolean",
+        "required": false,
+        "value": true,
+        "option": "includeAlternates"
+      },
+      {
+        "name": "affiliate_ids",
+        "kind": "csv_int",
+        "required": false,
+        "value": [
+          19,
+          23
+        ],
+        "option": "affiliateIds"
+      },
+      {
+        "name": "venue_type",
+        "kind": "enum",
+        "required": false,
+        "value": "all",
+        "option": "venueType"
+      },
+      {
+        "name": "min_edge_bps",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "minEdgeBps"
+      },
+      {
+        "name": "min_liquidity_usd",
+        "kind": "number",
+        "required": false,
+        "value": 2.5,
+        "option": "minLiquidityUsd"
+      },
+      {
+        "name": "sort",
+        "kind": "enum",
+        "required": false,
+        "value": "profit",
+        "option": "sort"
+      },
+      {
+        "name": "devig",
+        "kind": "enum",
+        "required": false,
+        "value": "curve",
+        "option": "devig"
+      },
+      {
+        "name": "min_books",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "minBooks"
+      },
+      {
+        "name": "limit",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "limit"
+      }
+    ],
+    "expectedPath": "/api/v2/odds/dislocations",
+    "expectedQuery": [
+      [
+        "event_id",
+        "abc123"
+      ],
+      [
+        "odds_format",
+        "probability"
+      ],
+      [
+        "market_id",
+        "25"
+      ],
+      [
+        "period_id",
+        "25"
+      ],
+      [
+        "line",
+        "2026"
+      ],
+      [
+        "include_alternates",
+        "true"
+      ],
+      [
+        "affiliate_ids",
+        "19,23"
+      ],
+      [
+        "venue_type",
+        "all"
+      ],
+      [
+        "min_edge_bps",
+        "25"
+      ],
+      [
+        "min_liquidity_usd",
+        "2.5"
+      ],
+      [
+        "sort",
+        "profit"
+      ],
+      [
+        "devig",
+        "curve"
+      ],
+      [
+        "min_books",
+        "25"
+      ],
+      [
+        "limit",
+        "25"
+      ]
+    ],
+    "call": "odds.dislocations"
+  },
+  {
+    "operationId": "v2GetEventDislocations",
+    "resource": [
+      "odds"
+    ],
+    "method": "dislocations_for_event",
+    "httpMethod": "GET",
+    "path": "/api/v2/events/{eventID}/odds/dislocations",
+    "keyless": false,
+    "paged": false,
+    "hasBody": false,
+    "body": null,
+    "pathArgs": [
+      {
+        "name": "eventID",
+        "value": "1a8bcd066bbf23306db3403ae621f279"
+      }
+    ],
+    "queryArgs": [
+      {
+        "name": "odds_format",
+        "kind": "enum",
+        "required": false,
+        "value": "probability",
+        "option": "oddsFormat"
+      },
+      {
+        "name": "market_id",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "marketId"
+      },
+      {
+        "name": "period_id",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "periodId"
+      },
+      {
+        "name": "line",
+        "kind": "int_or_string",
+        "required": false,
+        "value": "2026",
+        "option": "line"
+      },
+      {
+        "name": "include_alternates",
+        "kind": "boolean",
+        "required": false,
+        "value": true,
+        "option": "includeAlternates"
+      },
+      {
+        "name": "affiliate_ids",
+        "kind": "csv_int",
+        "required": false,
+        "value": [
+          19,
+          23
+        ],
+        "option": "affiliateIds"
+      },
+      {
+        "name": "venue_type",
+        "kind": "enum",
+        "required": false,
+        "value": "all",
+        "option": "venueType"
+      },
+      {
+        "name": "min_edge_bps",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "minEdgeBps"
+      },
+      {
+        "name": "min_liquidity_usd",
+        "kind": "number",
+        "required": false,
+        "value": 2.5,
+        "option": "minLiquidityUsd"
+      },
+      {
+        "name": "sort",
+        "kind": "enum",
+        "required": false,
+        "value": "profit",
+        "option": "sort"
+      },
+      {
+        "name": "devig",
+        "kind": "enum",
+        "required": false,
+        "value": "curve",
+        "option": "devig"
+      },
+      {
+        "name": "min_books",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "minBooks"
+      },
+      {
+        "name": "limit",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "limit"
+      }
+    ],
+    "expectedPath": "/api/v2/events/1a8bcd066bbf23306db3403ae621f279/odds/dislocations",
+    "expectedQuery": [
+      [
+        "odds_format",
+        "probability"
+      ],
+      [
+        "market_id",
+        "25"
+      ],
+      [
+        "period_id",
+        "25"
+      ],
+      [
+        "line",
+        "2026"
+      ],
+      [
+        "include_alternates",
+        "true"
+      ],
+      [
+        "affiliate_ids",
+        "19,23"
+      ],
+      [
+        "venue_type",
+        "all"
+      ],
+      [
+        "min_edge_bps",
+        "25"
+      ],
+      [
+        "min_liquidity_usd",
+        "2.5"
+      ],
+      [
+        "sort",
+        "profit"
+      ],
+      [
+        "devig",
+        "curve"
+      ],
+      [
+        "min_books",
+        "25"
+      ],
+      [
+        "limit",
+        "25"
+      ]
+    ],
+    "call": "odds.dislocationsForEvent"
+  },
+  {
+    "operationId": "v2GetDislocationsBySportAndDate",
+    "resource": [
+      "odds"
+    ],
+    "method": "dislocations_by_date",
+    "httpMethod": "GET",
+    "path": "/api/v2/sports/{sportID}/odds/dislocations/{date}",
+    "keyless": false,
+    "paged": false,
+    "hasBody": false,
+    "body": null,
+    "pathArgs": [
+      {
+        "name": "sportID",
+        "value": 4
+      },
+      {
+        "name": "date",
+        "value": "2026-12-06"
+      }
+    ],
+    "queryArgs": [
+      {
+        "name": "offset",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "offset"
+      },
+      {
+        "name": "odds_format",
+        "kind": "enum",
+        "required": false,
+        "value": "probability",
+        "option": "oddsFormat"
+      },
+      {
+        "name": "market_id",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "marketId"
+      },
+      {
+        "name": "period_id",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "periodId"
+      },
+      {
+        "name": "line",
+        "kind": "int_or_string",
+        "required": false,
+        "value": "2026",
+        "option": "line"
+      },
+      {
+        "name": "include_alternates",
+        "kind": "boolean",
+        "required": false,
+        "value": true,
+        "option": "includeAlternates"
+      },
+      {
+        "name": "affiliate_ids",
+        "kind": "csv_int",
+        "required": false,
+        "value": [
+          19,
+          23
+        ],
+        "option": "affiliateIds"
+      },
+      {
+        "name": "venue_type",
+        "kind": "enum",
+        "required": false,
+        "value": "all",
+        "option": "venueType"
+      },
+      {
+        "name": "min_edge_bps",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "minEdgeBps"
+      },
+      {
+        "name": "min_liquidity_usd",
+        "kind": "number",
+        "required": false,
+        "value": 2.5,
+        "option": "minLiquidityUsd"
+      },
+      {
+        "name": "sort",
+        "kind": "enum",
+        "required": false,
+        "value": "profit",
+        "option": "sort"
+      },
+      {
+        "name": "devig",
+        "kind": "enum",
+        "required": false,
+        "value": "curve",
+        "option": "devig"
+      },
+      {
+        "name": "min_books",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "minBooks"
+      },
+      {
+        "name": "sample_limit",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "sampleLimit"
+      },
+      {
+        "name": "limit",
+        "kind": "integer",
+        "required": false,
+        "value": 25,
+        "option": "limit"
+      }
+    ],
+    "expectedPath": "/api/v2/sports/4/odds/dislocations/2026-12-06",
+    "expectedQuery": [
+      [
+        "offset",
+        "25"
+      ],
+      [
+        "odds_format",
+        "probability"
+      ],
+      [
+        "market_id",
+        "25"
+      ],
+      [
+        "period_id",
+        "25"
+      ],
+      [
+        "line",
+        "2026"
+      ],
+      [
+        "include_alternates",
+        "true"
+      ],
+      [
+        "affiliate_ids",
+        "19,23"
+      ],
+      [
+        "venue_type",
+        "all"
+      ],
+      [
+        "min_edge_bps",
+        "25"
+      ],
+      [
+        "min_liquidity_usd",
+        "2.5"
+      ],
+      [
+        "sort",
+        "profit"
+      ],
+      [
+        "devig",
+        "curve"
+      ],
+      [
+        "min_books",
+        "25"
+      ],
+      [
+        "sample_limit",
+        "25"
+      ],
+      [
+        "limit",
+        "25"
+      ]
+    ],
+    "call": "odds.dislocationsByDate"
+  },
+  {
+    "operationId": "v2GetOddsSample",
+    "resource": [
+      "odds"
+    ],
+    "method": "sample",
+    "httpMethod": "GET",
+    "path": "/api/v2/odds/sample",
+    "keyless": false,
+    "paged": false,
+    "hasBody": false,
+    "body": null,
+    "pathArgs": [],
+    "queryArgs": [],
+    "expectedPath": "/api/v2/odds/sample",
+    "expectedQuery": [],
+    "call": "odds.sample"
+  },
+  {
     "operationId": "v2GetSteamers",
     "resource": [
       "odds"

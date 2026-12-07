@@ -65,6 +65,12 @@ export type TotalSide = "over" | "under";
 /** Values the API accepts for this parameter: power, multiplicative, shin, curve. */
 export type DevigMethod = "power" | "multiplicative" | "shin" | "curve";
 
+/** Values the API accepts for this parameter: exchange, sportsbook, all. */
+export type VenueType = "exchange" | "sportsbook" | "all";
+
+/** Values the API accepts for this parameter: edge, ev, profit. */
+export type DislocationSort = "edge" | "ev" | "profit";
+
 /** Values the API accepts for this parameter: boost, sgp_boost, profit_boost. */
 export type PromotionType = "boost" | "sgp_boost" | "profit_boost";
 
@@ -646,7 +652,7 @@ export interface MarketsAvailableParams {
    */
   hideClosedMarkets?: boolean;
   /**
-   * Set to 1 to add distinct enabled matching sportsbook coverage in book_count. Omitted and all
+   * Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
    * other values keep the legacy response shape.
    */
   includeCounts?: boolean;
@@ -685,7 +691,7 @@ export interface MarketsAvailableByDateParams {
    */
   hideClosedMarkets?: boolean;
   /**
-   * Set to 1 to add distinct enabled matching sportsbook coverage in book_count. Omitted and all
+   * Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
    * other values keep the legacy response shape.
    */
   includeCounts?: boolean;
@@ -1318,6 +1324,130 @@ export interface OddsConsensusByDateParams {
    */
   sampleLimit?: number;
   /** Maximum consensus rows. Missing/invalid/below 1 uses 250; capped at 1000. Default: 250. */
+  limit?: number;
+}
+
+/** Query parameters for `client.odds.dislocations()`. */
+export interface OddsDislocationsParams {
+  /** Required event identifier. */
+  eventId: string;
+  /**
+   * Odds representation for REST prices (american, decimal, fractional, probability). Default:
+   * american.
+   */
+  oddsFormat?: OddsFormat;
+  /**
+   * Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected with 400.
+   */
+  marketId?: number;
+  /**
+   * Period ID; omitted or malformed uses 0 (full game). Live periods are rejected with 400.
+   * Default: 0.
+   */
+  periodId?: number;
+  /** Exact stored line string to match, after whitespace trimming. */
+  line?: number | string;
+  /** Consider alternate/extended lines when no exact line is specified. Default: false. */
+  includeAlternates?: boolean;
+  /** Positive affiliate IDs to filter participating quotes. */
+  affiliateIds?: IdList;
+  /** Target venue class to score against sportsbook fair consensus. Defaults to exchange. */
+  venueType?: VenueType;
+  /**
+   * Minimum positive probability dislocation in basis points (non-negative integer). Defaults to
+   * 50.
+   */
+  minEdgeBps?: number;
+  /**
+   * Minimum top-of-book USD liquidity for exchange quotes (non-negative number). Suppresses thin
+   * exchange noise. Defaults to 100.
+   */
+  minLiquidityUsd?: number;
+  /** Ranking order for returned dislocations. Defaults to edge (dislocation_bps descending). */
+  sort?: DislocationSort;
+  /** Method to remove sportsbook margin. Unsupported values return 400. Default: power. */
+  devig?: DevigMethod;
+  /**
+   * Minimum independent books required for consensus. Missing/invalid/below 3 uses 3; values above
+   * 20 are capped at 20. Default: 3.
+   */
+  minBooks?: number;
+  /**
+   * Maximum dislocation rows to return. Missing/invalid/below 1 uses 250; capped at 1000. Default:
+   * 250.
+   */
+  limit?: number;
+}
+
+/** Query parameters for `client.odds.dislocationsForEvent()`. */
+export interface OddsDislocationsForEventParams {
+  /**
+   * Odds representation for REST prices (american, decimal, fractional, probability). Default:
+   * american.
+   */
+  oddsFormat?: OddsFormat;
+  /** Prematch two-way market ID. Defaults to 1 (moneyline); live markets return 400. */
+  marketId?: number;
+  /** Period ID; omitted or malformed uses 0 (full game). Live periods return 400. Default: 0. */
+  periodId?: number;
+  /** Exact stored line string to match, after whitespace trimming. */
+  line?: number | string;
+  /** Consider alternate/extended lines when no exact line is specified. Default: false. */
+  includeAlternates?: boolean;
+  /** Positive affiliate IDs to filter participating quotes. */
+  affiliateIds?: IdList;
+  /** Target venue class to score against sportsbook fair consensus. Defaults to exchange. */
+  venueType?: VenueType;
+  /** Minimum positive probability dislocation in basis points. Defaults to 50. */
+  minEdgeBps?: number;
+  /** Minimum top-of-book USD liquidity for exchange quotes. Defaults to 100. */
+  minLiquidityUsd?: number;
+  /** Ranking order for returned dislocations (edge, ev, profit). Defaults to edge. */
+  sort?: DislocationSort;
+  /** Method to remove sportsbook margin. Default: power. */
+  devig?: DevigMethod;
+  /** Minimum independent books required for consensus (3..20). Defaults to 3. */
+  minBooks?: number;
+  /** Maximum dislocation rows to return (1..1000). Defaults to 250. */
+  limit?: number;
+}
+
+/** Query parameters for `client.odds.dislocationsByDate()`. */
+export interface OddsDislocationsByDateParams {
+  /** Timezone offset in minutes from UTC (-840..840). Defaults to 0. */
+  offset?: number;
+  /**
+   * Odds representation for REST prices (american, decimal, fractional, probability). Default:
+   * american.
+   */
+  oddsFormat?: OddsFormat;
+  /** Prematch two-way market ID. Defaults to 1 (moneyline); live markets return 400. */
+  marketId?: number;
+  /** Period ID; omitted or malformed uses 0 (full game). Live periods return 400. Default: 0. */
+  periodId?: number;
+  /** Exact stored line string to match, after whitespace trimming. */
+  line?: number | string;
+  /** Consider alternate/extended lines when no exact line is specified. Default: false. */
+  includeAlternates?: boolean;
+  /** Positive affiliate IDs to filter participating quotes. */
+  affiliateIds?: IdList;
+  /** Target venue class to score against sportsbook fair consensus. Defaults to exchange. */
+  venueType?: VenueType;
+  /** Minimum positive probability dislocation in basis points. Defaults to 50. */
+  minEdgeBps?: number;
+  /** Minimum top-of-book USD liquidity for exchange quotes. Defaults to 100. */
+  minLiquidityUsd?: number;
+  /** Ranking order for returned dislocations (edge, ev, profit). Defaults to edge. */
+  sort?: DislocationSort;
+  /** Method to remove sportsbook margin. Default: power. */
+  devig?: DevigMethod;
+  /** Minimum independent books required for consensus (3..20). Defaults to 3. */
+  minBooks?: number;
+  /**
+   * Raw candidate read cap. Missing/invalid/below 1 uses 10000; capped at 20000. Default: 10000.
+   */
+  sampleLimit?: number;
+  /** Maximum dislocation rows to return (1..1000). Defaults to 250. */
   limit?: number;
 }
 

@@ -539,7 +539,7 @@ export interface LiveGameStateSoccer {
 
 /** Tennis-only snapshot */
 export interface LiveGameStateTennis {
-  /** Team ID of the side serving. It matches the event's home or away team ID. */
+  /** Team ID of the side serving. Matches the event's home or away team ID. */
   serving_team_id?: number;
   /** Games won by the away side in the current set. */
   away_games?: number;
@@ -566,7 +566,8 @@ export interface LiveGameStateTennis {
 /**
  * Real-time game-state snapshot embedded on live event payloads. Requires the live game state
  * entitlement (Ultra plan or higher); keys without it never receive this field. Sport-specific
- * blocks (`mlb`, `football`, `basketball`, `hockey`) are present only for the relevant sport.
+ * blocks (`mlb`, `football`, `basketball`, `hockey`, `soccer`, `tennis`) are present only for the
+ * relevant sport.
  */
 export interface LiveGameState {
   /** Canonical event identifier; preserve the exact string in subsequent requests. */
@@ -574,7 +575,8 @@ export interface LiveGameState {
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
   /**
-   * Sport slug: `mlb`, `nba`, `nba-summer`, `ncaab`, `nfl`, `ncaaf`, `nhl`, `wnba`, or `soccer`
+   * Sport slug: `mlb`, `nba`, `nba-summer`, `ncaab`, `nfl`, `ncaaf`, `nhl`, `wnba`, `soccer`, or
+   * `tennis`
    */
   sport?: string;
   /** Current period/inning/quarter number */
@@ -1645,6 +1647,112 @@ export interface BulkConsensusResponse {
   consensus?: ConsensusMarket[];
 }
 
+/** Ranked positive-edge price dislocation compared against fair-value sportsbook consensus. */
+export interface DislocationRow {
+  /** TheRundown event identifier. */
+  event_id?: string;
+  /** TheRundown sport or league identifier. */
+  sport_id?: number;
+  /** Prematch two-way market identifier. */
+  market_id?: number;
+  /** Market period identifier; 0 is full game. */
+  period_id?: number;
+  /** Stored line value or selection label when present. */
+  line?: string;
+  /** Matched side within the two-way proposition (side_a or side_b). */
+  side?: string;
+  /** Participant identifier for the dislocated side. */
+  participant_id?: number;
+  /** Participant type identifier when present. */
+  participant_type?: number;
+  /** Market participant identifier when present. */
+  market_participant_id?: number;
+  /** Venue affiliate identifier. */
+  affiliate_id?: number;
+  /** Display name of the exchange or sportsbook quoting the price. */
+  affiliate_name?: string;
+  /** Venue classification (exchange or sportsbook). */
+  venue_type?: "exchange" | "sportsbook" | (string & {});
+  /** Quoted price at the venue. */
+  posted_price?: string;
+  /** Decimal payout multiplier of the quoted price. */
+  posted_decimal?: number;
+  /** Implied win probability of the quoted price (1 / posted_decimal). */
+  posted_implied_probability?: number;
+  /** De-vigged fair win probability from the sportsbook consensus core. */
+  fair_probability?: number;
+  /** Fair decimal odds (1 / fair_probability). */
+  fair_decimal?: number;
+  /** Fair American price corresponding to fair_probability. */
+  fair_price?: number;
+  /** Positive probability edge in basis points. */
+  dislocation_bps?: number;
+  /** Expected value percentage relative to fair_probability. */
+  ev_pct?: number;
+  /** Full Kelly staking fraction for the dislocation. */
+  kelly_fraction?: number;
+  /** Top-of-book available stake in USD when reported by an exchange. */
+  liquidity_usd?: number;
+  /** Executable stake size in USD at top of book. */
+  executable_stake_usd?: number;
+  /** Estimated expected profit in USD at top of book. */
+  estimated_executable_profit_usd?: number;
+  /** Liquidity depth basis (top_of_book when exchange liquidity is present). */
+  liquidity_depth_level?: string;
+  /** Number of independent sportsbook clusters in the fair consensus. */
+  independent_books_used?: number;
+  /** Margin-removal method used (power, multiplicative, shin, or curve). */
+  devig_method?: string;
+  /** UTC timestamp of the venue quote. */
+  updated_at?: string;
+}
+
+/** Cross-venue dislocations response. */
+export interface DislocationsResponse {
+  /** Response source, freshness, result count and diagnostic metadata. */
+  meta?: OddsDiscoveryMeta;
+  /** Ranked positive-edge dislocation rows. */
+  dislocations?: DislocationRow[];
+}
+
+/** OddsSampleUpgradeOption. */
+export interface OddsSampleUpgradeOption {
+  /** Plan key (starter_weekly, starter, ultra_weekly). */
+  plan?: string;
+  /** Display price and cadence. */
+  price?: string;
+  /** Included data-point allowance for the plan cadence. */
+  allowance?: string;
+  /** Summary of capabilities included on the plan. */
+  highlights?: string;
+  /** Relative pricing page URL. */
+  url?: string;
+}
+
+/** Fixed single-event V2 odds showcase response (0 data points). */
+export interface OddsSampleResponse {
+  /** Always true; identifies a fixed showcase fixture rather than live odds. */
+  sample?: boolean;
+  /** Explanation of the fixed showcase fixture and its evaluation scope. */
+  description?: string;
+  upgrade_options?: OddsSampleUpgradeOption[];
+  /** Sample event metadata and teams. */
+  event?: Record<string, unknown>;
+  /**
+   * Sample Moneyline and Player Points market trees with sharp sportsbooks and prediction
+   * exchanges.
+   */
+  markets?: Record<string, unknown>[];
+  /** Sample opening line snapshot (Starter+). */
+  openers?: Record<string, unknown>;
+  /** Sample closing line snapshot (Starter+). */
+  closing?: Record<string, unknown>;
+  /** Sample fair-value sportsbook consensus with exchange cross-checks (Ultra+). */
+  consensus?: Record<string, unknown>;
+  /** Sample ranked positive-edge cross-venue dislocation rows (Ultra+). */
+  dislocations?: DislocationRow[];
+}
+
 /** Steamer response. */
 export interface SteamerResponse {
   /** Response source, freshness, result count and diagnostic metadata. */
@@ -1769,7 +1877,7 @@ export interface ParlayLegRequest {
   event_id: string;
   /** Required market-definition ID for this leg; zero is rejected. */
   market_id: number;
-  /** Market period identifier; 0 is full game. */
+  /** Optional market period identifier; defaults to 0 (full game) when omitted. */
   period_id?: number;
   /** Identifier of the team, player or other selection participant. */
   participant_id?: number;
@@ -1777,7 +1885,11 @@ export interface ParlayLegRequest {
   participant_type?: number;
   /** Identifier of the event-market participant row. */
   market_participant_id?: number;
-  /** Use over or under for total-style markets. */
+  /**
+   * Ranking hint for total-style markets (over ranks the lowest line first, under ranks the
+   * highest line first). It does not choose between Over and Under; pass participant_id or line to
+   * select the side.
+   */
   side?: "over" | "under" | (string & {});
   /**
    * Stored line value or selection label. Exact-line filters compare this string after trimming
@@ -2519,195 +2631,6 @@ export interface PublicOddsOpeningMarket {
   participants?: PublicOddsOpeningMarketParticipant[];
 }
 
-/** Event status, scores and venue/broadcast metadata available for this snapshot. */
-export interface PublicOddsScore {
-  /** TheRundown event identifier. */
-  event_id?: string;
-  /** Source-normalized event status code. */
-  event_status?: string;
-  /** Away team identifier. */
-  team_id_away?: number;
-  /** Home team identifier. */
-  team_id_home?: number;
-  /** 1 when the away team is the declared winner; 0 otherwise. */
-  winner_away?: number;
-  /** 1 when the home team is the declared winner; 0 otherwise. */
-  winner_home?: number;
-  /** Away team score. */
-  score_away?: number;
-  /** Home team score. */
-  score_home?: number;
-  /** Away scores by period, in period order. */
-  score_away_by_period?: number[];
-  /** Home scores by period, in period order. */
-  score_home_by_period?: number[];
-  /** Venue name. */
-  venue_name?: string;
-  /** Venue city/region string. */
-  venue_location?: string;
-  /** Source game-clock value in seconds. */
-  game_clock?: number;
-  /** Human-readable game clock. */
-  display_clock?: string;
-  /** Current source game period number. */
-  game_period?: number;
-  /** Broadcast network or streaming service names. */
-  broadcast?: string;
-  /** Human-readable event status detail. */
-  event_status_detail?: string;
-  /** UTC timestamp when this score or game-state record was updated. */
-  updated_at?: string;
-  /** Clock-running flag when supplied. Omitted when unavailable. */
-  is_clock_running?: boolean;
-  /** Home side's score for each innings. Cricket only. */
-  cricket_score_home_by_period?: CricketInningsScore[];
-  /** Away side's score for each innings. Cricket only. */
-  cricket_score_away_by_period?: CricketInningsScore[];
-  /** Runs scored by the home side. Cricket only; omitted when zero. */
-  cricket_runs_home?: number;
-  /** Runs scored by the away side. Cricket only; omitted when zero. */
-  cricket_runs_away?: number;
-  /** Wickets lost by the home side. Cricket only; omitted when zero. */
-  cricket_wickets_home?: number;
-  /** Wickets lost by the away side. Cricket only; omitted when zero. */
-  cricket_wickets_away?: number;
-  /**
-   * Overs faced by the home side, such as 8.3 for eight overs and three balls. Cricket only;
-   * omitted when zero.
-   */
-  cricket_overs_home?: number;
-  /**
-   * Overs faced by the away side, such as 8.3 for eight overs and three balls. Cricket only;
-   * omitted when zero.
-   */
-  cricket_overs_away?: number;
-}
-
-/** Conference membership, when supplied. */
-export interface PublicOddsConference {
-  /** TheRundown conference identifier. */
-  conference_id?: number;
-  /** TheRundown sport or league identifier; see the Sports reference. */
-  sport_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-  /**
-   * Division the conference belongs to, when set (for example `1`, FBS, in NCAA Football). Omitted
-   * otherwise.
-   */
-  division_id?: number;
-}
-
-/** Division membership, when supplied. */
-export interface PublicOddsDivision {
-  /** TheRundown division identifier. */
-  division_id?: number;
-  /** TheRundown conference identifier. */
-  conference_id?: number;
-  /** TheRundown sport or league identifier; see the Sports reference. */
-  sport_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-}
-
-/** One item of `teams` in `PublicOddsEvent`. */
-export interface PublicOddsTeam {
-  /** TheRundown team identifier. */
-  team_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-  /** Team nickname or mascot; may be empty. */
-  mascot?: string;
-  /** Display abbreviation for the team or competitor. */
-  abbreviation?: string;
-  /** TheRundown conference identifier. */
-  conference_id?: number;
-  /** TheRundown division identifier. */
-  division_id?: number;
-  /** Team poll ranking; 99 represents unranked in the public schedule. */
-  ranking?: number;
-  /** Human-readable season record. */
-  record?: string;
-  /** True for the designated away team. */
-  is_away?: boolean;
-  /** True for the designated home team. */
-  is_home?: boolean;
-  /** Conference membership, when supplied. */
-  conference?: PublicOddsConference;
-  /** Division membership, when supplied. */
-  division?: PublicOddsDivision;
-  /**
-   * Optional lowercase three-letter nationality code for an athlete represented as a team (for
-   * example usa). Omitted when unavailable; ordinary team-sport teams are unaffected.
-   */
-  country_code?: string;
-}
-
-/** One item of `teams_normalized` in `PublicOddsEvent`. */
-export interface PublicOddsNormalizedTeam {
-  /** TheRundown team identifier. */
-  team_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-  /** Team nickname or mascot; may be empty. */
-  mascot?: string;
-  /** Display abbreviation for the team or competitor. */
-  abbreviation?: string;
-  /** TheRundown conference identifier. */
-  conference_id?: number;
-  /** TheRundown division identifier. */
-  division_id?: number;
-  /** Team poll ranking; 99 represents unranked in the public schedule. */
-  ranking?: number;
-  /** Human-readable season record. */
-  record?: string;
-  /** True for the designated away team. */
-  is_away?: boolean;
-  /** True for the designated home team. */
-  is_home?: boolean;
-  /** Conference membership, when supplied. */
-  conference?: PublicOddsConference;
-  /** Division membership, when supplied. */
-  division?: PublicOddsDivision;
-  /**
-   * Optional lowercase three-letter nationality code for an athlete represented as a team (for
-   * example usa). Omitted when unavailable; ordinary team-sport teams are unaffected.
-   */
-  country_code?: string;
-}
-
-/** Season and fixture metadata. */
-export interface PublicOddsSchedule {
-  /** Display name of the league. */
-  league_name?: string;
-  /** Whether the fixture is a conference matchup. */
-  conference_competition?: boolean;
-  /** Source season phase label. */
-  season_type?: string;
-  /** Season year identifier. */
-  season_year?: number;
-  /** Optional short headline identifying a special event or round. */
-  event_headline?: string;
-  /** Display name of the fixture. */
-  event_name?: string;
-  /** Reported attendance as a source-formatted string. */
-  attendance?: string;
-  /** Display name of the conference associated with the event. */
-  conference_name?: string;
-  /**
-   * Game number for a true MLB doubleheader. Omitted for ordinary and standalone makeup games.
-   */
-  game_number?: number;
-  /** Structured MLB doubleheader or makeup classification. Omitted for ordinary games. */
-  game_type?: "doubleheader" | "makeup" | "doubleheader_makeup" | (string & {});
-  /** Numeric week identifier within the season, when applicable. */
-  week?: number;
-  /** Display name of the week or round. */
-  week_name?: string;
-  /** Additional week or round detail, when available. */
-  week_detail?: string;
-}
-
 /** One value of the `prices` map in `PublicOddsMarketLine`. */
 export interface PublicOddsMarketPrice {
   /** Identifier of this book price record, used by price-history requests. */
@@ -2789,13 +2712,13 @@ export interface PublicOddsEvent {
   /** Scheduled event start in UTC. An ISO 8601 timestamp. */
   event_date?: string;
   /** Event status, scores and venue/broadcast metadata available for this snapshot. */
-  score?: PublicOddsScore;
-  /** Legacy team representation; use teams_normalized for new integrations. */
-  teams?: PublicOddsTeam[];
+  score?: Score;
+  /** Teams or individual competitors associated with the event. */
+  teams?: TeamNormalized[];
   /** Normalized teams or competitors for the event. */
-  teams_normalized?: PublicOddsNormalizedTeam[];
+  teams_normalized?: TeamNormalized[];
   /** Season and fixture metadata. */
-  schedule?: PublicOddsSchedule;
+  schedule?: Schedule;
   /** Matching consensus market rows; an event response may have more than one line. */
   markets?: PublicOddsMarket[];
 }
@@ -2829,74 +2752,6 @@ export interface PublicScheduleMeta {
   ranking_source?: string;
 }
 
-/** Event status, scores and venue/broadcast metadata available for this snapshot. */
-export interface PublicScheduleUpcomingEventScore {
-  /** Source-normalized event status code. */
-  event_status?: string;
-  /** Venue name. */
-  venue_name?: string;
-  /** Venue city/region string. */
-  venue_location?: string;
-  /** Broadcast network or streaming service names. */
-  broadcast?: string;
-  /** Human-readable event status detail. */
-  event_status_detail?: string;
-}
-
-/** Conference membership, when supplied. */
-export interface PublicScheduleConference {
-  /** TheRundown conference identifier. */
-  conference_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-}
-
-/** Division membership, when supplied. */
-export interface PublicScheduleDivision {
-  /** TheRundown division identifier. */
-  division_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-}
-
-/** One item of `teams_normalized` in `PublicScheduleUpcomingEvent`. */
-export interface PublicScheduleNormalizedTeam {
-  /** TheRundown team identifier. */
-  team_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-  /** Team nickname or mascot; may be empty. */
-  mascot?: string;
-  /** Display abbreviation for the team or competitor. */
-  abbreviation?: string;
-  /** Team poll ranking; 99 represents unranked in the public schedule. */
-  ranking?: number;
-  /** Human-readable season record. */
-  record?: string;
-  /** True for the designated away team. */
-  is_away?: boolean;
-  /** True for the designated home team. */
-  is_home?: boolean;
-  /** Conference membership, when supplied. */
-  conference?: PublicScheduleConference;
-  /** Division membership, when supplied. */
-  division?: PublicScheduleDivision;
-}
-
-/** Season and fixture metadata. */
-export interface PublicScheduleUpcomingEventSchedule {
-  /** Season year identifier. */
-  season_year?: number;
-  /** Source season phase label. */
-  season_type?: string;
-  /** Display name of the fixture. */
-  event_name?: string;
-  /** Optional short headline identifying a special event or round. */
-  event_headline?: string;
-  /** Week of the season, for sports scheduled by week. Omitted otherwise. */
-  week?: number;
-}
-
 /** One item of `upcoming` in `PublicScheduleResponse`. */
 export interface PublicScheduleUpcomingEvent {
   /** TheRundown event identifier. */
@@ -2905,50 +2760,14 @@ export interface PublicScheduleUpcomingEvent {
   sport_id?: number;
   /** Scheduled event start in UTC. An ISO 8601 timestamp. */
   event_date?: string;
-  /** Event status, scores and venue/broadcast metadata available for this snapshot. */
-  score?: PublicScheduleUpcomingEventScore;
-  /** Normalized teams or competitors for the event. */
-  teams_normalized?: PublicScheduleNormalizedTeam[];
-  /** Season and fixture metadata. */
-  schedule?: PublicScheduleUpcomingEventSchedule;
   /** True when the game is played at a neutral site. Omitted otherwise. */
   neutral_site?: boolean;
-}
-
-/** Event status, scores and venue/broadcast metadata available for this snapshot. */
-export interface PublicScheduleFinalEventScore {
-  /** Source-normalized event status code. */
-  event_status?: string;
-  /** Human-readable event status detail. */
-  event_status_detail?: string;
-  /** Venue name. */
-  venue_name?: string;
-  /** Venue city/region string. */
-  venue_location?: string;
-  /** Broadcast network or streaming service names. */
-  broadcast?: string;
-  /** Away team score. */
-  score_away?: number;
-  /** Home team score. */
-  score_home?: number;
-  /** 1 when the away team is the declared winner; 0 otherwise. */
-  winner_away?: number;
-  /** 1 when the home team is the declared winner; 0 otherwise. */
-  winner_home?: number;
-}
-
-/** Season and fixture metadata. */
-export interface PublicScheduleFinalEventSchedule {
-  /** Season year identifier. */
-  season_year?: number;
-  /** Source season phase label. */
-  season_type?: string;
-  /** Display name of the fixture. */
-  event_name?: string;
-  /** Week of the season, for sports scheduled by week. Omitted otherwise. */
-  week?: number;
-  /** Optional short headline for the fixture, such as a cup round. Omitted when there is none. */
-  event_headline?: string;
+  /** Event status, scores and venue/broadcast metadata available for this snapshot. */
+  score?: Score;
+  /** Normalized teams or competitors for the event. */
+  teams_normalized?: TeamNormalized[];
+  /** Season and fixture metadata. */
+  schedule?: Schedule;
 }
 
 /** One item of `finals` in `PublicScheduleResponse`. */
@@ -2959,14 +2778,14 @@ export interface PublicScheduleFinalEvent {
   sport_id?: number;
   /** Scheduled event start in UTC. An ISO 8601 timestamp. */
   event_date?: string;
-  /** Event status, scores and venue/broadcast metadata available for this snapshot. */
-  score?: PublicScheduleFinalEventScore;
-  /** Normalized teams or competitors for the event. */
-  teams_normalized?: PublicScheduleNormalizedTeam[];
-  /** Season and fixture metadata. */
-  schedule?: PublicScheduleFinalEventSchedule;
   /** True when the game was played at a neutral site. Omitted otherwise. */
   neutral_site?: boolean;
+  /** Event status, scores and venue/broadcast metadata available for this snapshot. */
+  score?: Score;
+  /** Normalized teams or competitors for the event. */
+  teams_normalized?: TeamNormalized[];
+  /** Season and fixture metadata. */
+  schedule?: Schedule;
 }
 
 /** PublicSchedule response. */
@@ -3077,82 +2896,6 @@ export interface PublicScheduleEventOpeningMarket {
   participants?: PublicScheduleEventParticipant[];
 }
 
-/** Event status, scores and venue/broadcast metadata available for this snapshot. */
-export interface PublicScheduleEventScore {
-  /** Source-normalized event status code. */
-  event_status?: string;
-  /** Human-readable event status detail. */
-  event_status_detail?: string;
-  /** Venue name. */
-  venue_name?: string;
-  /** Venue city/region string. */
-  venue_location?: string;
-  /** Broadcast network or streaming service names. */
-  broadcast?: string;
-  /** Away team score. */
-  score_away?: number;
-  /** Home team score. */
-  score_home?: number;
-  /** 1 when the away team is the declared winner; 0 otherwise. */
-  winner_away?: number;
-  /** 1 when the home team is the declared winner; 0 otherwise. */
-  winner_home?: number;
-}
-
-/** Conference membership, when supplied. */
-export interface PublicScheduleEventConference {
-  /** TheRundown conference identifier. */
-  conference_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-}
-
-/** Division membership, when supplied. */
-export interface PublicScheduleEventDivision {
-  /** TheRundown division identifier. */
-  division_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-}
-
-/** One item of `teams_normalized` in `PublicScheduleEventDetail`. */
-export interface PublicScheduleEventNormalizedTeam {
-  /** TheRundown team identifier. */
-  team_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-  /** Team nickname or mascot; may be empty. */
-  mascot?: string;
-  /** Display abbreviation for the team or competitor. */
-  abbreviation?: string;
-  /** Team poll ranking; 99 represents unranked in the public schedule. */
-  ranking?: number;
-  /** Human-readable season record. */
-  record?: string;
-  /** True for the designated away team. */
-  is_away?: boolean;
-  /** True for the designated home team. */
-  is_home?: boolean;
-  /** Conference membership, when supplied. */
-  conference?: PublicScheduleEventConference;
-  /** Division membership, when supplied. */
-  division?: PublicScheduleEventDivision;
-}
-
-/** Season and fixture metadata. */
-export interface PublicScheduleEventSchedule {
-  /** Season year identifier. */
-  season_year?: number;
-  /** Source season phase label. */
-  season_type?: string;
-  /** Display name of the fixture. */
-  event_name?: string;
-  /** Week of the season, for sports scheduled by week. Omitted otherwise. */
-  week?: number;
-  /** Optional short headline for the fixture, such as a cup round. Omitted when there is none. */
-  event_headline?: string;
-}
-
 /** The selected public schedule entry. */
 export interface PublicScheduleEventDetail {
   /**
@@ -3171,14 +2914,14 @@ export interface PublicScheduleEventDetail {
   sport_id?: number;
   /** Scheduled event start in UTC. An ISO 8601 timestamp. */
   event_date?: string;
-  /** Event status, scores and venue/broadcast metadata available for this snapshot. */
-  score?: PublicScheduleEventScore;
-  /** Normalized teams or competitors for the event. */
-  teams_normalized?: PublicScheduleEventNormalizedTeam[];
-  /** Season and fixture metadata. */
-  schedule?: PublicScheduleEventSchedule;
   /** True when the game is played at a neutral site. Omitted otherwise. */
   neutral_site?: boolean;
+  /** Event status, scores and venue/broadcast metadata available for this snapshot. */
+  score?: Score;
+  /** Normalized teams or competitors for the event. */
+  teams_normalized?: TeamNormalized[];
+  /** Season and fixture metadata. */
+  schedule?: Schedule;
 }
 
 /** PublicScheduleEvent response. */
@@ -3189,168 +2932,6 @@ export interface PublicScheduleEventResponse {
   list?: string;
   /** The selected public schedule entry. */
   event?: PublicScheduleEventDetail;
-}
-
-/** Event status, scores and venue/broadcast metadata available for this snapshot. */
-export interface PublicTournamentScore {
-  /** TheRundown event identifier. */
-  event_id?: string;
-  /** Source-normalized event status code. */
-  event_status?: string;
-  /** Away team identifier. */
-  team_id_away?: number;
-  /** Home team identifier. */
-  team_id_home?: number;
-  /** 1 when the away team is the declared winner; 0 otherwise. */
-  winner_away?: number;
-  /** 1 when the home team is the declared winner; 0 otherwise. */
-  winner_home?: number;
-  /** Away team score. */
-  score_away?: number;
-  /** Home team score. */
-  score_home?: number;
-  /** Away scores by period, in period order. */
-  score_away_by_period?: number[];
-  /** Home scores by period, in period order. */
-  score_home_by_period?: number[];
-  /** Venue name. */
-  venue_name?: string;
-  /** Venue city/region string. */
-  venue_location?: string;
-  /** Source game-clock value in seconds. */
-  game_clock?: number;
-  /** Human-readable game clock. */
-  display_clock?: string;
-  /** Current source game period number. */
-  game_period?: number;
-  /** Broadcast network or streaming service names. */
-  broadcast?: string;
-  /** Human-readable event status detail. */
-  event_status_detail?: string;
-  /** UTC timestamp when this score or game-state record was updated. */
-  updated_at?: string;
-  /** Clock-running flag when supplied. Omitted when unavailable. */
-  is_clock_running?: boolean;
-  /** Home side's score for each innings. Cricket only. */
-  cricket_score_home_by_period?: CricketInningsScore[];
-  /** Away side's score for each innings. Cricket only. */
-  cricket_score_away_by_period?: CricketInningsScore[];
-  /** Runs scored by the home side. Cricket only; omitted when zero. */
-  cricket_runs_home?: number;
-  /** Runs scored by the away side. Cricket only; omitted when zero. */
-  cricket_runs_away?: number;
-  /** Wickets lost by the home side. Cricket only; omitted when zero. */
-  cricket_wickets_home?: number;
-  /** Wickets lost by the away side. Cricket only; omitted when zero. */
-  cricket_wickets_away?: number;
-  /**
-   * Overs faced by the home side, such as 8.3 for eight overs and three balls. Cricket only;
-   * omitted when zero.
-   */
-  cricket_overs_home?: number;
-  /**
-   * Overs faced by the away side, such as 8.3 for eight overs and three balls. Cricket only;
-   * omitted when zero.
-   */
-  cricket_overs_away?: number;
-}
-
-/** One item of `teams` in `PublicTournamentEvent`. */
-export interface PublicTournamentTeam {
-  /** TheRundown team identifier. */
-  team_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-  /** Team nickname or mascot; may be empty. */
-  mascot?: string;
-  /** Display abbreviation for the team or competitor. */
-  abbreviation?: string;
-  /** TheRundown conference identifier. */
-  conference_id?: number;
-  /** Human-readable season record. */
-  record?: string;
-  /** True for the designated away team. */
-  is_away?: boolean;
-  /** True for the designated home team. */
-  is_home?: boolean;
-  /** TheRundown division identifier. */
-  division_id?: number;
-  /** Team poll ranking; 99 represents unranked in the public schedule. */
-  ranking?: number;
-  /** Conference information for this team, when available. */
-  conference?: Conference;
-  /** Division information for this team, when available. */
-  division?: Division;
-  /**
-   * Optional lowercase three-letter nationality code for an athlete represented as a team (for
-   * example usa). Omitted when unavailable; ordinary team-sport teams are unaffected.
-   */
-  country_code?: string;
-}
-
-/** One item of `teams_normalized` in `PublicTournamentEvent`. */
-export interface PublicTournamentNormalizedTeam {
-  /** TheRundown team identifier. */
-  team_id?: number;
-  /** Display name of the team, competition, book or market represented by this object. */
-  name?: string;
-  /** Team nickname or mascot; may be empty. */
-  mascot?: string;
-  /** Display abbreviation for the team or competitor. */
-  abbreviation?: string;
-  /** TheRundown conference identifier. */
-  conference_id?: number;
-  /** Human-readable season record. */
-  record?: string;
-  /** True for the designated away team. */
-  is_away?: boolean;
-  /** True for the designated home team. */
-  is_home?: boolean;
-  /** TheRundown division identifier. */
-  division_id?: number;
-  /** Team poll ranking; 99 represents unranked in the public schedule. */
-  ranking?: number;
-  /** Conference information for this team, when available. */
-  conference?: Conference;
-  /** Division information for this team, when available. */
-  division?: Division;
-  /**
-   * Optional lowercase three-letter nationality code for an athlete represented as a team (for
-   * example usa). Omitted when unavailable; ordinary team-sport teams are unaffected.
-   */
-  country_code?: string;
-}
-
-/** Season and fixture metadata. */
-export interface PublicTournamentSchedule {
-  /** Whether the fixture is a conference matchup. */
-  conference_competition?: boolean;
-  /** Source season phase label. */
-  season_type?: string;
-  /** Season year identifier. */
-  season_year?: number;
-  /** Display name of the fixture. */
-  event_name?: string;
-  /** Reported attendance as a source-formatted string. */
-  attendance?: string;
-  /** Display name of the conference associated with the event. */
-  conference_name?: string;
-  /** Display name of the league or competition. */
-  league_name?: string | null;
-  /** Short event headline, when available. */
-  event_headline?: string;
-  /**
-   * Game number for a true MLB doubleheader. Omitted for ordinary and standalone makeup games.
-   */
-  game_number?: number;
-  /** Structured MLB doubleheader or makeup classification. Omitted for ordinary games. */
-  game_type?: "doubleheader" | "makeup" | "doubleheader_makeup" | (string & {});
-  /** Numeric week identifier within the season, when applicable. */
-  week?: number;
-  /** Display name of the week or round. */
-  week_name?: string;
-  /** Additional week or round detail, when available. */
-  week_detail?: string;
 }
 
 /** One item of `events` in `PublicTournamentResponse`. */
@@ -3364,13 +2945,13 @@ export interface PublicTournamentEvent {
   /** Scheduled event start in UTC. An ISO 8601 timestamp. */
   event_date?: string;
   /** Event status, scores and venue/broadcast metadata available for this snapshot. */
-  score?: PublicTournamentScore;
-  /** Legacy team representation; use teams_normalized for new integrations. */
-  teams?: PublicTournamentTeam[];
+  score?: Score;
+  /** Teams or individual competitors associated with the event. */
+  teams?: TeamNormalized[];
   /** Normalized teams or competitors for the event. */
-  teams_normalized?: PublicTournamentNormalizedTeam[];
+  teams_normalized?: TeamNormalized[];
   /** Season and fixture metadata. */
-  schedule?: PublicTournamentSchedule;
+  schedule?: Schedule;
   /** Always empty on this keyless tournament route; no odds or market data are exposed. */
   markets?: Record<string, unknown>[];
 }
