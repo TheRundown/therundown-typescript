@@ -11,15 +11,14 @@ const fixture = (id) =>
 const restoreEnv = isolateKeyEnv();
 after(restoreEnv);
 
-function resolveCall(client, call) {
-  const parts = call.split(".");
+function invoke(client, op) {
+  const parts = op.call.split(".");
   const method = parts.pop();
   let owner = client;
   for (const part of parts) {
     owner = owner[part];
-    assert.ok(owner, `resource ${part} of ${call} exists`);
   }
-  return { owner, method };
+  return owner[method](...buildArgs(op));
 }
 
 function buildArgs(op) {
@@ -40,28 +39,15 @@ function buildArgs(op) {
 describe("operations.json", () => {
   it("has 82 rows with unique operation ids and calls", () => {
     assert.equal(operations.length, 82);
+    assert.ok(operations.some((op) => op.keyless));
+    assert.ok(operations.some((op) => !op.keyless));
     assert.equal(new Set(operations.map((op) => op.operationId)).size, 82);
     assert.equal(new Set(operations.map((op) => op.call)).size, 82);
   });
 
-  it("resolves every call to a function on the client", () => {
-    const client = new TheRundown({ apiKey: KEY });
-    for (const op of operations) {
-      const { owner, method } = resolveCall(client, op.call);
-      assert.equal(typeof owner[method], "function", `${op.call} is a function`);
-    }
-  });
-
-  it("gives every paged operation an All method", () => {
-    const client = new TheRundown({ apiKey: KEY });
-    const paged = operations.filter((op) => op.paged);
-    assert.ok(paged.length > 0);
-    for (const op of operations) {
-      const { owner, method } = resolveCall(client, op.call);
-      if (op.paged) {
-        assert.equal(typeof owner[`${method}All`], "function", `${op.call}All`);
-      }
-    }
+  it("identifies the operations covered by the pagination tests", () => {
+    const paged = operations.filter((op) => op.paged).map((op) => op.call);
+    assert.deepEqual(paged.sort(), ["futures.list", "promotions.list", "v1.sports.schedule"]);
   });
 });
 
@@ -71,8 +57,7 @@ describe("request contract", () => {
       const data = fixture(op.operationId);
       const rec = recorder(() => jsonResponse(data));
       const client = new TheRundown({ apiKey: KEY, fetch: rec.fetch });
-      const { owner, method } = resolveCall(client, op.call);
-      const result = await owner[method](...buildArgs(op));
+      const result = await invoke(client, op);
 
       assert.equal(rec.calls.length, 1);
       const call = rec.calls[0];
@@ -93,22 +78,12 @@ describe("request contract", () => {
 });
 
 describe("keyless operations", () => {
-  const keyless = operations.filter((op) => op.keyless);
-  const keyed = operations.filter((op) => !op.keyless);
-
-  it("splits the rows into both groups", () => {
-    assert.ok(keyless.length > 0);
-    assert.ok(keyed.length > 0);
-    assert.equal(keyless.length + keyed.length, 82);
-  });
-
-  for (const op of keyless) {
+  for (const op of operations.filter((op) => op.keyless)) {
     it(`${op.call} works without a key and sends none`, async () => {
       const rec = recorder(() => jsonResponse(fixture(op.operationId)));
       const client = new TheRundown({ fetch: rec.fetch });
       assert.equal(client.hasApiKey, false);
-      const { owner, method } = resolveCall(client, op.call);
-      const result = await owner[method](...buildArgs(op));
+      const result = await invoke(client, op);
       assert.equal(result.response.status, 200);
       assert.equal(rec.calls.length, 1);
       assert.equal(rec.calls[0].headers.get("X-TheRundown-Key"), null);
@@ -116,15 +91,11 @@ describe("keyless operations", () => {
     });
   }
 
-  for (const op of keyed) {
+  for (const op of operations.filter((op) => !op.keyless)) {
     it(`${op.call} rejects without a key and never calls fetch`, async () => {
       const rec = recorder(() => jsonResponse(fixture(op.operationId)));
       const client = new TheRundown({ fetch: rec.fetch });
-      const { owner, method } = resolveCall(client, op.call);
-      await assert.rejects(
-        async () => owner[method](...buildArgs(op)),
-        (error) => error instanceof MissingAPIKeyError,
-      );
+      await assert.rejects(async () => invoke(client, op), MissingAPIKeyError);
       assert.equal(rec.calls.length, 0);
     });
   }

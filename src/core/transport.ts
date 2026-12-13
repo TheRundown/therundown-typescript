@@ -44,6 +44,22 @@ const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 /** A character above U+00FF, which cannot go in an HTTP header value. */
 const NON_HEADER_CHARACTER = /[^\u0000-ÿ]/;
 
+function checkOptions(options: unknown, allowed: readonly string[]): void {
+  if (options === undefined) {
+    return;
+  }
+  if (typeof options !== "object" || options === null) {
+    throw new InvalidArgumentError("options must be an object");
+  }
+  for (const name of Object.keys(options)) {
+    if (!allowed.includes(name)) {
+      throw new InvalidArgumentError(
+        `unknown option ${JSON.stringify(name)}; the options are ${allowed.join(", ")}`,
+      );
+    }
+  }
+}
+
 function environmentKey(): string | undefined {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
     ?.env;
@@ -178,16 +194,7 @@ export class Transport implements Requester {
   readonly #retry: RetryPolicy;
 
   constructor(options: ClientOptions = {}) {
-    if (typeof options !== "object" || options === null) {
-      throw new InvalidArgumentError("options must be an object");
-    }
-    for (const name of Object.keys(options)) {
-      if (!CLIENT_OPTION_NAMES.includes(name)) {
-        throw new InvalidArgumentError(
-          `unknown option ${JSON.stringify(name)}; the options are ${CLIENT_OPTION_NAMES.join(", ")}`,
-        );
-      }
-    }
+    checkOptions(options, CLIENT_OPTION_NAMES);
     if (options.apiKey !== undefined) {
       this.#apiKey = checkApiKey(options.apiKey, "apiKey");
     } else {
@@ -233,6 +240,20 @@ export class Transport implements Requester {
     return this.#apiKey !== null;
   }
 
+  #applyQueryAndAuth(url: string, query: string, headers: Record<string, string>): string {
+    if (query !== "") {
+      url += `?${query}`;
+    }
+    if (this.#apiKey === null) {
+      return url;
+    }
+    if (this.auth === "query") {
+      return `${url}${query === "" ? "?" : "&"}key=${encodeURIComponent(this.#apiKey)}`;
+    }
+    setHeader(headers, "X-TheRundown-Key", this.#apiKey);
+    return url;
+  }
+
   /**
    * The WebSocket URL and handshake headers for a stream, with the key applied the way the
    * client is configured. Throws when the client has no key.
@@ -245,22 +266,13 @@ export class Transport implements Requester {
     if (this.#apiKey === null) {
       throw new MissingAPIKeyError();
     }
-    let url = this.baseUrl.replace(/^http/, "ws") + path;
-    const search = encodeQuery(query);
-    if (search !== "") {
-      url += `?${search}`;
-    }
     const headers: Record<string, string> = {};
     if ((globalThis as { document?: unknown }).document === undefined) {
       headers["User-Agent"] = USER_AGENT;
       mergeHeaders(headers, this.#headers);
     }
-    if (this.auth === "query") {
-      url += `${search === "" ? "?" : "&"}key=${encodeURIComponent(this.#apiKey)}`;
-    } else {
-      setHeader(headers, "X-TheRundown-Key", this.#apiKey);
-    }
-    return { url, headers };
+    const base = this.baseUrl.replace(/^http/, "ws") + path;
+    return { url: this.#applyQueryAndAuth(base, encodeQuery(query), headers), headers };
   }
 
   /**
@@ -309,11 +321,6 @@ export class Transport implements Requester {
     if (spec.keyless !== true && this.#apiKey === null) {
       throw new MissingAPIKeyError();
     }
-    let url = this.baseUrl + spec.path;
-    const query = encodeQuery(spec.query ?? []);
-    if (query !== "") {
-      url += `?${query}`;
-    }
     const headers: Record<string, string> = { Accept: "application/json" };
     if ((globalThis as { document?: unknown }).document === undefined) {
       // Browsers set their own User-Agent, and a custom one would force a CORS preflight.
@@ -321,13 +328,8 @@ export class Transport implements Requester {
     }
     mergeHeaders(headers, this.#headers);
     mergeHeaders(headers, opts.headers);
-    if (this.#apiKey !== null) {
-      if (this.auth === "query") {
-        url += `${query === "" ? "?" : "&"}key=${encodeURIComponent(this.#apiKey)}`;
-      } else {
-        setHeader(headers, "X-TheRundown-Key", this.#apiKey);
-      }
-    }
+    const query = encodeQuery(spec.query ?? []);
+    const url = this.#applyQueryAndAuth(this.baseUrl + spec.path, query, headers);
     let body: string | undefined;
     if (spec.body !== undefined) {
       body = JSON.stringify(spec.body);
@@ -358,16 +360,7 @@ export class Transport implements Requester {
     maxRetries: number;
     headers: Record<string, string>;
   } {
-    if (options !== undefined && (typeof options !== "object" || options === null)) {
-      throw new InvalidArgumentError("options must be an object");
-    }
-    for (const name of Object.keys(options ?? {})) {
-      if (!REQUEST_OPTION_NAMES.includes(name)) {
-        throw new InvalidArgumentError(
-          `unknown option ${JSON.stringify(name)}; the options are ${REQUEST_OPTION_NAMES.join(", ")}`,
-        );
-      }
-    }
+    checkOptions(options, REQUEST_OPTION_NAMES);
     return {
       signal: options?.signal,
       timeoutMs:

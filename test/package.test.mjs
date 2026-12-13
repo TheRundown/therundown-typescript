@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { after, describe, it } from "node:test";
 import * as esm from "../dist/esm/index.js";
 import DefaultExport, { TheRundown, VERSION } from "../dist/esm/index.js";
-import { KEY, isolateKeyEnv, jsonResponse } from "./helpers.mjs";
+import { KEY, clientWith, isolateKeyEnv, jsonResponse, recorder } from "./helpers.mjs";
 
 const restoreEnv = isolateKeyEnv();
 after(restoreEnv);
@@ -12,7 +12,7 @@ after(restoreEnv);
 const require = createRequire(import.meta.url);
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
-const cjs = require("../dist/cjs/index.js");
+const cjs = require("therundown");
 
 const ERROR_CLASSES = [
   "TheRundownError",
@@ -41,16 +41,9 @@ describe("package metadata", () => {
   });
 
   it("the User-Agent carries the version", async () => {
-    let agent;
-    const client = new TheRundown({
-      apiKey: KEY,
-      fetch: async (_url, init) => {
-        agent = new Headers(init.headers).get("User-Agent");
-        return jsonResponse({});
-      },
-    });
+    const { client, calls } = clientWith(jsonResponse({}));
     await client.sports.list();
-    assert.equal(agent, `therundown-typescript/${pkg.version}`);
+    assert.equal(calls[0].headers.get("User-Agent"), `therundown-typescript/${pkg.version}`);
   });
 
   it("package.json points at both builds", () => {
@@ -146,32 +139,41 @@ describe("ESM build", () => {
 });
 
 describe("CommonJS build", () => {
-  it("loads with require()", () => {
-    assert.equal(typeof cjs.TheRundown, "function");
-  });
-
-  it("exports the same names as the ESM build", () => {
+  it("resolves the CommonJS package with the same exports as ESM", () => {
+    assert.equal(cjs, require("../dist/cjs/index.js"));
+    assert.notEqual(cjs.TheRundown, TheRundown);
+    assert.equal(cjs.default, cjs.TheRundown);
+    assert.equal(cjs.VERSION, VERSION);
     assert.deepEqual(Object.keys(cjs).sort(), Object.keys(esm).sort());
   });
 
-  it("exports the same VERSION", () => {
-    assert.equal(cjs.VERSION, VERSION);
+  it("sends an authenticated request and decodes the response", async () => {
+    const data = { sports: [{ sport_id: 4 }] };
+    const rec = recorder(() => jsonResponse(data));
+    const client = new cjs.TheRundown({ apiKey: KEY, fetch: rec.fetch });
+    const result = await client.sports.list();
+    assert.equal(client.hasApiKey, true);
+    assert.deepEqual(result.data, data);
+    assert.equal(result.response.status, 200);
+    assert.equal(rec.calls.length, 1);
+    assert.equal(rec.calls[0].parsed.pathname, "/api/v2/sports");
+    assert.equal(rec.calls[0].headers.get("X-TheRundown-Key"), KEY);
   });
 
-  it("require by package name resolves to the CommonJS build", () => {
-    const byName = require("therundown");
-    assert.equal(byName.VERSION, VERSION);
-    assert.equal(typeof byName.TheRundown, "function");
-    assert.ok(byName.TheRundown !== TheRundown, "a separate module instance");
-  });
-
-  it("makes a working call through a fake fetch", async () => {
+  it("throws instances of the exported error classes", async () => {
     const client = new cjs.TheRundown({
       apiKey: KEY,
-      fetch: async () => jsonResponse({ sports: [] }),
+      maxRetries: 0,
+      fetch: async () => jsonResponse({ message: "bad key" }, 401),
     });
-    const result = await client.sports.list();
-    assert.deepEqual(result.data, { sports: [] });
+    await assert.rejects(client.sports.list(), (error) => {
+      assert.ok(error instanceof cjs.AuthenticationError);
+      assert.ok(error instanceof cjs.APIError);
+      assert.ok(error instanceof cjs.TheRundownError);
+      return true;
+    });
+    const keyless = new cjs.TheRundown({ fetch: async () => jsonResponse({}) });
+    await assert.rejects(keyless.events.get("e1"), cjs.MissingAPIKeyError);
   });
 });
 
