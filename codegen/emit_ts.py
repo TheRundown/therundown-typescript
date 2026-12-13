@@ -14,7 +14,7 @@ from typing import Dict, List, Optional
 
 import core
 import testdata
-from core import Api, Enum, Model, Operation, Param, T, camel, pascal, summarize
+from core import Api, Operation, Param, T, pascal, summarize
 
 HEADER = "// Generated from the OpenAPI file by codegen/generate.py. Change the generator or naming.yaml, not this file.\n"
 DOCS = "https://docs.therundown.io"
@@ -23,6 +23,11 @@ DOCS = "https://docs.therundown.io"
 # --------------------------------------------------------------------------
 # Small helpers
 # --------------------------------------------------------------------------
+
+
+def camel(name: str) -> str:
+    p = pascal(name)
+    return p[:1].lower() + p[1:]
 
 
 def _wrap(text: str, width: int, subsequent: str = "") -> List[str]:
@@ -102,7 +107,7 @@ def emit_models(api: Api) -> str:
     out.append("// The response types of TheRundown API. Every field is optional because the API leaves out\n")
     out.append("// fields that have no value. A price is `number | string`: the `odds_format` parameter decides\n")
     out.append("// which. Timestamps are strings exactly as the API sends them.\n\n")
-    for model in core.used_models(api):
+    for model in api.rest_models:
         out.append(jsdoc(model.doc or f"{model.name}."))
         out.append(f"export interface {model.name} {{\n")
         for f in model.fields:
@@ -119,7 +124,7 @@ def emit_models(api: Api) -> str:
 
 def emit_stream_models(api: Api) -> str:
     """stream/payloads.ts: the payload types of the WebSocket streams."""
-    models = core.stream_models(api)
+    models = api.stream_models
     own = {m.name for m in models}
     imported: set = set()
     for model in models:
@@ -395,9 +400,9 @@ def collect_refs(t: Optional[T], into: set) -> None:
         t = t.items
 
 
-def emit_resources_index(api: Api, naming: dict) -> str:
+def emit_resources_index(api: Api) -> str:
     """resources/index.ts: every resource class, the V1 group, and the base class of the client."""
-    docs = naming.get("resource_docs") or {}
+    docs = api.resource_docs
     out = [HEADER, "\n"]
     out.append('import type { Requester } from "../core/resource.js";\n')
     for resource in api.resources:
@@ -458,18 +463,18 @@ def write(path: str, text: str) -> None:
         fh.write(text)
 
 
-def emit(api: Api, naming: dict, out_dir: str) -> List[str]:
+def emit(api: Api, out_dir: str) -> List[str]:
     written = []
     src = os.path.join(out_dir, "src")
     files = {
         os.path.join(src, "models.ts"): emit_models(api),
         os.path.join(src, "params.ts"): emit_params(api),
         os.path.join(src, "stream", "payloads.ts"): emit_stream_models(api),
-        os.path.join(src, "resources", "index.ts"): emit_resources_index(api, naming),
+        os.path.join(src, "resources", "index.ts"): emit_resources_index(api),
         os.path.join(out_dir, "test", "operations.json"): emit_operations_json(api),
     }
     by_resource = core.operations_by_resource(api)
-    docs = naming.get("resource_docs") or {}
+    docs = api.resource_docs
     for resource in api.resources:
         key = ".".join(resource)
         files[os.path.join(src, "resources", resource_file(resource) + ".ts")] = emit_resource(resource, by_resource[key], api, docs.get(key, f"The {key} endpoints."))
