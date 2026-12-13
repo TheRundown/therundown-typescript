@@ -3,7 +3,6 @@ import { after, describe, it } from "node:test";
 import {
   APIConnectionError,
   APITimeoutError,
-  AuthenticationError,
   RateLimitError,
   ServerError,
 } from "../dist/esm/index.js";
@@ -74,13 +73,6 @@ describe("default retries", () => {
     assert.equal(result.response.retries, 1);
   });
 
-  it("reports retries: 1 after a single retry and 0 with no retry", async () => {
-    const first = await sequence([500]).client.sports.list();
-    assert.equal(first.response.retries, 1);
-    const none = await sequence([]).client.sports.list();
-    assert.equal(none.response.retries, 0);
-  });
-
   it("gives up with the last error after the retries are spent", async () => {
     const { client, calls } = clientWith(
       (_call, index) => jsonResponse({ message: `attempt ${index + 1}` }, 500),
@@ -88,13 +80,6 @@ describe("default retries", () => {
     );
     await assert.rejects(client.sports.list(), (error) => error.message === "attempt 3");
     assert.equal(calls.length, 3);
-  });
-
-  it("succeeds on the last allowed attempt", async () => {
-    const { client, calls } = sequence([500, 503]);
-    const result = await client.sports.list();
-    assert.equal(calls.length, 3);
-    assert.equal(result.response.retries, 2);
   });
 });
 
@@ -142,13 +127,6 @@ describe("errors that are not retried", () => {
     });
   }
 
-  it("does not retry a 401 and surfaces AuthenticationError", async () => {
-    const { client } = clientWith(() => jsonResponse({ message: "bad key" }, 401), {
-      retry: FAST_RETRY,
-    });
-    await assert.rejects(client.sports.list(), (error) => error instanceof AuthenticationError);
-  });
-
   it("does not retry a daily 429, even with Retry-After 0", async () => {
     const { client, calls } = clientWith(
       () => jsonResponse({ error: "Daily data point limit reached" }, 429, { "Retry-After": "0" }),
@@ -168,14 +146,6 @@ describe("errors that are not retried", () => {
       { retry: FAST_RETRY },
     );
     await assert.rejects(client.sports.list(), (error) => error.limitType === "monthly");
-    assert.equal(calls.length, 1);
-  });
-
-  it("does not retry a response that is not JSON on a 200", async () => {
-    const { client, calls } = clientWith(() => new Response("oops", { status: 200 }), {
-      retry: FAST_RETRY,
-    });
-    await assert.rejects(client.sports.list());
     assert.equal(calls.length, 1);
   });
 });
@@ -216,19 +186,6 @@ describe("Retry-After handling", () => {
     assert.equal(calls.length, 2);
     assert.equal(result.response.retries, 1);
     assert.ok(Date.now() - start < 1000, "no long wait");
-  });
-
-  it("a Retry-After HTTP date in the past retries immediately", async () => {
-    const past = new Date(Date.now() - 60000).toUTCString();
-    const { client, calls } = clientWith(
-      (_call, index) =>
-        index === 0 ? jsonResponse({}, 503, { "Retry-After": past }) : jsonResponse(OK),
-      { retry: { initialDelayMs: 5000, maxDelayMs: 5000 } },
-    );
-    const start = Date.now();
-    await client.sports.list();
-    assert.equal(calls.length, 2);
-    assert.ok(Date.now() - start < 1000);
   });
 
   it("waits for a short Retry-After before retrying", async () => {

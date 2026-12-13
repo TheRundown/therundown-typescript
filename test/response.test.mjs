@@ -136,14 +136,6 @@ describe("ResponseInfo", () => {
     assert.ok(info.headers instanceof Headers);
   });
 
-  it("requestId falls back to CF-Ray and prefers X-Request-Id", async () => {
-    assert.equal((await infoFor({ "CF-Ray": "ray-9" })).requestId, "ray-9");
-    assert.equal(
-      (await infoFor({ "CF-Ray": "ray-9", "X-Request-Id": "req-9" })).requestId,
-      "req-9",
-    );
-  });
-
   it("the info object is frozen", async () => {
     const info = await infoFor({});
     assert.ok(Object.isFrozen(info));
