@@ -79,30 +79,25 @@ export function flagTrue(value: boolean | null | undefined): string | undefined 
 export function date(value: DateInput): string;
 export function date(value: DateInput | null | undefined): string | undefined;
 export function date(value: DateInput | null | undefined): string | undefined {
-  if (value === undefined || value === null) {
-    return undefined;
-  }
-  if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) {
-      throw new InvalidArgumentError("a date parameter is an invalid Date");
-    }
-    return value.toISOString().slice(0, 10);
-  }
-  return scalar("a date parameter", value);
+  const text = dateTime(value, "a date parameter");
+  return value instanceof Date ? text?.slice(0, 10) : text;
 }
 
 /** A point in time as an RFC 3339 string. */
-export function dateTime(value: DateTimeInput | null | undefined): string | undefined {
+export function dateTime(
+  value: DateTimeInput | null | undefined,
+  what = "a time parameter",
+): string | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }
   if (value instanceof Date) {
     if (Number.isNaN(value.getTime())) {
-      throw new InvalidArgumentError("a time parameter is an invalid Date");
+      throw new InvalidArgumentError(`${what} is an invalid Date`);
     }
     return value.toISOString();
   }
-  return scalar("a time parameter", value);
+  return scalar(what, value);
 }
 
 /** Any other parameter, sent as text. */

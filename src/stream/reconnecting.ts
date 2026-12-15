@@ -4,8 +4,10 @@ import {
   InvalidArgumentError,
   RateLimitError,
   TheRundownError,
+  isObject,
 } from "../core/errors.js";
 import type { QueryEntry } from "../core/query.js";
+import { type RetryPolicy, backoff } from "../core/retry.js";
 import type { Transport } from "../core/transport.js";
 import { StreamBufferOverflowError, StreamClosedError } from "./errors.js";
 import { type SocketHandle, inBrowser, openSocket, resolveWebSocket } from "./socket.js";
@@ -70,8 +72,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
   readonly #query: readonly QueryEntry[];
   readonly #options: StreamOptions;
   readonly #reconnect: boolean;
-  readonly #initialDelayMs: number;
-  readonly #maxDelayMs: number;
+  readonly #delays: Pick<RetryPolicy, "initialDelayMs" | "maxDelayMs">;
   readonly #maxAttempts: number | undefined;
   readonly #heartbeatTimeoutMs: number;
   readonly #connectTimeoutMs: number;
@@ -115,12 +116,14 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
     const reconnect = options.reconnect ?? true;
     this.#reconnect = reconnect !== false;
     const tuning = typeof reconnect === "object" && reconnect !== null ? reconnect : {};
-    this.#initialDelayMs = positive(
-      tuning.initialDelayMs,
-      "reconnect.initialDelayMs",
-      DEFAULT_INITIAL_DELAY_MS,
-    );
-    this.#maxDelayMs = positive(tuning.maxDelayMs, "reconnect.maxDelayMs", DEFAULT_MAX_DELAY_MS);
+    this.#delays = {
+      initialDelayMs: positive(
+        tuning.initialDelayMs,
+        "reconnect.initialDelayMs",
+        DEFAULT_INITIAL_DELAY_MS,
+      ),
+      maxDelayMs: positive(tuning.maxDelayMs, "reconnect.maxDelayMs", DEFAULT_MAX_DELAY_MS),
+    };
     this.#maxAttempts =
       tuning.maxAttempts === undefined
         ? undefined
@@ -220,10 +223,22 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
   // ---- for subclasses -------------------------------------------------------
 
   /**
-   * Turns a parsed frame into the message to deliver, or null to deliver nothing.
+   * Turns a parsed frame into the message to deliver, or null to deliver nothing. It gives a
+   * `{ meta, data }` message a top-level `type`, and drops a heartbeat nobody asked to see.
    * @internal
    */
-  protected abstract handleFrame(frame: Record<string, unknown>): Message | null;
+  protected handleFrame(frame: Record<string, unknown>): Message | null {
+    if (typeof frame["type"] !== "string" && isObject(frame["meta"])) {
+      const type = frame["meta"]["type"];
+      if (typeof type === "string") {
+        frame["type"] = type;
+      }
+    }
+    if (frame["type"] === "heartbeat" && this.#options.includeHeartbeats !== true) {
+      return null;
+    }
+    return frame as Message;
+  }
 
   /**
    * Runs each time a connection opens, before any message is delivered.
@@ -236,11 +251,6 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
    * @internal
    */
   protected onEnded(_error: unknown): void {}
-
-  /** @internal */
-  protected get includeHeartbeats(): boolean {
-    return this.#options.includeHeartbeats === true;
-  }
 
   /**
    * Sends a JSON action. Returns false when the stream is not connected right now.
@@ -380,7 +390,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
     for (const waiter of this.#openWaiters.splice(0)) {
       waiter.resolve();
     }
-    this.#callback(() => this.#options.onOpen?.({ reconnected }));
+    this.callback(() => this.#options.onOpen?.({ reconnected }));
   }
 
   #onMessage(text: string): void {
@@ -391,10 +401,10 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
     } catch {
       return;
     }
-    if (typeof frame !== "object" || frame === null || Array.isArray(frame)) {
+    if (!isObject(frame)) {
       return;
     }
-    const message = this.handleFrame(frame as Record<string, unknown>);
+    const message = this.handleFrame(frame);
     if (message === null) {
       return;
     }
@@ -496,7 +506,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       }
     }
     if (ending !== undefined) {
-      this.#callback(() =>
+      this.callback(() =>
         this.#options.onClose?.({ code, reason, willReconnect: false, retryInMs: null }),
       );
       this.#fail(ending);
@@ -506,7 +516,10 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
     if (delay === null) {
       const immediate =
         reason.endsWith(":reconnect_normally") || reason.startsWith("server_draining");
-      delay = immediate && wasOpen ? Math.random() * 250 : this.#backoff(this.#closes);
+      delay =
+        immediate && wasOpen
+          ? Math.random() * 250
+          : backoff(this.#closes, this.#delays, Math.random());
     }
     this.#state = "reconnecting";
     const info: StreamCloseInfo = {
@@ -515,13 +528,8 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       willReconnect: true,
       retryInMs: Math.round(delay),
     };
-    this.#callback(() => this.#options.onClose?.(info));
+    this.callback(() => this.#options.onClose?.(info));
     this.#reconnectTimer = setTimeout(() => void this.#connect(), delay);
-  }
-
-  #backoff(attempt: number): number {
-    const base = Math.min(this.#maxDelayMs, this.#initialDelayMs * 2 ** Math.max(0, attempt - 1));
-    return base * (0.75 + Math.random() * 0.5);
   }
 
   #closedError(code: number, reason: string, attempts?: number): TheRundownError {
@@ -579,8 +587,11 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
     this.onEnded(error);
   }
 
-  /** Runs a user callback. An error it throws must not break the stream. */
-  #callback(run: () => void): void {
+  /**
+   * Runs a user callback. An error it throws must not break the stream.
+   * @internal
+   */
+  protected callback(run: () => void): void {
     try {
       run();
     } catch {
