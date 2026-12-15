@@ -70,6 +70,7 @@ describe("request contract", () => {
         assert.equal(call.headers.get("Content-Type"), "application/json");
       } else {
         assert.equal(call.body, undefined);
+        assert.equal(call.headers.get("Content-Type"), null);
       }
       assert.deepEqual(result.data, data);
       assert.equal(result.response.status, 200);

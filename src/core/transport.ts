@@ -351,9 +351,6 @@ export class Transport implements Requester {
       body = JSON.stringify(spec.body);
       setHeader(headers, "Content-Type", "application/json");
     }
-    if (opts.signal?.aborted) {
-      throw opts.signal.reason;
-    }
     for (let attempt = 1; ; attempt += 1) {
       try {
         return await this.#attempt<T>(spec, url, headers, body, opts, attempt - 1);
