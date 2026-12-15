@@ -42,8 +42,12 @@ import { TheRundown } from "therundown";
 
 const client = new TheRundown(); // reads THERUNDOWN_API_KEY
 
+const OFFSET = 300; // minutes behind UTC: US Eastern standard time
+const today = new Date(Date.now() - OFFSET * 60_000);
+
 // Today's NBA games with moneyline, spread and total main lines from two sportsbooks.
-const { data, response } = await client.events.list(4, new Date(), {
+const { data, response } = await client.events.list(4, today, {
+  offset: OFFSET,
   marketIds: [1, 2, 3],
   affiliateIds: [19, 23],
   mainLine: true,
@@ -68,6 +72,8 @@ for (const event of data.events ?? []) {
 
 console.log(`Data points used by this call: ${response.datapoints}`);
 ```
+
+`offset` is in minutes behind UTC. With 300 the day starts at 05:00 UTC, which is midnight Eastern standard time. Without it the day starts at midnight UTC, and an evening game in the United States is usually on the next date. Take the date with the same minutes subtracted, as above.
 
 Sport IDs, sportsbook (affiliate) IDs and market IDs are listed in the [reference tables](https://docs.therundown.io/reference/sports), and the SDK can fetch them too: `client.sports.list()`, `client.reference.affiliates()` and `client.markets.list()`.
 
@@ -108,7 +114,12 @@ Every call resolves to `{ data, response }`. `data` is the typed response body. 
 import { TheRundown } from "therundown";
 
 const client = new TheRundown();
-const { data, response } = await client.events.list(4, new Date(), {
+
+const OFFSET = 300; // minutes behind UTC: US Eastern standard time
+const today = new Date(Date.now() - OFFSET * 60_000);
+
+const { data, response } = await client.events.list(4, today, {
+  offset: OFFSET,
   marketIds: [1],
   mainLine: true,
 });
@@ -157,8 +168,11 @@ import { TheRundown } from "therundown";
 
 const client = new TheRundown();
 
+const OFFSET = 300; // minutes behind UTC: US Eastern standard time
+const today = new Date(Date.now() - OFFSET * 60_000);
+
 // Load today's NBA moneylines, spreads and totals once, and keep the cursor that comes with them.
-const snapshot = await client.events.list(4, new Date(), { marketIds: [1, 2, 3] });
+const snapshot = await client.events.list(4, today, { offset: OFFSET, marketIds: [1, 2, 3] });
 const meta = snapshot.data.meta;
 if (meta?.delta_last_id === undefined) {
   throw new Error("this response has no cursor");
@@ -290,7 +304,15 @@ const stream = client.stream.multiplexed({
     console.log("connection closed:", info.code, info.reason, "reconnecting:", info.willReconnect),
 });
 
-await stream.subscribe("scores", { sportIds: [4], date: new Date(), snapshot: true });
+const OFFSET = 300; // minutes behind UTC: US Eastern standard time
+const today = new Date(Date.now() - OFFSET * 60_000);
+
+await stream.subscribe("scores", {
+  sportIds: [4],
+  date: today,
+  offset: OFFSET,
+  snapshot: true,
+});
 await stream.subscribe("markets", { sportIds: [4], marketIds: [1, 2, 3], mainLine: true });
 
 let updates = 0;
@@ -337,7 +359,11 @@ import { TheRundown } from "therundown";
 
 const client = new TheRundown();
 
-const { data: schedule } = await client.events.list(4, new Date(), {
+const OFFSET = 300; // minutes behind UTC: US Eastern standard time
+const today = new Date(Date.now() - OFFSET * 60_000);
+
+const { data: schedule } = await client.events.list(4, today, {
+  offset: OFFSET,
   marketIds: [1],
   mainLine: true,
   eventStatus: "STATUS_SCHEDULED",
@@ -359,7 +385,11 @@ import { TheRundown } from "therundown";
 
 const client = new TheRundown();
 
-const { data: schedule } = await client.events.list(4, new Date(), {
+const OFFSET = 300; // minutes behind UTC: US Eastern standard time
+const today = new Date(Date.now() - OFFSET * 60_000);
+
+const { data: schedule } = await client.events.list(4, today, {
+  offset: OFFSET,
   marketIds: [1],
   mainLine: true,
 });
