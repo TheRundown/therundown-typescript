@@ -727,6 +727,32 @@ describe("reconnecting", () => {
     );
   });
 
+  test("with the key in the URL, a refused upgrade hides it in the whole error", async () => {
+    await run(
+      async (server, track) => {
+        const stream = track(server.client({ auth: "query" }).stream.markets());
+        await assert.rejects(stream.next(), (error) => {
+          assert.ok(error instanceof AuthenticationError);
+          assert.equal(error.message, "no access for /api/v2/ws/markets?key=[redacted]");
+          assert.deepEqual(error.body, {
+            message: "no access for /api/v2/ws/markets?key=[redacted]",
+          });
+          assert.equal(error.headers.get("x-echo"), "/api/v2/ws/markets?key=[redacted]");
+          assert.ok(!JSON.stringify([...error.response.headers]).includes(KEY));
+          return true;
+        });
+      },
+      {
+        verifyClient: (info, done) =>
+          refuse(
+            401,
+            { message: `no access for ${info.req.url}` },
+            { "X-Echo": info.req.url },
+          )(info, done),
+      },
+    );
+  });
+
   test("an upgrade refused with 403 throws PermissionDeniedError", async () => {
     await run(
       async (server, track) => {

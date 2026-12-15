@@ -2,6 +2,12 @@
 
 All notable changes to this package are recorded in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- With `auth: "query"`, the error for a refused stream no longer carries the API key in `body` or `headers` when the server's answer repeats the request URL. It was already removed from `message`.
+
 ## 1.0.0 - 2026-12-06
 
 First public release.
