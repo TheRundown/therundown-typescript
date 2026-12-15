@@ -22,9 +22,6 @@ function scalar(name: string, value: unknown): string {
   if (typeof value === "number" && Number.isFinite(value)) {
     return String(value);
   }
-  if (typeof value === "boolean") {
-    return value ? "true" : "false";
-  }
   throw new InvalidArgumentError(`${name} must be a string or a finite number`);
 }
 
@@ -101,7 +98,7 @@ export function dateTime(
 }
 
 /** Any other parameter, sent as text. */
-export function str(value: string | number | boolean | null | undefined): string | undefined {
+export function str(value: string | number | null | undefined): string | undefined {
   if (value === undefined || value === null) {
     return undefined;
   }
