@@ -300,10 +300,7 @@ export class Transport implements Requester {
       if (status < 400 || status === 426 || (status === 400 && /handshake|upgrade/i.test(text))) {
         return null;
       }
-      const info = responseInfo(status, this.#safeHeaders(response.headers), 0);
-      const error = errorFromResponse(this.redact(text), info, "GET", path);
-      error.message = this.redact(error.message);
-      return error;
+      return this.refusal(status, response.headers, text, "GET", path);
     } catch {
       return null;
     } finally {
@@ -314,6 +311,25 @@ export class Transport implements Requester {
   /** Removes this client's key from text. */
   redact(text: string): string {
     return redact(text, this.#apiKey);
+  }
+
+  /**
+   * The error for an answer that is not a success. An error page from a proxy can echo the
+   * request URL, so the key is removed from the headers, the body and the message.
+   * @internal
+   */
+  refusal(
+    status: number,
+    headers: Headers,
+    body: string,
+    method: string,
+    path: string,
+    retries = 0,
+  ): APIError {
+    const info = responseInfo(status, this.#safeHeaders(headers), retries);
+    const error = errorFromResponse(this.redact(body), info, method, path);
+    error.message = this.redact(error.message);
+    return error;
   }
 
   async request<T>(spec: OperationSpec, options?: RequestOptions): Promise<APIResult<T>> {
@@ -427,10 +443,8 @@ export class Transport implements Requester {
         );
       }
       if (response.status < 200 || response.status >= 300) {
-        // An error page from a proxy can echo the request URL, so the key is removed first.
-        const error = errorFromResponse(this.redact(text), info, spec.method, spec.path);
-        error.message = this.redact(error.message);
-        throw error;
+        const { method, path } = spec;
+        throw this.refusal(response.status, response.headers, text, method, path, retries);
       }
       if (text.trim() === "") {
         throw new UnexpectedResponseError("The API answered with an empty body", text, info);

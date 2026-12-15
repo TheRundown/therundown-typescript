@@ -4,10 +4,8 @@ import {
   InvalidArgumentError,
   RateLimitError,
   TheRundownError,
-  errorFromResponse,
 } from "../core/errors.js";
 import type { QueryEntry } from "../core/query.js";
-import { responseInfo } from "../core/response.js";
 import type { Transport } from "../core/transport.js";
 import { StreamBufferOverflowError, StreamClosedError } from "./errors.js";
 import { type SocketHandle, inBrowser, openSocket, resolveWebSocket } from "./socket.js";
@@ -344,13 +342,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
         },
         onUpgradeRejected: (status, headers, body) => {
           if (current()) {
-            const error = errorFromResponse(
-              body,
-              responseInfo(status, headers, 0),
-              "GET",
-              this.#path,
-            );
-            error.message = this.#transport.redact(error.message);
+            const error = this.#transport.refusal(status, headers, body, "GET", this.#path);
             this.#onSocketClosed(1006, "", error);
           }
         },
