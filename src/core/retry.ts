@@ -63,7 +63,12 @@ export function retryDelayMs(
   return backoff(attempt, policy, random);
 }
 
-function backoff(attempt: number, policy: RetryPolicy, random: number): number {
+/** A delay that doubles with each attempt up to the maximum, spread by a quarter up and down. */
+export function backoff(
+  attempt: number,
+  policy: Pick<RetryPolicy, "initialDelayMs" | "maxDelayMs">,
+  random: number,
+): number {
   const base = Math.min(policy.maxDelayMs, policy.initialDelayMs * 2 ** (attempt - 1));
   return base * (0.75 + random * 0.5);
 }

@@ -166,7 +166,7 @@ export class RateLimitError extends APIError {
 /** HTTP 500 to 599. */
 export class ServerError extends APIError {}
 
-function isObject(value: unknown): value is Record<string, unknown> {
+export function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -226,6 +226,14 @@ const REASONS: Readonly<Record<number, string>> = {
   504: "Gateway Timeout",
 };
 
+const ERROR_CLASSES: Readonly<Record<number, new (init: APIErrorInit) => APIError>> = {
+  400: BadRequestError,
+  401: AuthenticationError,
+  403: PermissionDeniedError,
+  404: NotFoundError,
+  429: RateLimitError,
+};
+
 /** Builds the right error class for an error response. */
 export function errorFromResponse(
   bodyText: string,
@@ -249,26 +257,8 @@ export function errorFromResponse(
         ? "The API answered with a redirect, which the client does not follow"
         : (REASONS[status] ?? `HTTP ${status}`);
   }
-  const init: APIErrorInit = { message, body, response, method, path };
-  if (status === 400) {
-    return new BadRequestError(init);
-  }
-  if (status === 401) {
-    return new AuthenticationError(init);
-  }
-  if (status === 403) {
-    return new PermissionDeniedError(init);
-  }
-  if (status === 404) {
-    return new NotFoundError(init);
-  }
-  if (status === 429) {
-    return new RateLimitError(init);
-  }
-  if (status >= 500) {
-    return new ServerError(init);
-  }
-  return new APIError(init);
+  const ErrorClass = ERROR_CLASSES[status] ?? (status >= 500 ? ServerError : APIError);
+  return new ErrorClass({ message, body, response, method, path });
 }
 
 /** Removes an API key from text, wherever it appears, including `key=` in a URL. */

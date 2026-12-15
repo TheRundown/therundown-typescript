@@ -1,4 +1,4 @@
-import { InvalidArgumentError } from "../core/errors.js";
+import { InvalidArgumentError, isObject } from "../core/errors.js";
 import * as q from "../core/query.js";
 import type { Transport } from "../core/transport.js";
 import { StreamActionError } from "./errors.js";
@@ -24,30 +24,6 @@ function usageFrames(value: number | undefined): string | undefined {
     throw new InvalidArgumentError("usageFrames must be a whole number of seconds, or 0 for off");
   }
   return String(value);
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/**
- * Gives a `{ meta, data }` message a top-level `type`. Returns null for a heartbeat that the
- * caller did not ask to see.
- */
-function envelope(
-  frame: Record<string, unknown>,
-  includeHeartbeats: boolean,
-): Record<string, unknown> | null {
-  if (typeof frame["type"] !== "string" && isObject(frame["meta"])) {
-    const type = frame["meta"]["type"];
-    if (typeof type === "string") {
-      frame["type"] = type;
-    }
-  }
-  if (frame["type"] === "heartbeat" && !includeHeartbeats) {
-    return null;
-  }
-  return frame;
 }
 
 /**
@@ -82,11 +58,6 @@ export class MarketsStream extends ReconnectingStream<MarketsStreamMessage> {
       options,
     );
   }
-
-  /** @internal */
-  protected handleFrame(frame: Record<string, unknown>): MarketsStreamMessage | null {
-    return envelope(frame, this.includeHeartbeats) as MarketsStreamMessage | null;
-  }
 }
 
 /**
@@ -109,11 +80,6 @@ export class V1Stream extends ReconnectingStream<V1StreamMessage> {
       ],
       options,
     );
-  }
-
-  /** @internal */
-  protected handleFrame(frame: Record<string, unknown>): V1StreamMessage | null {
-    return envelope(frame, this.includeHeartbeats) as V1StreamMessage | null;
   }
 }
 
@@ -181,6 +147,17 @@ function takePending(registered: Registered): Registered["pending"] {
     registered.pending = null;
   }
   return pending;
+}
+
+/** Moves the play cursor of an event forward, never back. */
+function advance(registered: Registered, event: unknown, sequence: unknown): void {
+  if (
+    typeof event === "string" &&
+    typeof sequence === "number" &&
+    sequence > (registered.playCursors.get(event) ?? 0)
+  ) {
+    registered.playCursors.set(event, sequence);
+  }
 }
 
 function wireParams(params: SubscriptionParams): Record<string, unknown> {
@@ -323,9 +300,8 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
       return;
     }
     if (this.#subscriptions.get(registered.id) === registered) {
-      this.#subscriptions.delete(registered.id);
       // The server may have taken the subscribe without answering, so take it back.
-      this.sendJson({ action: "unsubscribe", id: registered.id });
+      this.unsubscribe(registered.id);
     }
     pending.reject(
       new StreamActionError(
@@ -447,9 +423,11 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
   }
 
   /** @internal */
-  protected handleFrame(frame: Record<string, unknown>): MultiplexedStreamMessage | null {
-    const message = envelope(frame, this.includeHeartbeats);
-    if (message === null) {
+  protected override handleFrame(
+    message: Record<string, unknown>,
+  ): MultiplexedStreamMessage | null {
+    const delivered = super.handleFrame(message);
+    if (delivered === null) {
       return null;
     }
     const type = message["type"];
@@ -468,28 +446,14 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
         const subSequence = message["sub_sequence"];
         if (typeof subSequence === "number") {
           const expected = registered.lastSubSequence + 1;
-          if (
-            registered.lastSubSequence > 0 &&
-            subSequence !== expected &&
-            this.#onGap !== undefined
-          ) {
-            try {
-              this.#onGap({ id: registered.id, expected, received: subSequence });
-            } catch {
-              // The callback's own problem.
-            }
+          if (registered.lastSubSequence > 0 && subSequence !== expected) {
+            const gap = { id: registered.id, expected, received: subSequence };
+            this.callback(() => this.#onGap?.(gap));
           }
           registered.lastSubSequence = subSequence;
         }
         if (message["kind"] === "play" && inner !== undefined && isObject(inner["data"])) {
-          const event = inner["data"]["event_id"];
-          const sequence = inner["data"]["sequence"];
-          if (typeof event === "string" && typeof sequence === "number" && sequence > 0) {
-            const known = registered.playCursors.get(event) ?? 0;
-            if (sequence > known) {
-              registered.playCursors.set(event, sequence);
-            }
-          }
+          advance(registered, inner["data"]["event_id"], inner["data"]["sequence"]);
         }
       }
     } else if (type === "subscribed" && registered !== undefined) {
@@ -516,12 +480,10 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
       isObject(message["cursors"])
     ) {
       for (const [event, sequence] of Object.entries(message["cursors"])) {
-        if (typeof sequence === "number" && sequence > (registered.playCursors.get(event) ?? 0)) {
-          registered.playCursors.set(event, sequence);
-        }
+        advance(registered, event, sequence);
       }
     }
-    return message as unknown as MultiplexedStreamMessage;
+    return delivered;
   }
 }
 

@@ -91,36 +91,42 @@ function checkApiKey(value: unknown, source: string): string {
   return key;
 }
 
-function checkTimeout(value: unknown, name: string): number {
+function checkTimeout(value: unknown, fallback: number): number {
+  if (value === undefined) {
+    return fallback;
+  }
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-    throw new InvalidArgumentError(`${name} must be a positive number of milliseconds`);
+    throw new InvalidArgumentError("timeoutMs must be a positive number of milliseconds");
   }
   return value;
 }
 
-function checkMaxRetries(value: unknown, name: string): number {
+function checkMaxRetries(value: unknown, fallback: number): number {
+  if (value === undefined) {
+    return fallback;
+  }
   if (
     typeof value !== "number" ||
     !Number.isInteger(value) ||
     value < 0 ||
     value > MAX_RETRIES_LIMIT
   ) {
-    throw new InvalidArgumentError(`${name} must be an integer from 0 to ${MAX_RETRIES_LIMIT}`);
+    throw new InvalidArgumentError(`maxRetries must be an integer from 0 to ${MAX_RETRIES_LIMIT}`);
   }
   return value;
 }
 
-function checkHeaders(value: unknown, name: string): Record<string, string> {
+function checkHeaders(value: unknown): Record<string, string> {
   if (value === undefined) {
     return {};
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new InvalidArgumentError(`${name} must be an object of header names and values`);
+    throw new InvalidArgumentError("headers must be an object of header names and values");
   }
   const out: Record<string, string> = {};
   for (const [header, text] of Object.entries(value)) {
     if (typeof text !== "string") {
-      throw new InvalidArgumentError(`${name}: the value of ${header} must be a string`);
+      throw new InvalidArgumentError(`headers: the value of ${header} must be a string`);
     }
     out[header] = text;
   }
@@ -209,16 +215,10 @@ export class Transport implements Requester {
     }
     this.auth = options.auth ?? "header";
     this.baseUrl = options.baseUrl === undefined ? DEFAULT_BASE_URL : checkBaseUrl(options.baseUrl);
-    this.timeoutMs =
-      options.timeoutMs === undefined
-        ? DEFAULT_TIMEOUT_MS
-        : checkTimeout(options.timeoutMs, "timeoutMs");
-    this.maxRetries =
-      options.maxRetries === undefined
-        ? DEFAULT_MAX_RETRIES
-        : checkMaxRetries(options.maxRetries, "maxRetries");
+    this.timeoutMs = checkTimeout(options.timeoutMs, DEFAULT_TIMEOUT_MS);
+    this.maxRetries = checkMaxRetries(options.maxRetries, DEFAULT_MAX_RETRIES);
     this.#retry = retryPolicy(options.retry);
-    this.#headers = checkHeaders(options.headers, "headers");
+    this.#headers = checkHeaders(options.headers);
     if (options.fetch !== undefined) {
       if (typeof options.fetch !== "function") {
         throw new InvalidArgumentError("fetch must be a function");
@@ -379,15 +379,9 @@ export class Transport implements Requester {
     checkOptions(options, REQUEST_OPTION_NAMES);
     return {
       signal: options?.signal,
-      timeoutMs:
-        options?.timeoutMs === undefined
-          ? this.timeoutMs
-          : checkTimeout(options.timeoutMs, "timeoutMs"),
-      maxRetries:
-        options?.maxRetries === undefined
-          ? this.maxRetries
-          : checkMaxRetries(options.maxRetries, "maxRetries"),
-      headers: checkHeaders(options?.headers, "headers"),
+      timeoutMs: checkTimeout(options?.timeoutMs, this.timeoutMs),
+      maxRetries: checkMaxRetries(options?.maxRetries, this.maxRetries),
+      headers: checkHeaders(options?.headers),
     };
   }
 
