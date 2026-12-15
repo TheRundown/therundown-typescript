@@ -14,10 +14,9 @@ from typing import Dict, List, Optional
 
 import core
 import testdata
-from core import Api, Operation, Param, T, pascal, summarize
+from core import T, Api, Model, Operation, Param, pascal, summarize
 
 HEADER = "// Generated from the OpenAPI file by codegen/generate.py. Change the generator or naming.yaml, not this file.\n"
-DOCS = "https://docs.therundown.io"
 
 
 # --------------------------------------------------------------------------
@@ -58,7 +57,7 @@ def jsdoc(text: str, indent: str = "", tags: Optional[List[str]] = None) -> str:
     return "\n".join(out) + "\n"
 
 
-def ts_type(t: Optional[T], for_param: bool = False) -> str:
+def ts_type(t: Optional[T]) -> str:
     if t is None:
         return "unknown"
     k = t.kind
@@ -102,23 +101,24 @@ def field_doc(doc: str, t: T) -> str:
 # --------------------------------------------------------------------------
 
 
+def interface(model: Model) -> str:
+    out = [jsdoc(model.doc or f"{model.name}."), f"export interface {model.name} {{\n"]
+    for f in model.fields:
+        out.append(jsdoc(field_doc(f.doc, f.type), "  ", ["@deprecated"] if f.deprecated else None))
+        name = f.name if f.name.isidentifier() else f'"{f.name}"'
+        # A request body says which fields it needs. Response fields are all optional.
+        mark = "" if model.request and f.required else "?"
+        out.append(f"  {name}{mark}: {ts_type(f.type)};\n")
+    out.append("}\n\n")
+    return "".join(out)
+
+
 def emit_models(api: Api) -> str:
     out = [HEADER, "//\n"]
     out.append("// The response types of TheRundown API. Every field is optional because the API leaves out\n")
     out.append("// fields that have no value. A price is `number | string`: the `odds_format` parameter decides\n")
     out.append("// which. Timestamps are strings exactly as the API sends them.\n\n")
-    for model in api.rest_models:
-        out.append(jsdoc(model.doc or f"{model.name}."))
-        out.append(f"export interface {model.name} {{\n")
-        for f in model.fields:
-            doc = field_doc(f.doc, f.type)
-            tags = ["@deprecated"] if f.deprecated else None
-            out.append(jsdoc(doc, "  ", tags))
-            name = f.name if f.name.isidentifier() else f'"{f.name}"'
-            # A request body says which fields it needs. Response fields are all optional.
-            mark = "" if model.request and f.required else "?"
-            out.append(f"  {name}{mark}: {ts_type(f.type)};\n")
-        out.append("}\n\n")
+    out.extend(interface(model) for model in api.rest_models)
     return "".join(out)
 
 
@@ -137,14 +137,7 @@ def emit_stream_models(api: Api) -> str:
     out.append("// optional and timestamps are strings exactly as the API sends them.\n\n")
     if imported:
         out.append(f'import type {{ {", ".join(sorted(imported))} }} from "../models.js";\n\n')
-    for model in models:
-        out.append(jsdoc(model.doc or f"{model.name}."))
-        out.append(f"export interface {model.name} {{\n")
-        for f in model.fields:
-            out.append(jsdoc(field_doc(f.doc, f.type), "  ", ["@deprecated"] if f.deprecated else None))
-            name = f.name if f.name.isidentifier() else f'"{f.name}"'
-            out.append(f"  {name}?: {ts_type(f.type)};\n")
-        out.append("}\n\n")
+    out.extend(interface(model) for model in models)
     return "".join(out)
 
 
@@ -187,9 +180,7 @@ def path_arg_type(p: Param) -> str:
         return "DateInput"
     if p.kind == "integer":
         return "number"
-    if p.name in ("eventID", "eventId", "lineId", "id"):
-        return "string | number" if p.name in ("lineId", "id") else "string"
-    return "string"
+    return "string | number" if p.name in ("lineId", "id") else "string"
 
 
 def emit_params(api: Api) -> str:
