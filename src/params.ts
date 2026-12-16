@@ -1,7 +1,6 @@
 // Generated from the OpenAPI file by codegen/generate.py. Change the generator or naming.yaml, not this file.
 
 import type { DateInput, DateTimeInput, IdList, StringList } from "./core/query.js";
-import type { ParlayBookRequest } from "./models.js";
 
 /** Values the API accepts for this parameter: iso8601, epoch. */
 export type DateFormat = "iso8601" | "epoch";
