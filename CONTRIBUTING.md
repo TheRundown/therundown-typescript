@@ -33,7 +33,7 @@ The unit tests use fixtures and local servers. They never call the API and need 
 
 ### Integration tests
 
-The integration tests call the live API and are skipped unless `THERUNDOWN_API_KEY` is set:
+The integration tests call the live API and need a key:
 
 ```sh
 THERUNDOWN_API_KEY=... npm run test:integration
