@@ -29,16 +29,15 @@ for (const name of ["markets", "multiplexed", "v1"]) {
     const entries = [...captured, ...unknown];
     conn.send(...entries.map(({ frame }) => frame));
     for (const { name, kind, frame } of entries) {
-      const { value } = await stream.next();
       // The SDK adds the type where the frame has it in `meta`, and the kind of a delta.
       const want = { type: frame.type ?? frame.meta.type, ...frame };
       if (kind?.startsWith("delta.")) {
         want.kind = frame.data.meta.type;
       }
-      assert.deepEqual(value, want, name);
+      assert.deepEqual(await stream.next(), { value: want, done: false }, name);
       if (stream instanceof V1Stream) {
         // On this stream, a type that nobody knows is a line change.
-        assert.equal(isV1LineMessage(value), kind === "v1_line" || kind === undefined, name);
+        assert.equal(isV1LineMessage(want), kind === "v1_line" || kind === undefined, name);
       }
     }
   });

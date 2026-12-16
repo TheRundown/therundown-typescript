@@ -47,8 +47,9 @@ test("leaving the loop closes the stream", async (t) => {
     break;
   }
   assert.equal(stream.state, "closed");
+  conn.send(price(3));
   assert.equal(await conn.closed, 1000);
-  // What was not read is dropped.
+  // What was not read is dropped, and so is what still arrives.
   assert.deepEqual(await stream.next(), DONE);
 });
 
@@ -169,7 +170,7 @@ for (const [name, Socket] of SOCKETS) {
   test(`${name}: a stream refused by the API`, async (t) => {
     const server = await serve(t);
     const url = `/api/v2/ws/markets?sport_ids=4&key=${KEY}`;
-    const body = { message: `no access to ${url}`, required_tier: "ultra" };
+    const body = { message: `upgrade for ${url}`, required_tier: "ultra" };
     const headers = { "X-Request-Id": "req-9", "X-Echo": url, "Retry-After": "0" };
     server.refusals = [[403, body, headers]];
     const options = { WebSocket: Socket, reconnect: FAST };
@@ -179,7 +180,7 @@ for (const [name, Socket] of SOCKETS) {
     const shown = "/api/v2/ws/markets?sport_ids=4&key=[redacted]";
     assert.equal(
       String(error),
-      `PermissionDeniedError: HTTP 403 from GET /api/v2/ws/markets: no access to ${shown} (request id req-9)`,
+      `PermissionDeniedError: HTTP 403 from GET /api/v2/ws/markets: upgrade for ${shown} (request id req-9)`,
     );
     assert.deepEqual([error.requiredTier, error.headers.get("X-Echo")], ["ultra", shown]);
     assert.ok(!inspect(error, { depth: 6, showHidden: true }).includes(KEY));
@@ -235,7 +236,7 @@ for (const [name, Socket] of SOCKETS) {
   });
 }
 
-test("a quiet WebSocket that fails although the API has no objection", async (t) => {
+test("a quiet WebSocket that fails, and whether the API objects", async (t) => {
   const server = await serve(t);
   const reconnect = { ...FAST, maxAttempts: 2 };
   for (const answer of [
@@ -250,6 +251,11 @@ test("a quiet WebSocket that fails although the API has no objection", async (t)
     assert.equal(String(error), `APIConnectionError: ${message}`);
   }
   assert.equal(server.requests.length, 12, "two attempts for each, and a question after each");
+  // Any other 400 is an objection.
+  server.refusals = ["drop"];
+  server.answer = [400, { message: "unknown sport" }];
+  const refused = await failure(server.start("markets", { WebSocket: Quiet, reconnect }).next());
+  assert.deepEqual([refused.name, refused.message], ["BadRequestError", "unknown sport"]);
   // The API is out of reach.
   const away = { baseUrl: "http://127.0.0.1:9" };
   const options = { WebSocket: Quiet, reconnect: false };
@@ -446,6 +452,7 @@ for (const [name, reconnect, events, waits, ending] of [
       await server.next();
     } else {
       assert.equal(String(await failure(stream.next())), ending);
+      assert.deepEqual(await stream.next(), DONE);
     }
     assert.deepEqual(waited, waits);
     assert.deepEqual(announced, ending === undefined ? waits : [...waits, null]);

@@ -1,7 +1,7 @@
 // Subscriptions on the multiplexed stream.
 import assert from "node:assert/strict";
 import { failure, sleep } from "./helpers.mjs";
-import { SOCKETS, serve, test } from "./stream-helpers.mjs";
+import { HEARTBEAT, SOCKETS, serve, test } from "./stream-helpers.mjs";
 
 const CHANNELS = ["markets", "scores", "plays", "stats", "live", "futures"];
 const QUOTA = "quota_exceeded:do_not_reconnect_until_reset";
@@ -11,7 +11,8 @@ const DAY = new Date("2026-12-06T10:00:00Z");
 async function subscribe(stream, conn, channel, params, options) {
   const subscribing = stream.subscribe(channel, params, options);
   const sent = await conn.next();
-  conn.send({ type: "subscribed", id: sent.id });
+  // The reader gets the answer, and not the heartbeat.
+  conn.send(HEARTBEAT, { type: "subscribed", id: sent.id });
   return [await subscribing, sent];
 }
 
@@ -38,7 +39,6 @@ test("subscribe", async (t) => {
     const [subscription, sent] = await subscribe(stream, conn, channel);
     assert.deepEqual(sent, { action: "subscribe", id, channel, params: {} });
     assert.deepEqual([subscription.id, subscription.channel], [id, channel]);
-    // The reader gets the server's answer too.
     assert.deepEqual((await stream.next()).value, { type: "subscribed", id });
   }
   // An id that is taken is not made up again.
@@ -270,8 +270,8 @@ test("plays resume after a reconnect", async (t) => {
     // A resume needs a position for every event.
     [[play("e1", 12)], asBefore],
     // A position only moves forward.
-    [[play("e2", 7), play("e1", 15), play("e1", 13)], resume({ e1: 15, e2: 7 })],
-    [[{ type: "resume_complete", id: "a", cursors: { e1: 30, e2: 5 } }], resume({ e1: 30, e2: 7 })],
+    [[play("e2", 1), play("e1", 15), play("e1", 13)], resume({ e1: 15, e2: 1 })],
+    [[{ type: "resume_complete", id: "a", cursors: { e1: 30, e2: 0 } }], resume({ e1: 30, e2: 1 })],
   ]) {
     conn.send(...frames);
     conn.ws.close(1001);

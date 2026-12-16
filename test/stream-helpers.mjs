@@ -1,4 +1,5 @@
 // The server that the stream tests play. Not a test file itself.
+import assert from "node:assert/strict";
 import { on, once } from "node:events";
 import { createServer } from "node:http";
 import nodeTest from "node:test";
@@ -20,7 +21,9 @@ export const price = (id) => ({ meta: { type: "market_price" }, data: { id } });
 export async function read(stream, count) {
   const ids = [];
   while (ids.length < count) {
-    ids.push((await stream.next()).value.data.id);
+    const { value, done } = await stream.next();
+    assert.equal(done, false);
+    ids.push(value.data.id);
   }
   return ids;
 }
