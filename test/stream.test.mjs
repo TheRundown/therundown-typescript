@@ -81,6 +81,10 @@ test("close before the stream has connected, or while it waits to connect again"
     each.close();
     await opening;
   }
+  // At once, and while the stream looks for a WebSocket.
+  server.start("markets").close();
+  const early = server.start("markets");
+  queueMicrotask(() => early.close());
   await sleep(50);
   assert.equal(server.requests.length, 1);
 });
@@ -235,6 +239,25 @@ for (const [name, Socket] of SOCKETS) {
     ]);
   });
 }
+
+test("a refusal that arrives in pieces, or breaks off", async (t) => {
+  const server = await serve(t);
+  const body = Buffer.from(JSON.stringify({ message: "café" }));
+  const pieces = async (socket, length) => {
+    socket.write(`HTTP/1.1 403 Forbidden\r\nContent-Length: ${length}\r\n\r\n`);
+    // The first piece ends inside the é.
+    for (const piece of [body.subarray(0, -3), body.subarray(-3)]) {
+      await sleep(10);
+      socket.write(piece);
+    }
+    socket.destroySoon();
+  };
+  server.refusals = [(socket) => pieces(socket, body.length), (socket) => pieces(socket, 99)];
+  for (const message of ["café", "café"]) {
+    const error = await failure(server.start("markets").next());
+    assert.deepEqual([error.name, error.message], ["PermissionDeniedError", message]);
+  }
+});
 
 test("a quiet WebSocket that fails, and whether the API objects", async (t) => {
   const server = await serve(t);
@@ -480,6 +503,13 @@ test("a silent connection is replaced", async (t) => {
   assert.deepEqual(
     closes.map(({ code, reason, willReconnect }) => [code, reason, willReconnect]),
     [dropped, dropped],
+  );
+
+  const once = { heartbeatTimeoutMs: 50, reconnect: { maxAttempts: 1 } };
+  const error = await failure((await server.open("markets", once)).stream.next());
+  assert.equal(
+    error.message,
+    "The stream closed with code 1006 (heartbeat_timeout) and could not be restored in 1 attempt: No message arrived for 50 ms, so the connection was dropped",
   );
 
   // 0 turns the check off.

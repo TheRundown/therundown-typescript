@@ -117,6 +117,11 @@ for (const [name, cause, want, takenBack] of [
     ["StreamActionError: The subscription was refused", null, "a"],
   ],
   [
+    "removed by the server",
+    ({ conn }) => conn.send({ type: "unsubscribed", id: "a" }),
+    ["StreamActionError: The subscription was refused", null, "a"],
+  ],
+  [
     "not answered",
     undefined,
     ["StreamActionError: The server did not answer the subscribe within 50 ms", null, "a"],
@@ -278,6 +283,26 @@ test("plays resume after a reconnect", async (t) => {
     conn = await server.next();
     assert.deepEqual(await conn.next(), want);
   }
+});
+
+test("positions that make no sense are ignored", async (t) => {
+  const server = await serve(t);
+  const { stream, conn } = await server.open("multiplexed");
+  const [, sent] = await subscribe(stream, conn, "plays", { eventIds: ["e1"] }, { id: "a" });
+  const play = (sequence, event_id = "e1") => delta("a", 1, "play", { event_id, sequence });
+  const resumed = (cursors) => ({ type: "resume_complete", id: "a", cursors });
+  conn.send(
+    ...[null, "5", true, 0, -1].map((sequence) => play(sequence)),
+    ...[play(3, ["e1"]), play(3, null)],
+    ...[null, "5", ["e1"], { e1: "5" }, { e1: 0 }].map(resumed),
+    ...[null, "x", { meta: null }, { meta: { type: "play" }, data: null }].map((data) => ({
+      ...delta("a", 1),
+      data,
+    })),
+    { type: "subscribed", id: ["a"] },
+  );
+  conn.ws.close(1001);
+  assert.deepEqual(await (await server.next()).next(), sent);
 });
 
 test("which subscriptions resume", async (t) => {
