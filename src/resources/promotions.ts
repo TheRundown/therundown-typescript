@@ -49,7 +49,6 @@ export class Promotions extends APIResource {
           ["limit", q.str(params?.limit)],
           ["cursor", q.str(params?.cursor)],
         ],
-        operationId: "v2GetPromotions",
       },
       options,
     );

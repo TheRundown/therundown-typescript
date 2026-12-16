@@ -81,7 +81,6 @@ export class Odds extends APIResource {
           ["limit", q.str(params?.limit)],
           ["include_live", q.bool(params?.includeLive)],
         ],
-        operationId: "v2GetBestOdds",
       },
       options,
     );
@@ -128,7 +127,6 @@ export class Odds extends APIResource {
           ["limit", q.str(params?.limit)],
           ["include_live", q.bool(params?.includeLive)],
         ],
-        operationId: "v2GetBestOddsByEvent",
       },
       options,
     );
@@ -181,7 +179,6 @@ export class Odds extends APIResource {
           ["limit", q.str(params?.limit)],
           ["offset", q.str(params?.offset)],
         ],
-        operationId: "v2GetBestOddsBySportAndDate",
       },
       options,
     );
@@ -229,7 +226,6 @@ export class Odds extends APIResource {
           ["market_participant_id", q.str(params?.marketParticipantId)],
           ["side", q.str(params?.side)],
         ],
-        operationId: "v2GetConsensus",
       },
       options,
     );
@@ -278,7 +274,6 @@ export class Odds extends APIResource {
           ["market_participant_id", q.str(params?.marketParticipantId)],
           ["side", q.str(params?.side)],
         ],
-        operationId: "v2GetConsensusByEvent",
       },
       options,
     );
@@ -333,7 +328,6 @@ export class Odds extends APIResource {
           ["sample_limit", q.str(params?.sampleLimit)],
           ["limit", q.str(params?.limit)],
         ],
-        operationId: "v2GetConsensusBySportAndDate",
       },
       options,
     );
@@ -380,7 +374,6 @@ export class Odds extends APIResource {
           ["min_books", q.str(params?.minBooks)],
           ["limit", q.str(params?.limit)],
         ],
-        operationId: "v2GetDislocations",
       },
       options,
     );
@@ -428,7 +421,6 @@ export class Odds extends APIResource {
           ["min_books", q.str(params?.minBooks)],
           ["limit", q.str(params?.limit)],
         ],
-        operationId: "v2GetEventDislocations",
       },
       options,
     );
@@ -481,7 +473,6 @@ export class Odds extends APIResource {
           ["sample_limit", q.str(params?.sampleLimit)],
           ["limit", q.str(params?.limit)],
         ],
-        operationId: "v2GetDislocationsBySportAndDate",
       },
       options,
     );
@@ -505,7 +496,7 @@ export class Odds extends APIResource {
    */
   async sample(options?: RequestOptions): Promise<APIResult<OddsSampleResponse>> {
     return this.client.request<OddsSampleResponse>(
-      { method: "GET", path: path`/api/v2/odds/sample`, operationId: "v2GetOddsSample" },
+      { method: "GET", path: path`/api/v2/odds/sample` },
       options,
     );
   }
@@ -544,7 +535,6 @@ export class Odds extends APIResource {
           ["affiliate_ids", q.csv(params?.affiliateIds)],
           ["limit", q.str(params?.limit)],
         ],
-        operationId: "v2GetSteamers",
       },
       options,
     );
@@ -587,7 +577,6 @@ export class Odds extends APIResource {
           ["affiliate_ids", q.csv(params?.affiliateIds)],
           ["limit", q.str(params?.limit)],
         ],
-        operationId: "v2GetSteamersBySportAndDate",
       },
       options,
     );
@@ -636,7 +625,6 @@ export class Odds extends APIResource {
           ["sample_limit", q.str(params?.sampleLimit)],
           ["limit", q.str(params?.limit)],
         ],
-        operationId: "v2GetOutliers",
       },
       options,
     );
@@ -688,7 +676,6 @@ export class Odds extends APIResource {
           ["sample_limit", q.str(params?.sampleLimit)],
           ["limit", q.str(params?.limit)],
         ],
-        operationId: "v2GetOutliersBySportAndDate",
       },
       options,
     );
@@ -723,7 +710,6 @@ export class Odds extends APIResource {
         path: path`/api/v2/odds/parlay-book`,
         query: [["affiliate_ids", q.csv(params?.affiliateIds)]],
         body,
-        operationId: "v2GetParlayBook",
       },
       options,
     );
@@ -758,7 +744,6 @@ export class Odds extends APIResource {
         path: path`/api/v2/parlays/best-book`,
         query: [["affiliate_ids", q.csv(params?.affiliateIds)]],
         body,
-        operationId: "v2GetBestParlayBook",
       },
       options,
     );

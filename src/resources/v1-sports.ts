@@ -36,7 +36,7 @@ export class V1Sports extends APIResource {
    */
   async list(options?: RequestOptions): Promise<APIResult<SportsResponse>> {
     return this.client.request<SportsResponse>(
-      { method: "GET", path: path`/api/v1/sports`, keyless: true, operationId: "v1GetSports" },
+      { method: "GET", path: path`/api/v1/sports`, keyless: true },
       options,
     );
   }
@@ -73,7 +73,6 @@ export class V1Sports extends APIResource {
           ["format", q.str(params?.format)],
           ["exclude_canceled", q.flagTrue(params?.excludeCanceled)],
         ],
-        operationId: "v1GetDatesBySport",
       },
       options,
     );
@@ -99,11 +98,7 @@ export class V1Sports extends APIResource {
    */
   async teams(sportId: number, options?: RequestOptions): Promise<APIResult<TeamsResponse>> {
     return this.client.request<TeamsResponse>(
-      {
-        method: "GET",
-        path: path`/api/v1/sports/${sportId}/teams`,
-        operationId: "v1GetTeamsBySport",
-      },
+      { method: "GET", path: path`/api/v1/sports/${sportId}/teams` },
       options,
     );
   }
@@ -131,11 +126,7 @@ export class V1Sports extends APIResource {
     options?: RequestOptions,
   ): Promise<APIResult<DivisionsResponse>> {
     return this.client.request<DivisionsResponse>(
-      {
-        method: "GET",
-        path: path`/api/v1/sports/${sportId}/divisions`,
-        operationId: "v1GetDivisionsBySport",
-      },
+      { method: "GET", path: path`/api/v1/sports/${sportId}/divisions` },
       options,
     );
   }
@@ -163,11 +154,7 @@ export class V1Sports extends APIResource {
     options?: RequestOptions,
   ): Promise<APIResult<ConferencesResponse>> {
     return this.client.request<ConferencesResponse>(
-      {
-        method: "GET",
-        path: path`/api/v1/sports/${sportId}/conferences`,
-        operationId: "v1GetConferencesBySport",
-      },
+      { method: "GET", path: path`/api/v1/sports/${sportId}/conferences` },
       options,
     );
   }
@@ -211,7 +198,6 @@ export class V1Sports extends APIResource {
           ["division_id", q.str(params?.divisionId)],
           ["include", q.repeat(params?.include)],
         ],
-        operationId: "v1GetScheduleBySport",
       },
       options,
     );

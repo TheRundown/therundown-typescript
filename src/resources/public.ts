@@ -51,7 +51,6 @@ export class Public extends APIResource {
         path: path`/api/v2/public/odds/${sportId}`,
         query: [["odds_format", q.str(params?.oddsFormat)]],
         keyless: true,
-        operationId: "v2GetPublicOdds",
       },
       options,
     );
@@ -87,7 +86,6 @@ export class Public extends APIResource {
         path: path`/api/v2/public/schedule/${sportId}`,
         query: [["odds_format", q.str(params?.oddsFormat)]],
         keyless: true,
-        operationId: "v2GetPublicSchedule",
       },
       options,
     );
@@ -125,7 +123,6 @@ export class Public extends APIResource {
         path: path`/api/v2/public/schedule/${sportId}/events/${eventId}`,
         query: [["odds_format", q.str(params?.oddsFormat)]],
         keyless: true,
-        operationId: "v2GetPublicScheduleEvent",
       },
       options,
     );
@@ -160,7 +157,6 @@ export class Public extends APIResource {
         path: path`/api/v2/public/tournament/${tournament}`,
         query: [["odds_format", q.str(params?.oddsFormat)]],
         keyless: true,
-        operationId: "v2GetPublicTournament",
       },
       options,
     );

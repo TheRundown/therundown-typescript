@@ -62,7 +62,6 @@ export class V1Events extends APIResource {
           ["include", q.repeat(params?.include)],
           ["market_ids", q.csv(params?.marketIds)],
         ],
-        operationId: "v1GetEventsBySportAndDate",
       },
       options,
     );
@@ -100,7 +99,6 @@ export class V1Events extends APIResource {
           ["include", q.repeat(params?.include)],
           ["market_ids", q.csv(params?.marketIds)],
         ],
-        operationId: "v1GetEventByID",
       },
       options,
     );
@@ -139,7 +137,6 @@ export class V1Events extends APIResource {
           ["include", q.repeat(params?.include)],
           ["market_ids", q.csv(params?.marketIds)],
         ],
-        operationId: "v1GetByLineID",
       },
       options,
     );
@@ -187,7 +184,6 @@ export class V1Events extends APIResource {
           ["include", q.repeat(params?.include)],
           ["market_ids", q.csv(params?.marketIds)],
         ],
-        operationId: "v1GetOpenersBySportAndDate",
       },
       options,
     );
@@ -235,7 +231,6 @@ export class V1Events extends APIResource {
           ["include", q.repeat(params?.include)],
           ["market_ids", q.csv(params?.marketIds)],
         ],
-        operationId: "v1GetClosingBySportAndDate",
       },
       options,
     );
@@ -273,7 +268,6 @@ export class V1Events extends APIResource {
           ["include", q.repeat(params?.include)],
           ["affiliate_visibility_token", q.str(params?.affiliateVisibilityToken)],
         ],
-        operationId: "v1GetDelta",
       },
       options,
     );
@@ -310,7 +304,6 @@ export class V1Events extends APIResource {
           ["affiliate_ids", q.csv(params?.affiliateIds)],
           ["affiliate_visibility_token", q.str(params?.affiliateVisibilityToken)],
         ],
-        operationId: "v1GetDeltaV2",
       },
       options,
     );

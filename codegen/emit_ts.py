@@ -327,7 +327,6 @@ def emit_resource(resource: List[str], ops: List[Operation], api: Api, doc: str)
             spec_lines.append("body")
         if op.keyless:
             spec_lines.append("keyless: true")
-        spec_lines.append(f'operationId: "{op.id}"')
         methods.append(
             method_doc(op, api)
             # `async` turns an argument error into a rejected promise, never a synchronous throw.

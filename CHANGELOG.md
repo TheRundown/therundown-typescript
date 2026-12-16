@@ -14,6 +14,7 @@ All notable changes to this package are recorded in this file. The format follow
 - The descriptions of `offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
 - `meta` of `client.markets.history` has no `market_id`. The API never sent it.
+- `OperationSpec`, the argument of `client.request`, has no `operationId`. Nothing read it.
 
 ### Fixed
 

@@ -30,7 +30,7 @@ export class Teams extends APIResource {
    */
   async get(teamId: number, options?: RequestOptions): Promise<APIResult<TeamsResponse>> {
     return this.client.request<TeamsResponse>(
-      { method: "GET", path: path`/api/v2/teams/${teamId}/`, operationId: "v2GetTeamByID" },
+      { method: "GET", path: path`/api/v2/teams/${teamId}/` },
       options,
     );
   }
@@ -53,11 +53,7 @@ export class Teams extends APIResource {
    */
   async players(teamId: number, options?: RequestOptions): Promise<APIResult<PlayersResponse>> {
     return this.client.request<PlayersResponse>(
-      {
-        method: "GET",
-        path: path`/api/v2/teams/${teamId}/players`,
-        operationId: "v2GetPlayersByTeam",
-      },
+      { method: "GET", path: path`/api/v2/teams/${teamId}/players` },
       options,
     );
   }
@@ -94,7 +90,6 @@ export class Teams extends APIResource {
           ["season_type", q.str(params?.seasonType)],
           ["stat_ids", q.csv(params?.statIds)],
         ],
-        operationId: "v2GetTeamStats",
       },
       options,
     );
@@ -133,7 +128,6 @@ export class Teams extends APIResource {
           ["season_type", q.str(params?.seasonType)],
           ["stat_ids", q.csv(params?.statIds)],
         ],
-        operationId: "v2GetPlayerStatsByTeam",
       },
       options,
     );

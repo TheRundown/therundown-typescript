@@ -42,7 +42,6 @@ export class Reference extends APIResource {
           ["sport_id", q.str(params?.sportId)],
         ],
         keyless: true,
-        operationId: "v2GetAffiliates",
       },
       options,
     );
@@ -78,7 +77,6 @@ export class Reference extends APIResource {
           ["sport_id", q.str(params?.sportId)],
         ],
         keyless: true,
-        operationId: "v2GetSportsbooks",
       },
       options,
     );
@@ -98,12 +96,7 @@ export class Reference extends APIResource {
    */
   async seasonTypes(options?: RequestOptions): Promise<APIResult<SeasonTypesResponse>> {
     return this.client.request<SeasonTypesResponse>(
-      {
-        method: "GET",
-        path: path`/api/v2/season_types`,
-        keyless: true,
-        operationId: "v2GetSeasonTypes",
-      },
+      { method: "GET", path: path`/api/v2/season_types`, keyless: true },
       options,
     );
   }
