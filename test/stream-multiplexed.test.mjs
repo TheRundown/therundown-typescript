@@ -1,7 +1,7 @@
 // Subscriptions on the multiplexed stream.
 import assert from "node:assert/strict";
 import { failure, sleep } from "./helpers.mjs";
-import { HEARTBEAT, SOCKETS, serve, test } from "./stream-helpers.mjs";
+import { DONE, HEARTBEAT, SOCKETS, serve, test } from "./stream-helpers.mjs";
 
 const CHANNELS = ["markets", "scores", "plays", "stats", "live", "futures"];
 const QUOTA = "quota_exceeded:do_not_reconnect_until_reset";
@@ -114,6 +114,11 @@ for (const [name, cause, want, takenBack] of [
   [
     "refused without a reason",
     ({ conn }) => conn.send({ type: "error", id: "a" }),
+    ["StreamActionError: The subscription was refused", null, "a"],
+  ],
+  [
+    "removed by the server",
+    ({ conn }) => conn.send({ type: "unsubscribed", id: "a" }),
     ["StreamActionError: The subscription was refused", null, "a"],
   ],
   [
@@ -280,6 +285,26 @@ test("plays resume after a reconnect", async (t) => {
   }
 });
 
+test("positions that make no sense are ignored", async (t) => {
+  const server = await serve(t);
+  const { stream, conn } = await server.open("multiplexed");
+  const [, sent] = await subscribe(stream, conn, "plays", { eventIds: ["e1"] }, { id: "a" });
+  const play = (sequence, event_id = "e1") => delta("a", 1, "play", { event_id, sequence });
+  const resumed = (cursors) => ({ type: "resume_complete", id: "a", cursors });
+  conn.send(
+    ...[null, "5", true, 0, -1].map((sequence) => play(sequence)),
+    ...[play(3, ["e1"]), play(3, null)],
+    ...[null, "5", ["e1"], { e1: "5" }, { e1: 0 }].map(resumed),
+    ...[null, "x", { meta: null }, { meta: { type: "play" }, data: null }].map((data) => ({
+      ...delta("a", 1),
+      data,
+    })),
+    { type: "subscribed", id: ["a"] },
+  );
+  conn.ws.close(1001);
+  assert.deepEqual(await (await server.next()).next(), sent);
+});
+
 test("which subscriptions resume", async (t) => {
   const server = await serve(t);
   const { stream, conn } = await server.open("multiplexed");
@@ -329,6 +354,16 @@ test("gaps are reported, also when the callback throws", async (t) => {
     { id: "b", expected: 2, received: 3 },
     { id: "a", expected: 2, received: 3 },
   ]);
+});
+
+test("nothing arrives after a close in onGap", async (t) => {
+  const onGap = () => stream.close();
+  const { stream, conn } = await (await serve(t)).open("multiplexed", { onGap });
+  await subscribe(stream, conn, "scores", {}, { id: "a" });
+  conn.send(delta("a", 1), delta("a", 3));
+  const kinds = [await stream.next(), await stream.next()].map(({ value }) => value.type);
+  assert.deepEqual(kinds, ["subscribed", "delta"]);
+  assert.deepEqual([await stream.next(), await stream.next()], [DONE, DONE]);
 });
 
 test("the last delta id", async (t) => {

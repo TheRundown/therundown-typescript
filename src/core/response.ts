@@ -6,12 +6,7 @@ const SECONDS = /^[0-9]+(\.[0-9]+)?$/;
 const HTTP_DATE_MONTH = /(^|[^a-z])(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)([^a-z]|$)/i;
 
 function text(headers: Headers, name: string): string | null {
-  const value = headers.get(name);
-  if (value === null) {
-    return null;
-  }
-  const trimmed = value.trim();
-  return trimmed === "" ? null : trimmed;
+  return headers.get(name)?.trim() || null;
 }
 
 function integer(headers: Headers, name: string): number | null {
@@ -23,16 +18,13 @@ function integer(headers: Headers, name: string): number | null {
  * Reads `Retry-After`: a number of seconds, or an HTTP date turned into the seconds from now
  * until then (never below 0). Anything else is null.
  */
-export function parseRetryAfter(value: string | null, now: number = Date.now()): number | null {
-  if (value === null) {
-    return null;
+function retryAfter(headers: Headers): number | null {
+  const value = text(headers, "Retry-After") ?? "";
+  if (SECONDS.test(value)) {
+    return Number(value);
   }
-  const trimmed = value.trim();
-  if (SECONDS.test(trimmed)) {
-    return Number.parseFloat(trimmed);
-  }
-  const time = HTTP_DATE_MONTH.test(trimmed) ? Date.parse(trimmed) : Number.NaN;
-  return Number.isNaN(time) ? null : Math.max(0, (time - now) / 1000);
+  const time = HTTP_DATE_MONTH.test(value) ? Date.parse(value) : Number.NaN;
+  return Number.isNaN(time) ? null : Math.max(0, (time - Date.now()) / 1000);
 }
 
 /** Builds the response details from a status and headers. */
@@ -51,6 +43,6 @@ export function responseInfo(status: number, headers: Headers, retries: number):
     tier: text(headers, "X-Tier"),
     rateLimit: integer(headers, "X-Rate-Limit"),
     dataDelaySeconds: integer(headers, "X-Data-Delay-Seconds"),
-    retryAfter: parseRetryAfter(headers.get("Retry-After")),
+    retryAfter: retryAfter(headers),
   });
 }

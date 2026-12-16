@@ -77,7 +77,8 @@ export async function serve(t) {
     requests: [],
     /**
      * What the next handshakes get: nothing to connect, "drop" to lose the connection,
-     * "silence" to wait for ever, or the status, body and headers of a refusal.
+     * "silence" to wait for ever, the status, body and headers of a refusal, or a function
+     * that writes the answer.
      */
     refusals: [],
     /** What a plain GET gets. Like the API, it repeats the last refusal. */
@@ -118,6 +119,8 @@ export async function serve(t) {
       done(true);
     } else if (refusal === "drop") {
       req.socket.destroy();
+    } else if (typeof refusal === "function") {
+      refusal(req.socket);
     } else if (refusal !== "silence") {
       const [status, body, headers] = (server.answer = refusal);
       done(false, status, JSON.stringify(body), headers);

@@ -5,6 +5,7 @@ import {
   RateLimitError,
   TheRundownError,
   isObject,
+  isUsedUp,
 } from "../core/errors.js";
 import type { QueryEntry } from "../core/query.js";
 import { type RetryPolicy, backoff } from "../core/retry.js";
@@ -82,7 +83,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
   readonly #waiters: Waiter<Message>[] = [];
   #state: StreamState = "connecting";
   #socket: SocketHandle | null = null;
-  /** Goes up with every connection attempt, so events from an older socket are ignored. */
+  /** Goes up when a connection or an attempt ends, so that what it still reports is ignored. */
   #generation = 0;
   /** Connection attempts in a row that did not give a healthy connection. */
   #failedAttempts = 0;
@@ -115,7 +116,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
     this.#options = options;
     const reconnect = options.reconnect ?? true;
     this.#reconnect = reconnect !== false;
-    const tuning = typeof reconnect === "object" && reconnect !== null ? reconnect : {};
+    const tuning = typeof reconnect === "object" ? reconnect : {};
     this.#delays = {
       initialDelayMs: positive(
         tuning.initialDelayMs,
@@ -270,19 +271,18 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
 
   // ---- connection -----------------------------------------------------------
 
-  /** The state can change while an await is pending, which the type checker cannot see. */
-  #isClosed(): boolean {
-    return this.#state === "closed";
-  }
-
   async #connect(): Promise<void> {
-    if (this.#state === "closed") {
-      return;
-    }
-    const generation = ++this.#generation;
+    const generation = this.#generation;
+    const current =
+      <Args extends unknown[]>(handle: (...args: Args) => void) =>
+      (...args: Args): void => {
+        if (generation === this.#generation) {
+          handle(...args);
+        }
+      };
     try {
       const implementation = await resolveWebSocket(this.#options.WebSocket);
-      if (this.#isClosed() || generation !== this.#generation) {
+      if (this.#state === "closed") {
         return;
       }
       const target = this.#transport.streamTarget(this.#path, this.#query);
@@ -295,87 +295,64 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
           "A browser cannot send the API key header on a WebSocket. Relay the stream through your own server so the key stays out of browser code.",
         );
       }
-      const current = (): boolean => generation === this.#generation && this.#state !== "closed";
       this.#connectTimer = setTimeout(() => {
-        if (current()) {
-          this.#lastError = new APIConnectionError(
-            `The stream did not connect within ${this.#connectTimeoutMs} ms`,
-          );
-          this.#drop(1006, "connect_timeout");
-        }
+        this.#lastError = new APIConnectionError(
+          `The stream did not connect within ${this.#connectTimeoutMs} ms`,
+        );
+        this.#onEnd(1006, "connect_timeout");
       }, this.#connectTimeoutMs);
-      // Set when this attempt ended before the socket opened, so its later events are ignored.
-      let ended = false;
-      const endBeforeOpen = (code: number, reason: string): void => {
-        if (ended) {
-          return;
-        }
-        ended = true;
-        if (implementation.kind !== "ws" && !inBrowser()) {
-          // This WebSocket does not say why the upgrade failed, so ask the API.
-          void this.#explainRefusal(generation, code, reason);
+      const hidesRefusal = implementation.kind !== "ws";
+      const onClose = (code: number, reason: string): void => {
+        if (this.#state !== "open" && hidesRefusal && !inBrowser()) {
+          void this.#explainRefusal(code, reason);
         } else {
-          this.#onSocketClosed(code, reason);
+          this.#onEnd(code, reason);
         }
       };
       this.#socket = openSocket(implementation, target.url, target.headers, {
-        onOpen: () => {
-          if (current()) {
-            this.#onOpen();
-          }
-        },
-        onMessage: (text) => {
-          if (current()) {
-            this.#onMessage(text);
-          }
-        },
-        onError: (error) => {
-          if (!current()) {
-            return;
-          }
+        onOpen: current(() => this.#onOpen()),
+        onMessage: current((data) => this.#onMessage(data)),
+        onError: current((error) => {
           this.#lastError = error;
           // A standard WebSocket can report a failed upgrade with an error and no close event
           // (Node.js 22 does), so the error ends the attempt. The ws package always closes.
-          if (this.#state !== "open" && implementation.kind !== "ws") {
-            endBeforeOpen(1006, "");
+          if (this.#state !== "open" && hidesRefusal) {
+            onClose(1006, "");
           }
-        },
-        onClose: (code, reason) => {
-          if (!current() || ended) {
-            return;
-          }
-          if (this.#state !== "open") {
-            endBeforeOpen(code, reason);
-          } else {
-            this.#onSocketClosed(code, reason);
-          }
-        },
-        onUpgradeRejected: (status, headers, body) => {
-          if (current()) {
-            const error = this.#transport.refusal(status, headers, body, "GET", this.#path);
-            this.#onSocketClosed(1006, "", error);
-          }
-        },
+        }),
+        onClose: current(onClose),
+        onUpgradeRejected: current((status, headers, body) => {
+          const error = this.#transport.refusal(status, headers, body, "GET", this.#path);
+          this.#onEnd(1006, "", error);
+        }),
       });
     } catch (error) {
-      if (generation === this.#generation && !this.#isClosed()) {
-        this.#fail(error);
-      }
+      this.#fail(error);
     }
   }
 
   /**
-   * Finishes a failed connection attempt on a WebSocket that hides the HTTP answer: when the
-   * API refuses the stream, the close is handled with the API's own error.
+   * Ends an attempt on a WebSocket that does not say why the upgrade failed: asks the API, and
+   * goes on with the API's own error when it refuses the stream.
    */
-  async #explainRefusal(generation: number, code: number, reason: string): Promise<void> {
-    clearTimeout(this.#connectTimer);
+  async #explainRefusal(code: number, reason: string): Promise<void> {
     // A socket that failed without a close event is still held by the runtime: let it go.
-    this.#socket?.terminate();
+    this.#release()?.terminate();
+    const generation = this.#generation;
     const refusal = await this.#transport.streamRefusal(this.#path, this.#query);
-    if (generation === this.#generation && !this.#isClosed()) {
-      this.#onSocketClosed(code, reason, refusal ?? undefined);
+    if (generation === this.#generation) {
+      this.#onEnd(code, reason, refusal ?? undefined);
     }
+  }
+
+  /** Lets go of the socket: its limits stop, and what it still reports is ignored. */
+  #release(): SocketHandle | null {
+    this.#generation += 1;
+    clearTimeout(this.#connectTimer);
+    clearTimeout(this.#heartbeatTimer);
+    const socket = this.#socket;
+    this.#socket = null;
+    return socket;
   }
 
   #onOpen(): void {
@@ -393,10 +370,11 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
     this.callback(() => this.#options.onOpen?.({ reconnected }));
   }
 
-  #onMessage(text: string): void {
+  #onMessage(data: unknown): void {
     this.#armHeartbeat();
     let frame: unknown;
     try {
+      const text = typeof data === "string" ? data : new TextDecoder().decode(data as Uint8Array);
       frame = JSON.parse(text);
     } catch {
       return;
@@ -405,7 +383,8 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       return;
     }
     const message = this.handleFrame(frame);
-    if (message === null) {
+    // A callback that ran for the frame can have closed the stream.
+    if (message === null || this.#state === "closed") {
       return;
     }
     const waiter = this.#waiters.shift();
@@ -425,85 +404,55 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
     if (this.#heartbeatTimeoutMs === 0) {
       return;
     }
-    const generation = this.#generation;
     this.#heartbeatTimer = setTimeout(() => {
-      if (generation === this.#generation && this.#state === "open") {
-        this.#lastError = new APIConnectionError(
-          `No message arrived for ${this.#heartbeatTimeoutMs} ms, so the connection was dropped`,
-        );
-        this.#drop(1006, "heartbeat_timeout");
-      }
+      this.#lastError = new APIConnectionError(
+        `No message arrived for ${this.#heartbeatTimeoutMs} ms, so the connection was dropped`,
+      );
+      this.#onEnd(1006, "heartbeat_timeout");
     }, this.#heartbeatTimeoutMs);
   }
 
-  /** Abandons the current socket and treats it as closed. */
-  #drop(code: number, reason: string): void {
-    const socket = this.#socket;
-    // Events from the abandoned socket no longer count.
-    this.#generation += 1;
-    socket?.terminate();
-    this.#onSocketClosed(code, reason);
-  }
-
-  #onSocketClosed(code: number, reason: string, upgradeError?: APIError): void {
-    clearTimeout(this.#connectTimer);
-    clearTimeout(this.#heartbeatTimer);
-    const socket = this.#socket;
-    this.#socket = null;
-    if (upgradeError !== undefined) {
-      // The refused upgrade leaves a half-open request behind: end it and ignore its events.
-      this.#generation += 1;
-      socket?.terminate();
-    }
-    if (this.#state === "closed") {
-      return;
-    }
-    const wasOpen = this.#state === "open";
-    // A connection that stayed open was healthy: its loss starts a new count.
-    const healthy = wasOpen && Date.now() - this.#openedAt >= STABLE_AFTER_MS;
-    if (healthy) {
+  /** A connection or an attempt has ended: decides whether and when to try again. */
+  #onEnd(code: number, reason: string, upgradeError?: APIError): void {
+    // A silent connection and a refused upgrade are still open on this side.
+    this.#release()?.terminate();
+    if (this.#state === "open" && Date.now() - this.#openedAt >= STABLE_AFTER_MS) {
+      // It was healthy, so its loss starts a new count.
       this.#closes = 0;
       this.#failedAttempts = 0;
+    } else {
+      this.#failedAttempts += 1;
     }
+    this.#closes += 1;
+    const limit =
+      this.#maxAttempts ??
+      (this.#everOpened ? Number.POSITIVE_INFINITY : FIRST_CONNECTION_ATTEMPTS);
 
     let delay: number | null = null;
     let ending: unknown;
     if (upgradeError !== undefined) {
-      const status = upgradeError.status;
-      const limitReached =
-        upgradeError instanceof RateLimitError &&
-        (upgradeError.limitType === "daily" || upgradeError.limitType === "monthly");
-      if ((status >= 400 && status < 500 && status !== 408 && status !== 429) || limitReached) {
+      const { status, response } = upgradeError;
+      const wait = (response.retryAfter ?? 0) * 1000;
+      // A first connection over the plan's connection cap will not fix itself.
+      const final =
+        upgradeError instanceof RateLimitError
+          ? isUsedUp(upgradeError) || !this.#everOpened
+          : status >= 400 && status < 500 && status !== 408;
+      if (final || wait > MAX_UPGRADE_RETRY_AFTER_MS) {
         ending = upgradeError;
-      } else if (status === 429 && !this.#everOpened) {
-        // A first connection over the plan's connection cap will not fix itself.
-        ending = upgradeError;
-      } else if (upgradeError.response.retryAfter !== null) {
-        const wait = upgradeError.response.retryAfter * 1000;
-        if (wait > MAX_UPGRADE_RETRY_AFTER_MS) {
-          ending = upgradeError;
-        } else {
-          delay = wait + Math.random() * 250;
-        }
+      } else if (response.retryAfter !== null) {
+        delay = wait + Math.random() * 250;
       }
-      this.#lastError = upgradeError;
     } else if (reason.includes("do_not_reconnect")) {
       ending = new StreamClosedError(code, reason);
+    } else if (reason.endsWith(":reconnect_normally") || reason.startsWith("server_draining")) {
+      delay = Math.random() * 250;
     }
     if (ending === undefined && !this.#reconnect) {
       ending = upgradeError ?? this.#closedError(code, reason);
     }
-    if (ending === undefined) {
-      this.#closes += 1;
-      if (!healthy) {
-        this.#failedAttempts += 1;
-      }
-      const limit =
-        this.#maxAttempts ??
-        (this.#everOpened ? Number.POSITIVE_INFINITY : FIRST_CONNECTION_ATTEMPTS);
-      if (this.#failedAttempts >= limit) {
-        ending = upgradeError ?? this.#closedError(code, reason, this.#failedAttempts);
-      }
+    if (ending === undefined && this.#failedAttempts >= limit) {
+      ending = upgradeError ?? this.#closedError(code, reason, this.#failedAttempts);
     }
     if (ending !== undefined) {
       this.callback(() =>
@@ -513,14 +462,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       return;
     }
 
-    if (delay === null) {
-      const immediate =
-        reason.endsWith(":reconnect_normally") || reason.startsWith("server_draining");
-      delay =
-        immediate && wasOpen
-          ? Math.random() * 250
-          : backoff(this.#closes, this.#delays, Math.random());
-    }
+    delay ??= backoff(this.#closes, this.#delays);
     this.#state = "reconnecting";
     const info: StreamCloseInfo = {
       code,
@@ -528,8 +470,11 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       willReconnect: true,
       retryInMs: Math.round(delay),
     };
+    const generation = this.#generation;
     this.callback(() => this.#options.onClose?.(info));
-    this.#reconnectTimer = setTimeout(() => void this.#connect(), delay);
+    if (generation === this.#generation) {
+      this.#reconnectTimer = setTimeout(() => void this.#connect(), delay);
+    }
   }
 
   #closedError(code: number, reason: string, attempts?: number): TheRundownError {
@@ -571,14 +516,9 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
 
   #shutdown(error?: unknown): void {
     this.#state = "closed";
-    this.#generation += 1;
-    clearTimeout(this.#connectTimer);
-    clearTimeout(this.#heartbeatTimer);
     clearTimeout(this.#reconnectTimer);
     this.#options.signal?.removeEventListener("abort", this.#onAbort);
-    const socket = this.#socket;
-    this.#socket = null;
-    socket?.close(1000);
+    this.#release()?.close();
     const closed =
       error ?? new StreamClosedError(1000, "", "The stream was closed before it connected");
     for (const waiter of this.#openWaiters.splice(0)) {

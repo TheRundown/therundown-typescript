@@ -1,24 +1,14 @@
-import { APIConnectionError, APIError, RateLimitError } from "./errors.js";
+import { APIConnectionError, APIError, RateLimitError, isUsedUp } from "./errors.js";
 import type { RetryOptions } from "./types.js";
 
 /** Retry settings with every default filled in. */
-export interface RetryPolicy {
-  readonly initialDelayMs: number;
-  readonly maxDelayMs: number;
-  readonly maxRetryAfterMs: number;
-}
-
-export const DEFAULT_RETRY: RetryPolicy = {
-  initialDelayMs: 500,
-  maxDelayMs: 8000,
-  maxRetryAfterMs: 60000,
-};
+export type RetryPolicy = Readonly<Required<RetryOptions>>;
 
 export function retryPolicy(options: RetryOptions | undefined): RetryPolicy {
   return {
-    initialDelayMs: options?.initialDelayMs ?? DEFAULT_RETRY.initialDelayMs,
-    maxDelayMs: options?.maxDelayMs ?? DEFAULT_RETRY.maxDelayMs,
-    maxRetryAfterMs: options?.maxRetryAfterMs ?? DEFAULT_RETRY.maxRetryAfterMs,
+    initialDelayMs: options?.initialDelayMs ?? 500,
+    maxDelayMs: options?.maxDelayMs ?? 8000,
+    maxRetryAfterMs: options?.maxRetryAfterMs ?? 60000,
   };
 }
 
@@ -33,22 +23,16 @@ const RETRYABLE_STATUS = new Set([408, 500, 502, 503, 504]);
  * `initialDelayMs` up to `maxDelayMs`, with jitter.
  *
  * @param attempt - The number of the attempt that just failed, starting at 1.
- * @param random - A value in [0, 1), injectable for tests.
  */
-export function retryDelayMs(
-  error: unknown,
-  attempt: number,
-  policy: RetryPolicy,
-  random: number = Math.random(),
-): number | null {
+export function retryDelayMs(error: unknown, attempt: number, policy: RetryPolicy): number | null {
   if (error instanceof APIConnectionError) {
-    return backoff(attempt, policy, random);
+    return backoff(attempt, policy);
   }
   if (!(error instanceof APIError)) {
     return null;
   }
   if (error instanceof RateLimitError) {
-    if (error.limitType === "daily" || error.limitType === "monthly") {
+    if (isUsedUp(error)) {
       return null;
     }
   } else if (!RETRYABLE_STATUS.has(error.status)) {
@@ -58,19 +42,18 @@ export function retryDelayMs(
   if (retryAfter !== null) {
     const wait = retryAfter * 1000;
     // A little jitter so many clients told to wait one second do not all return together.
-    return wait > policy.maxRetryAfterMs ? null : wait + random * 250;
+    return wait > policy.maxRetryAfterMs ? null : wait + Math.random() * 250;
   }
-  return backoff(attempt, policy, random);
+  return backoff(attempt, policy);
 }
 
 /** A delay that doubles with each attempt up to the maximum, spread by a quarter up and down. */
 export function backoff(
   attempt: number,
   policy: Pick<RetryPolicy, "initialDelayMs" | "maxDelayMs">,
-  random: number,
 ): number {
   const base = Math.min(policy.maxDelayMs, policy.initialDelayMs * 2 ** (attempt - 1));
-  return base * (0.75 + random * 0.5);
+  return base * (0.75 + Math.random() * 0.5);
 }
 
 /** Waits `ms` milliseconds. An abort of `signal` ends the wait and rejects with its reason. */
