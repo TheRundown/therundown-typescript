@@ -46,18 +46,3 @@ export const failure = (promise) =>
 export function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
-
-/** Polls `check` until it returns truthy or the time runs out. */
-export async function waitFor(check, timeoutMs = 3000, label = "condition") {
-  const start = Date.now();
-  for (;;) {
-    const value = await check();
-    if (value) {
-      return value;
-    }
-    if (Date.now() - start > timeoutMs) {
-      throw new Error(`timed out waiting for ${label}`);
-    }
-    await sleep(5);
-  }
-}

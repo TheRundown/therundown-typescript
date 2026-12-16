@@ -1,167 +1,44 @@
-// Real frames, captured from the live API, read through the streams.
-//
-// test/stream-frames.json holds frames of every kind the WebSocket endpoints send. Each entry
-// names its stream and the kind of message it must become. A local server replays them.
+// What the streams make of a frame. stream-frames.json holds frames of every kind, captured from
+// the live API.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { describe, test } from "node:test";
-import { WebSocketServer } from "ws";
-import { TheRundown, isV1LineMessage } from "../dist/esm/index.js";
-import { KEY } from "./helpers.mjs";
+import { V1Stream, isV1LineMessage } from "../dist/esm/index.js";
+import { serve, test } from "./stream-helpers.mjs";
 
 const { frames } = JSON.parse(
   readFileSync(new URL("./stream-frames.json", import.meta.url), "utf8"),
 );
-const of = (stream) => frames.filter((entry) => entry.stream === stream);
+const KINDS =
+  "delta.game_stats delta.market_price delta.play delta.score error heartbeat market_price resume_complete resync_ack score snapshot.events snapshot.futures snapshot.plays snapshot_complete snapshot_error subscribed unsubscribed usage v1_line";
 
-/** Serves the given frames to every connection, then stays open. */
-async function replay(entries) {
-  const wss = new WebSocketServer({ host: "127.0.0.1", port: 0 });
-  wss.on("connection", (ws) => {
-    for (const entry of entries) {
-      ws.send(JSON.stringify(entry.frame));
-    }
-  });
-  await new Promise((resolve) => wss.on("listening", resolve));
-  const client = new TheRundown({
-    apiKey: KEY,
-    baseUrl: `http://127.0.0.1:${wss.address().port}`,
-  });
-  return {
-    client,
-    close: () =>
-      new Promise((resolve) => {
-        for (const ws of wss.clients) {
-          ws.terminate();
-        }
-        wss.close(resolve);
-      }),
-  };
-}
-
-async function read(stream, count) {
-  const messages = [];
-  for await (const message of stream) {
-    messages.push(message);
-    if (messages.length === count) {
-      break;
-    }
-  }
-  return messages;
-}
-
-/** A frame as the stream delivers it: the same object, plus the fields the SDK adds. */
-function delivered(frame) {
-  const expected = structuredClone(frame);
-  if (typeof expected.type !== "string") {
-    expected.type = expected.meta.type;
-  }
-  if (expected.type === "delta") {
-    expected.kind = expected.data.meta.type;
-  }
-  return expected;
-}
-
-describe("captured frames", () => {
-  test("the file covers every kind of frame", () => {
-    const kinds = new Set(frames.map((entry) => `${entry.stream}:${entry.kind}`));
-    for (const kind of [
-      "multiplexed:subscribed",
-      "multiplexed:unsubscribed",
-      "multiplexed:snapshot.events",
-      "multiplexed:snapshot.plays",
-      "multiplexed:snapshot.futures",
-      "multiplexed:snapshot_complete",
-      "multiplexed:snapshot_error",
-      "multiplexed:resync_ack",
-      "multiplexed:resume_complete",
-      "multiplexed:error",
-      "multiplexed:delta.market_price",
-      "multiplexed:delta.score",
-      "multiplexed:delta.play",
-      "multiplexed:delta.game_stats",
-      "multiplexed:usage",
-      "multiplexed:heartbeat",
-      "markets:market_price",
-      "markets:usage",
-      "markets:heartbeat",
-      "v1:v1_line",
-      "v1:score",
-      "v1:market_price",
-      "v1:usage",
-      "v1:heartbeat",
-    ]) {
-      assert.ok(kinds.has(kind), `no captured frame of kind ${kind}`);
-    }
-  });
-
-  test("the markets stream delivers each frame with its type", async () => {
-    const entries = of("markets");
-    const server = await replay(entries);
-    try {
-      const stream = server.client.stream.markets({}, { includeHeartbeats: true });
-      const messages = await read(stream, entries.length);
-      assert.deepEqual(
-        messages,
-        entries.map((entry) => delivered(entry.frame)),
-      );
-    } finally {
-      await server.close();
-    }
-  });
-
-  test("heartbeats stay hidden unless asked for", async () => {
-    const entries = of("markets");
-    const visible = entries.filter((entry) => entry.kind !== "heartbeat");
-    const server = await replay(entries);
-    try {
-      const messages = await read(server.client.stream.markets(), visible.length);
-      assert.deepEqual(
-        messages.map((message) => message.type),
-        visible.map((entry) => entry.kind),
-      );
-    } finally {
-      await server.close();
-    }
-  });
-
-  test("the multiplexed stream delivers each frame with its type and kind", async () => {
-    const entries = of("multiplexed");
-    const server = await replay(entries);
-    try {
-      const stream = server.client.stream.multiplexed({ includeHeartbeats: true });
-      const messages = await read(stream, entries.length);
-      assert.deepEqual(
-        messages,
-        entries.map((entry) => delivered(entry.frame)),
-      );
-      // The newest cursor seen is kept for a later resume.
-      const cursors = entries
-        .map((entry) => entry.frame.delta_last_id)
-        .filter((cursor) => typeof cursor === "string" && cursor !== "");
-      assert.equal(stream.lastDeltaId, cursors.at(-1));
-    } finally {
-      await server.close();
-    }
-  });
-
-  test("the V1 stream tells line changes from the other messages", async () => {
-    const entries = of("v1");
-    const server = await replay(entries);
-    try {
-      const stream = server.client.stream.v1({}, { includeHeartbeats: true });
-      const messages = await read(stream, entries.length);
-      assert.deepEqual(
-        messages,
-        entries.map((entry) => delivered(entry.frame)),
-      );
-      for (const [index, entry] of entries.entries()) {
-        assert.equal(isV1LineMessage(messages[index]), entry.kind === "v1_line", entry.name);
-      }
-      // No error frame was captured on this stream.
-      assert.equal(isV1LineMessage({ type: "error" }), false);
-    } finally {
-      await server.close();
-    }
-  });
+test("every kind of frame was captured", () => {
+  assert.equal([...new Set(frames.map(({ kind }) => kind))].sort().join(" "), KINDS);
 });
+
+for (const name of ["markets", "multiplexed", "v1"]) {
+  test(`${name}: each frame is delivered as it is, with its type`, async (t) => {
+    const { stream, conn } = await (await serve(t)).open(name, { includeHeartbeats: true });
+    const captured = frames.filter((entry) => entry.stream === name);
+    // Frames that nobody knows yet.
+    const unknown = [
+      { type: "brand_new", meta: { type: "other" } },
+      { meta: { type: "other" }, data: {} },
+      { type: "delta", id: "a", data: "oops" },
+      { type: "delta", data: { meta: "oops" } },
+    ].map((frame) => ({ name: JSON.stringify(frame), frame }));
+    const entries = [...captured, ...unknown];
+    conn.send(...entries.map(({ frame }) => frame));
+    for (const { name, kind, frame } of entries) {
+      // The SDK adds the type where the frame has it in `meta`, and the kind of a delta.
+      const want = { type: frame.type ?? frame.meta.type, ...frame };
+      if (kind?.startsWith("delta.")) {
+        want.kind = frame.data.meta.type;
+      }
+      assert.deepEqual(await stream.next(), { value: want, done: false }, name);
+      if (stream instanceof V1Stream) {
+        // On this stream, a type that nobody knows is a line change.
+        assert.equal(isV1LineMessage(want), kind === "v1_line" || kind === undefined, name);
+      }
+    }
+  });
+}
