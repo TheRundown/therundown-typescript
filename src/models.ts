@@ -1737,7 +1737,7 @@ export interface DislocationsResponse {
   dislocations?: DislocationRow[];
 }
 
-/** OddsSampleUpgradeOption. */
+/** A plan to upgrade to, with its price and what it includes. */
 export interface OddsSampleUpgradeOption {
   /** Plan key (starter_weekly, starter, ultra_weekly). */
   plan?: string;

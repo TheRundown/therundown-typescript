@@ -1,23 +1,50 @@
 """Writes the TypeScript models, parameter types and resource classes.
 
-Output goes to `<out>/src/models.ts`, `<out>/src/params.ts` and `<out>/src/resources/*.ts`.
-Run prettier over the result; this emitter aims for correct, readable code and leaves final
-line breaking to the formatter.
+The code goes to `src/` and the test data to `test/`. This emitter aims for correct, readable code
+and leaves the layout to prettier.
 """
 
 from __future__ import annotations
 
 import json
-import os
 import re
-import textwrap
-from typing import Dict, List, Optional
+from collections.abc import Iterable
 
-import core
 import testdata
-from core import T, Api, Model, Operation, Param, pascal, summarize
+from core import Api, Model, Operation, Param, Resource, T, block, pascal, wrap
 
-HEADER = "// Generated from the OpenAPI file by codegen/generate.py. Change the generator or naming.yaml, not this file.\n"
+HEADER = """\
+// Generated from the OpenAPI file by codegen/generate.py. Change the generator or naming.yaml, not this file.
+"""
+
+TYPES = {
+    "string": "string",
+    "integer": "number",
+    "number": "number",
+    "boolean": "boolean",
+    "object": "Record<string, unknown>",
+    "number_or_string": "number | string",
+    "integer_or_string": "number | string",
+}
+# For each kind of parameter: its type, where {0} is its enum, and the function of `q` that turns
+# it into text.
+PARAMS = {
+    "csv_int": ("IdList", "csv"),
+    "csv_str": ("StringList", "csv"),
+    "csv_enum": ("{0} | readonly {0}[]", "csv"),
+    "repeat": ("{0} | readonly {0}[]", "repeat"),
+    "enum": ("{0}", "str"),
+    "boolean": ("boolean", "bool"),
+    "flag01": ("boolean", "flag01"),
+    "flag_true": ("boolean", "flagTrue"),
+    "integer": ("number", "str"),
+    "number": ("number", "str"),
+    "date": ("DateInput", "date"),
+    "datetime": ("DateTimeInput", "dateTime"),
+    "int_or_string": ("number | string", "str"),
+    "line_id": ("string | number", "str"),
+    "string": ("string", "str"),
+}
 
 
 # --------------------------------------------------------------------------
@@ -26,188 +53,99 @@ HEADER = "// Generated from the OpenAPI file by codegen/generate.py. Change the 
 
 
 def camel(name: str) -> str:
-    p = pascal(name)
-    return p[:1].lower() + p[1:]
+    return name[:1].lower() + pascal(name)[1:]
 
 
-def _wrap(text: str, width: int, subsequent: str = "") -> List[str]:
-    return textwrap.wrap(text.replace("*/", "* /"), width=width, break_long_words=False, break_on_hyphens=False, subsequent_indent=subsequent) or [""]
-
-
-def jsdoc(text: str, indent: str = "", tags: Optional[List[str]] = None) -> str:
-    """A JSDoc block. `text` may hold paragraphs separated by blank lines; `tags` are @-lines."""
-    width = 96 - len(indent)
-    lines: List[str] = []
-    for para in [p for p in (text or "").split("\n\n") if p.strip()]:
-        if lines:
-            lines.append("")
-        lines.extend(_wrap(para.strip(), width))
-    if tags:
-        if lines:
-            lines.append("")
-        for tag in tags:
-            lines.extend(_wrap(tag, width, "  "))
-    if not lines:
-        return ""
-    if len(lines) == 1 and len(lines[0]) + len(indent) < 92:
-        return f"{indent}/** {lines[0]} */\n"
-    out = [f"{indent}/**"]
-    for line in lines:
-        out.append(f"{indent} * {line}".rstrip())
-    out.append(f"{indent} */")
-    return "\n".join(out) + "\n"
-
-
-def ts_type(t: Optional[T]) -> str:
-    if t is None:
-        return "unknown"
-    k = t.kind
-    if k == "ref":
-        out = t.ref or "unknown"
-    elif k == "array":
-        inner = ts_type(t.items)
-        out = f"({inner})[]" if "|" in inner else f"{inner}[]"
-    elif k == "map":
+def ts_type(t: T) -> str:
+    if t.kind == "array":
+        item = ts_type(t.items)
+        out = f"({item})[]" if "|" in item else f"{item}[]"
+    elif t.kind == "map":
         out = f"Record<string, {ts_type(t.items)}>"
-    elif k == "object":
-        out = "Record<string, unknown>"
-    elif k in ("number_or_string", "integer_or_string"):
-        out = "number | string"
-    elif k in ("integer", "number"):
-        out = "number"
-    elif k == "boolean":
-        out = "boolean"
-    elif k == "string":
-        if t.enum and all(isinstance(v, str) for v in t.enum):
-            # Known values for editor completion, and any other string so new values still type-check.
-            out = " | ".join(f'"{v}"' for v in t.enum) + " | (string & {})"
-        else:
-            out = "string"
+    elif t.kind == "string" and t.enum:
+        # Known values for editor completion, and any other string so new values still type-check.
+        out = " | ".join(map(json.dumps, t.enum)) + " | (string & {})"
     else:
-        out = "unknown"
-    if t.nullable:
-        out += " | null"
-    return out
+        out = t.ref or TYPES[t.kind]
+    return out + " | null" if t.nullable else out
 
 
-def field_doc(doc: str, t: T) -> str:
-    extra = ""
-    if t.fmt == "date-time" and "timestamp" not in doc.lower() and "time" not in doc.lower():
-        extra = " An ISO 8601 timestamp."
-    return (doc + extra).strip()
+def param_type(p: Param) -> str:
+    return PARAMS[p.kind][0].format(p.enum and p.enum.name)
+
+
+def jsdoc(*paragraphs: str, indent: str = "", tags: Iterable[str] = ()) -> str:
+    """A doc comment: paragraphs, and then @-lines."""
+    width, lines = 96 - len(indent), []
+    for paragraph in filter(None, paragraphs):
+        lines += ["", *wrap(paragraph, width)]
+    if tags:
+        lines += ["", *(line for tag in tags for line in wrap(tag, width, rest="  "))]
+    if len(lines) == 2 and len(lines[1]) + len(indent) < 92:
+        return f"{indent}/** {lines[1]} */\n"
+    body = [f"{indent} * {line}".rstrip() for line in lines[1:]]
+    return block([f"{indent}/**", *body, f"{indent} */"]) if body else ""
+
+
+def import_from(module: str, names: Iterable[str | None], keyword: str = "import type") -> str:
+    names = sorted(filter(None, names))
+    return f'{keyword} {{ {", ".join(names)} }} from "{module}.js";\n' if names else ""
 
 
 # --------------------------------------------------------------------------
-# models.ts
+# models.ts, stream/payloads.ts and params.ts
 # --------------------------------------------------------------------------
 
+MODELS_DOC = """//
+// The response types of TheRundown API. Every field is optional because the API leaves out
+// fields that have no value. A price is `number | string`: the `odds_format` parameter decides
+// which. Timestamps are strings exactly as the API sends them.
 
-def interface(model: Model) -> str:
-    out = [jsdoc(model.doc or f"{model.name}."), f"export interface {model.name} {{\n"]
+"""
+PAYLOADS_DOC = """//
+// The payloads carried by the WebSocket streams. As with the REST types, every field is
+// optional and timestamps are strings exactly as the API sends them.
+
+"""
+
+
+def emit_model(model: Model) -> str:
+    out = [jsdoc(model.doc), f"export interface {model.name} {{\n"]
     for f in model.fields:
-        out.append(jsdoc(field_doc(f.doc, f.type), "  ", ["@deprecated"] if f.deprecated else None))
-        name = f.name if f.name.isidentifier() else f'"{f.name}"'
+        doc = f.doc
+        if f.type.fmt == "date-time" and "time" not in doc.lower():
+            doc = f"{doc} An ISO 8601 timestamp.".strip()
+        out.append(jsdoc(doc, indent="  "))
         # A request body says which fields it needs. Response fields are all optional.
-        mark = "" if model.request and f.required else "?"
-        out.append(f"  {name}{mark}: {ts_type(f.type)};\n")
+        out.append(f"  {f.name}{'' if f.required else '?'}: {ts_type(f.type)};\n")
     out.append("}\n\n")
     return "".join(out)
 
 
 def emit_models(api: Api) -> str:
-    out = [HEADER, "//\n"]
-    out.append("// The response types of TheRundown API. Every field is optional because the API leaves out\n")
-    out.append("// fields that have no value. A price is `number | string`: the `odds_format` parameter decides\n")
-    out.append("// which. Timestamps are strings exactly as the API sends them.\n\n")
-    out.extend(interface(model) for model in api.rest_models)
-    return "".join(out)
+    return HEADER + MODELS_DOC + "".join(map(emit_model, api.rest_models))
 
 
-def emit_stream_models(api: Api) -> str:
-    """stream/payloads.ts: the payload types of the WebSocket streams."""
-    models = api.stream_models
-    own = {m.name for m in models}
-    imported: set = set()
-    for model in models:
-        for f in model.fields:
-            refs: set = set()
-            collect_refs(f.type, refs)
-            imported |= refs - own
-    out = [HEADER, "//\n"]
-    out.append("// The payloads carried by the WebSocket streams. As with the REST types, every field is\n")
-    out.append("// optional and timestamps are strings exactly as the API sends them.\n\n")
-    if imported:
-        out.append(f'import type {{ {", ".join(sorted(imported))} }} from "../models.js";\n\n')
-    out.extend(interface(model) for model in models)
-    return "".join(out)
-
-
-# --------------------------------------------------------------------------
-# params.ts
-# --------------------------------------------------------------------------
-
-
-def param_ts_type(p: Param) -> str:
-    k = p.kind
-    if k in ("csv_int", "csv_str"):
-        return "IdList" if k == "csv_int" else "StringList"
-    if k == "csv_enum" or k == "repeat":
-        return f"{p.enum.name} | readonly {p.enum.name}[]" if p.enum else "string | readonly string[]"
-    if k in ("boolean", "flag01", "flag_true"):
-        return "boolean"
-    if k in ("integer", "number"):
-        return "number"
-    if k == "enum":
-        return p.enum.name if p.enum else "string"
-    if k == "date":
-        return "DateInput"
-    if k == "datetime":
-        return "DateTimeInput"
-    if k == "int_or_string":
-        return "number | string"
-    return "string"
-
-
-def params_name(op: Operation) -> str:
-    return pascal("_".join(op.resource + [op.method])) + "Params"
-
-
-def path_arg_name(p: Param) -> str:
-    return {"sportID": "sportId", "eventID": "eventId", "teamID": "teamId", "playerID": "playerId", "marketID": "marketId", "eventId": "eventId", "lineId": "lineId", "id": "lineId"}.get(p.name, camel(p.name))
-
-
-def path_arg_type(p: Param) -> str:
-    if p.kind == "date" or p.name == "date":
-        return "DateInput"
-    if p.kind == "integer":
-        return "number"
-    return "string | number" if p.name in ("lineId", "id") else "string"
+def emit_payloads(api: Api) -> str:
+    used = {f.type.model() for model in api.stream_models for f in model.fields}
+    shared = import_from("../models", [model.name for model in api.rest_models if model.name in used])
+    return f"{HEADER}{PAYLOADS_DOC}{shared}\n" + "".join(map(emit_model, api.stream_models))
 
 
 def emit_params(api: Api) -> str:
-    out = [HEADER, "\n"]
-    out.append('import type { DateInput, DateTimeInput, IdList, StringList } from "./core/query.js";\n')
-    body_types = sorted({op.body.ref for op in api.operations if op.body is not None and op.body.kind == "ref" and op.body.ref})
-    if body_types:
-        out.append(f'import type {{ {", ".join(body_types)} }} from "./models.js";\n')
+    out = [HEADER, "\n", import_from("./core/query", ["DateInput", "DateTimeInput", "IdList", "StringList"])]
     out.append("\n")
-    for enum in api.enums.values():
-        values = " | ".join(f'"{v}"' if isinstance(v, str) else str(v) for v in enum.values)
-        out.append(jsdoc(enum.doc or f"Values the API accepts for this parameter: {', '.join(str(v) for v in enum.values)}."))
-        out.append(f"export type {enum.name} = {values};\n\n")
+    for enum in api.enums:
+        out.append(jsdoc(f"Values the API accepts for this parameter: {', '.join(enum.values)}."))
+        out.append(f"export type {enum.name} = {' | '.join(map(json.dumps, enum.values))};\n\n")
     for op in api.operations:
-        if not op.query_params:
-            continue
-        name = params_name(op)
-        out.append(jsdoc(f"Query parameters for `{resource_accessor(op)}.{camel(op.method)}()`."))
-        out.append(f"export interface {name} {{\n")
-        for p in op.query_params:
-            doc = sentence(param_text(p))
-            if p.default is not None and "default" not in doc.lower():
-                doc = (doc + f" Default: {str(p.default).lower() if isinstance(p.default, bool) else p.default}.").strip()
-            out.append(jsdoc(doc, "  "))
-            out.append(f"  {camel(p.name)}{'' if p.required else '?'}: {param_ts_type(p)};\n")
-        out.append("}\n\n")
+        if op.query_params:
+            out.append(jsdoc(f"Query parameters for `{reach(op.resource)}.{camel(op.method)}()`."))
+            out.append(f"export interface {params_name(op)} {{\n")
+            for p in op.query_params:
+                out.append(jsdoc(p.doc, indent="  "))
+                out.append(f"  {camel(p.arg)}{'' if p.required else '?'}: {param_type(p)};\n")
+            out.append("}\n\n")
     return "".join(out)
 
 
@@ -216,222 +154,158 @@ def emit_params(api: Api) -> str:
 # --------------------------------------------------------------------------
 
 
-def resource_accessor(op: Operation) -> str:
-    return "client." + ".".join(camel(r) for r in op.resource)
+def reach(path: list[str]) -> str:
+    return ".".join(["client", *map(camel, path)])
 
 
-def resource_class(resource: List[str]) -> str:
-    return "".join(pascal(r) for r in resource)
+def class_name(path: list[str]) -> str:
+    return pascal("_".join(path))
 
 
-def resource_file(resource: List[str]) -> str:
-    return "-".join(r.replace("_", "-") for r in resource)
+def params_name(op: Operation) -> str:
+    return class_name([*op.resource, op.method]) + "Params"
 
 
-def query_expr(p: Param) -> str:
-    access = f"params?.{camel(p.name)}" if not p.required else f"params.{camel(p.name)}"
-    fn = {
-        "csv_int": "q.csv",
-        "csv_str": "q.csv",
-        "csv_enum": "q.csv",
-        "repeat": "q.repeat",
-        "boolean": "q.bool",
-        "flag01": "q.flag01",
-        "flag_true": "q.flagTrue",
-        "date": "q.date",
-        "datetime": "q.dateTime",
-    }.get(p.kind, "q.str")
-    return f'["{p.name}", {fn}({access})]'
-
-
-def path_expr(op: Operation) -> str:
-    expr = op.path
-    for p in op.path_params:
-        arg = path_arg_name(p)
-        value = f"q.date({arg})" if path_arg_type(p) == "DateInput" else arg
-        expr = expr.replace("{" + p.name + "}", "${" + value + "}")
-    return "path`" + expr + "`"
-
-
-def param_text(p: Param) -> str:
-    """A query parameter's description, reworded where the SDK takes a list instead of a string."""
-    doc = summarize(p.doc, 420)
-    if p.kind in ("csv_int", "csv_str", "csv_enum"):
-        # The SDK joins the list itself, so "Comma-separated market IDs" reads "Market IDs".
-        doc = re.sub(r"^Comma-separated (list of )?(\w)", lambda m: m.group(2).upper(), doc)
-    return doc
-
-
-def sentence(text: str) -> str:
-    """The text with a closing full stop, unless it already ends a sentence."""
-    text = text.strip()
-    return text if not text or text[-1] in ".!?" else text + "."
-
-
-def method_doc(op: Operation, api: Api, paged: bool = False) -> str:
+def method_doc(op: Operation, paged: bool = False) -> str:
+    name = camel(op.method)
     if paged:
-        name = camel(op.method)
-        parts = [
+        paragraphs = [
             f"Iterate over every item that `{name}()` returns, following the cursor from page to page.",
             f"Takes the same arguments as `{name}()`. Each page is one request, made when the loop reaches it.",
         ]
+        returns = "An async iterator over every item, fetching pages as needed."
     else:
-        parts = [sentence(op.summary)]
-        detail = summarize(op.doc, 520)
-        if detail and detail.rstrip(".") != op.summary.rstrip("."):
-            parts.append(sentence(detail))
-    parts.append(f"`{op.http_method} {op.path}`" + (" This call needs no API key." if op.keyless else ""))
-    text = "\n\n".join(parts)
-    tags = []
-    for p in op.path_params:
-        tags.append(f"@param {path_arg_name(p)} - {sentence(summarize(p.doc, 200) or p.name)}")
-    if op.body is not None:
+        paragraphs = [op.summary, op.detail]
+        returns = "`{ data, response }`: the parsed body and the response details (status, headers, usage)."
+    paragraphs.append(f"`{op.http_method} {op.path}`" + (" This call needs no API key." if op.keyless else ""))
+    tags = [f"@param {camel(p.arg)} - {p.doc}" for p in op.path_params]
+    if op.body:
         tags.append("@param body - The request body.")
     if op.query_params:
-        required = [camel(p.name) for p in op.query_params if p.required]
-        tags.append("@param params - " + ("Query parameters. Required: " + ", ".join(f"`{r}`" for r in required) + "." if required else "Optional query parameters."))
+        required = ", ".join(f"`{camel(p.arg)}`" for p in op.required)
+        text = f"Query parameters. Required: {required}." if required else "Optional query parameters."
+        tags.append(f"@param params - {text}")
     tags.append("@param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.")
-    if paged:
-        tags.append("@returns An async iterator over every item, fetching pages as needed.")
+    return jsdoc(*paragraphs, indent="  ", tags=[*tags, f"@returns {returns}"])
+
+
+def emit_method(op: Operation) -> str:
+    args = [f"{camel(p.arg)}: {param_type(p)}" for p in op.path_params]
+    if op.body:
+        args.append(f"body: {ts_type(op.body)}")
+    if op.query_params:
+        args.append(f"params{'' if op.required else '?'}: {params_name(op)}")
+    args.append("options?: RequestOptions")
+
+    path = op.path
+    for p in op.path_params:
+        value = f"q.date({camel(p.arg)})" if p.kind == "date" else camel(p.arg)
+        path = path.replace(f"{{{p.name}}}", f"${{{value}}}")
+    request = [f'method: "{op.http_method}"', f"path: path`{path}`"]
+    if op.query_params:
+        values = [
+            f'["{p.name}", q.{PARAMS[p.kind][1]}(params{"." if p.required else "?."}{camel(p.arg)})]'
+            for p in op.query_params
+        ]
+        request.append(f"query: [{', '.join(values)}]")
+    if op.body:
+        request.append("body")
+    if op.keyless:
+        request.append("keyless: true")
+
+    name, response = camel(op.method), ts_type(op.response)
+    # `async` turns an argument error into a rejected promise, never a synchronous throw.
+    out = f"""{method_doc(op)}  async {name}({", ".join(args)}): Promise<APIResult<{response}>> {{
+    return this.client.request<{response}>({{ {", ".join(request)} }}, options);
+  }}
+"""
+    if op.pagination is None:
+        return out
+    page, cursor = op.pagination, camel(op.pagination.param.arg)
+    item = ts_type(page.item_type)
+    changed = "cursor" if cursor == "cursor" else f"{cursor}: cursor"
+    call = [camel(p.arg) for p in op.path_params] + [f"{{ ...params, {changed} }}", "options"]
+    if page.kind == "last_item":
+        next_cursor = f'lastItemCursor(page.data.{page.items}, "{page.next_path[-1]}")'
     else:
-        tags.append("@returns `{ data, response }`: the parsed body and the response details (status, headers, usage).")
-    return jsdoc(text, "  ", tags)
+        next_cursor = "page.data." + "?.".join(page.next_path)
+    return f"""{out}
+{method_doc(op, paged=True)}  {name}All({", ".join(args)}): AsyncIterableIterator<{item}> {{
+    return paginate<{response}, {item}>(
+      (cursor) => this.{name}({", ".join(call)}),
+      (page) => page.data.{page.items} ?? [],
+      (page) => {next_cursor},
+      params?.{cursor},
+    );
+  }}
+"""
 
 
-def emit_resource(resource: List[str], ops: List[Operation], api: Api, doc: str) -> str:
-    cls = resource_class(resource)
-    model_names: set = set()
-    param_names: set = set()
-    needs_paginate = False
-    uses_last_item = False
-    methods: List[str] = []
-    for op in ops:
-        args: List[str] = []
-        for p in op.path_params:
-            args.append(f"{path_arg_name(p)}: {path_arg_type(p)}")
-        if op.body is not None:
-            args.append(f"body: {ts_type(op.body)}")
-            collect_refs(op.body, model_names)
-        has_required_query = any(p.required for p in op.query_params)
-        if op.query_params:
-            pname = params_name(op)
-            param_names.add(pname)
-            args.append(f"params{'' if has_required_query else '?'}: {pname}")
-        args.append("options?: RequestOptions")
-        ret = ts_type(op.response)
-        collect_refs(op.response, model_names)
-        query = ", ".join(query_expr(p) for p in op.query_params)
-        spec_lines = [f'method: "{op.http_method}"', f"path: {path_expr(op)}"]
-        if op.query_params:
-            spec_lines.append(f"query: [{query}]")
-        if op.body is not None:
-            spec_lines.append("body")
-        if op.keyless:
-            spec_lines.append("keyless: true")
-        methods.append(
-            method_doc(op, api)
-            # `async` turns an argument error into a rejected promise, never a synchronous throw.
-            + f"  async {camel(op.method)}({', '.join(args)}): Promise<APIResult<{ret}>> {{\n"
-            + f"    return this.client.request<{ret}>({{ {', '.join(spec_lines)} }}, options);\n"
-            + "  }\n"
+def emit_resource(resource: Resource) -> str:
+    methods = "\n".join(map(emit_method, resource.operations))
+    models = {t.model() for op in resource.operations for t in (op.response, op.body) if t}
+    models |= {op.pagination.item_type.model() for op in resource.operations if op.pagination}
+
+    def used(*names: str) -> list[str]:
+        return [name for name in names if re.search(rf"\b{name}\b", methods)]
+
+    return f"""{HEADER}
+import type {{ APIResult, RequestOptions }} from "../core/types.js";
+import {{ APIResource, path }} from "../core/resource.js";
+import * as q from "../core/query.js";
+{import_from("../core/query", used("DateInput"))}\
+{import_from("../core/pagination", used("lastItemCursor", "paginate"), "import")}\
+{import_from("../models", models)}\
+{import_from("../params", [params_name(op) for op in resource.operations if op.query_params])}
+{jsdoc(resource.doc, f"Reach it as `{reach(resource.path)}`.")}\
+export class {class_name(resource.path)} extends APIResource {{
+{methods}}}
+"""
+
+
+def emit_index(api: Api) -> str:
+    """Every resource class, the V1 group, and the base class of the client."""
+
+    def properties(members: list[Resource]) -> str:
+        return "".join(
+            f"{jsdoc(r.doc, indent='  ')}  readonly {camel(r.path[-1])}: {class_name(r.path)};\n" for r in members
         )
-        if op.pagination:
-            needs_paginate = True
-            pg = op.pagination
-            item = ts_type(pg.item_type)
-            collect_refs(pg.item_type, model_names)
-            call_args = [path_arg_name(p) for p in op.path_params]
-            pname = params_name(op)
-            all_args = [a for a in args if not a.startswith("params")]
-            all_args.insert(len(op.path_params), f"params?: {pname}" if not has_required_query else f"params: {pname}")
-            cursor_prop = "cursor" if camel(pg.param) == "cursor" else camel(pg.param) + ": cursor"
-            page_call = ", ".join(call_args + ["{ ...params, " + cursor_prop + " }", "options"])
-            if pg.kind == "last_item":
-                uses_last_item = True
-                next_expr = f"lastItemCursor(page.data.{pg.items}, \"{pg.next_path[-1]}\")"
-            else:
-                next_expr = "page.data." + "?.".join(pg.next_path)
-            doc_all = method_doc(op, api, paged=True)
-            methods.append(
-                doc_all
-                + f"  {camel(op.method)}All({', '.join(all_args)}): AsyncIterableIterator<{item}> {{\n"
-                + f"    return paginate<{ret}, {item}>(\n"
-                + f"      (cursor) => this.{camel(op.method)}({page_call}),\n"
-                + f"      (page) => page.data.{pg.items} ?? [],\n"
-                + f"      (page) => {next_expr},\n"
-                + f"      params?.{camel(pg.param)},\n"
-                + "    );\n"
-                + "  }\n"
-            )
-    out = [HEADER, "\n"]
-    out.append('import type { APIResult, RequestOptions } from "../core/types.js";\n')
-    out.append('import { APIResource, path } from "../core/resource.js";\n')
-    out.append('import * as q from "../core/query.js";\n')
-    if any(path_arg_type(p) == "DateInput" for op in ops for p in op.path_params):
-        out.append('import type { DateInput } from "../core/query.js";\n')
-    if needs_paginate:
-        names = "lastItemCursor, paginate" if uses_last_item else "paginate"
-        out.append(f'import {{ {names} }} from "../core/pagination.js";\n')
-    if model_names:
-        out.append(f'import type {{ {", ".join(sorted(model_names))} }} from "../models.js";\n')
-    if param_names:
-        out.append(f'import type {{ {", ".join(sorted(param_names))} }} from "../params.js";\n')
-    out.append("\n")
-    out.append(jsdoc(doc + f"\n\nReach it as `{'client.' + '.'.join(camel(r) for r in resource)}`."))
-    out.append(f"export class {cls} extends APIResource {{\n")
-    out.append("\n".join(methods))
-    out.append("}\n")
+
+    def assignments(members: list[Resource], argument: str) -> str:
+        return "".join(f"    this.{camel(r.path[-1])} = new {class_name(r.path)}({argument});\n" for r in members)
+
+    classes = [class_name(r.path) for r in api.resources]
+    files = ["./" + "-".join(r.path) for r in api.resources]
+    out = [HEADER, "\n", import_from("../core/resource", ["Requester"])]
+    out += [import_from(file, [cls], "import") for file, cls in zip(files, classes)]
+    out.append(f"\nexport {{\n{block(f'  {cls},' for cls in classes)}}};\n\n")
+    groups = [Resource([group], f"The legacy {group.upper()} API.", []) for group in api.groups]
+    for group, members in api.groups.items():
+        legacy = f"The legacy {group.upper()} API, which returns line-based odds."
+        out.append(f"""{jsdoc(legacy + " New integrations should use the V2 resources on the client itself.")}\
+export class {pascal(group)} {{
+{properties(members)}
+  constructor(client: Requester) {{
+{assignments(members, "client")}  }}
+}}
+
+""")
+    out.append(f"""/** Every resource of the API. The client extends this class. */
+export class Resources<R extends Requester = Requester> {{
+  /** Sends the requests. */
+  protected readonly transport: R;
+{properties(api.top + groups)}
+  constructor(transport: R) {{
+    this.transport = transport;
+{assignments(api.top + groups, "transport")}  }}
+}}
+""")
     return "".join(out)
 
 
-def collect_refs(t: Optional[T], into: set) -> None:
-    while t is not None:
-        if t.kind == "ref" and t.ref:
-            into.add(t.ref)
-        t = t.items
-
-
-def emit_resources_index(api: Api) -> str:
-    """resources/index.ts: every resource class, the V1 group, and the base class of the client."""
-    docs = api.resource_docs
-    out = [HEADER, "\n"]
-    out.append('import type { Requester } from "../core/resource.js";\n')
-    for resource in api.resources:
-        out.append(f'import {{ {resource_class(resource)} }} from "./{resource_file(resource)}.js";\n')
-    out.append("\n")
-    out.append("export {\n" + "".join(f"  {resource_class(resource)},\n" for resource in api.resources) + "};\n\n")
-    groups: Dict[str, List[List[str]]] = {}
-    for resource in api.resources:
-        if len(resource) > 1:
-            groups.setdefault(resource[0], []).append(resource)
-    for group, members in groups.items():
-        out.append(jsdoc(f"The legacy {group.upper()} API, which returns line-based odds. New integrations should use the V2 resources on the client itself."))
-        out.append(f"export class {pascal(group)} {{\n")
-        for resource in members:
-            out.append(jsdoc(docs.get(".".join(resource), ""), "  "))
-            out.append(f"  readonly {camel(resource[-1])}: {resource_class(resource)};\n")
-        out.append("\n  constructor(client: Requester) {\n")
-        for resource in members:
-            out.append(f"    this.{camel(resource[-1])} = new {resource_class(resource)}(client);\n")
-        out.append("  }\n}\n\n")
-    out.append(jsdoc("Every resource of the API. The client extends this class."))
-    out.append("export class Resources<R extends Requester = Requester> {\n")
-    out.append("  /** Sends the requests. */\n  protected readonly transport: R;\n")
-    for resource in api.resources:
-        if len(resource) == 1:
-            out.append(jsdoc(docs.get(resource[0], ""), "  "))
-            out.append(f"  readonly {camel(resource[0])}: {resource_class(resource)};\n")
-    for group in groups:
-        out.append(jsdoc(f"The legacy {group.upper()} API.", "  "))
-        out.append(f"  readonly {camel(group)}: {pascal(group)};\n")
-    out.append("\n  constructor(transport: R) {\n    this.transport = transport;\n")
-    for resource in api.resources:
-        if len(resource) == 1:
-            out.append(f"    this.{camel(resource[0])} = new {resource_class(resource)}(transport);\n")
-    for group in groups:
-        out.append(f"    this.{camel(group)} = new {pascal(group)}(transport);\n")
-    out.append("  }\n}\n")
-    return "".join(out)
+# --------------------------------------------------------------------------
+# Everything
+# --------------------------------------------------------------------------
 
 
 def emit_operations_json(api: Api) -> str:
@@ -439,40 +313,23 @@ def emit_operations_json(api: Api) -> str:
     rows = []
     for op in api.operations:
         sample = testdata.sample_call(op)
-        args = sample.path_args
-        if sample.body:
-            args.append(json.loads(sample.body))
+        args = sample.path_args + ([json.loads(sample.body)] if sample.body else [])
         if sample.query_args:
             args.append({camel(name): value for name, value in sample.query_args.items()})
-        call = ".".join(camel(name) for name in [*op.resource, op.method])
+        call = ".".join(map(camel, [*op.resource, op.method]))
         row = {"id": op.id, "call": call, "args": args, "request": sample.request, "keyless": op.keyless}
         rows.append(json.dumps(row))
     return "[\n" + ",\n".join(rows) + "\n]\n"
 
 
-def write(path: str, text: str) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
-
-
-def emit(api: Api, out_dir: str) -> List[str]:
-    written = []
-    src = os.path.join(out_dir, "src")
-    files = {
-        os.path.join(src, "models.ts"): emit_models(api),
-        os.path.join(src, "params.ts"): emit_params(api),
-        os.path.join(src, "stream", "payloads.ts"): emit_stream_models(api),
-        os.path.join(src, "resources", "index.ts"): emit_resources_index(api),
-        os.path.join(out_dir, "test", "operations.json"): emit_operations_json(api),
+def emit(api: Api) -> dict[str, str]:
+    """The files to write, as {path: text}."""
+    return {
+        "src/models.ts": emit_models(api),
+        "src/params.ts": emit_params(api),
+        "src/stream/payloads.ts": emit_payloads(api),
+        "src/resources/index.ts": emit_index(api),
+        **{f"src/resources/{'-'.join(r.path)}.ts": emit_resource(r) for r in api.resources},
+        "test/operations.json": emit_operations_json(api),
+        **testdata.fixtures(api, "test/fixtures"),
     }
-    by_resource = core.operations_by_resource(api)
-    docs = api.resource_docs
-    for resource in api.resources:
-        key = ".".join(resource)
-        files[os.path.join(src, "resources", resource_file(resource) + ".ts")] = emit_resource(resource, by_resource[key], api, docs.get(key, f"The {key} endpoints."))
-    for path, text in files.items():
-        write(path, text)
-        written.append(path)
-    written.extend(testdata.write_fixtures(api, os.path.join(out_dir, "test", "fixtures")))
-    return written
