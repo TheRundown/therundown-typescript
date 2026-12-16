@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { after, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { inspect } from "node:util";
 import { WebSocketServer } from "ws";
 import {
@@ -17,10 +17,7 @@ import {
   StreamClosedError,
   TheRundown,
 } from "../dist/esm/index.js";
-import { KEY, isolateKeyEnv, sleep, waitFor } from "./helpers.mjs";
-
-const restoreEnv = isolateKeyEnv();
-after(restoreEnv);
+import { KEY, sleep, waitFor } from "./helpers.mjs";
 
 const RECONNECT = { initialDelayMs: 5, maxDelayMs: 20 };
 const RETRY_CLOSE = "server_shutdown:retry_with_backoff";

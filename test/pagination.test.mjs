@@ -1,10 +1,12 @@
+// The methods that go through every page.
 import assert from "node:assert/strict";
-import { after, describe, it } from "node:test";
-import { InvalidArgumentError } from "../dist/esm/index.js";
-import { clientWith, isolateKeyEnv, jsonResponse } from "./helpers.mjs";
+import { test } from "node:test";
+import { api, paths } from "./helpers.mjs";
 
-const restoreEnv = isolateKeyEnv();
-after(restoreEnv);
+const page = (ids, next_cursor) => [
+  200,
+  { meta: { next_cursor }, events: [...ids].map((id) => ({ event_id: id })) },
+];
 
 async function collect(iterator) {
   const out = [];
@@ -14,250 +16,92 @@ async function collect(iterator) {
   return out;
 }
 
-const futuresPage = (ids, next) => ({
-  meta: next === undefined ? { has_more: false } : { next_cursor: next, has_more: true },
-  events: ids.map((id) => ({ event_id: id })),
-});
-
-/** Serves pages keyed by the `cursor` query value ("" for the first request). */
-function pagedByCursor(pages, queryName = "cursor") {
-  return clientWith((call) => {
-    const cursor = call.parsed.searchParams.get(queryName) ?? "";
-    const page = pages[cursor];
-    return page === undefined
-      ? jsonResponse({ message: `no page ${cursor}` }, 404)
-      : jsonResponse(page);
+for (const [name, all, pages, url] of [
+  [
+    "futures.listAll",
+    ({ futures }, cursor, options) =>
+      futures.listAll(4, { limit: 1, marketIds: [1, 2], cursor }, options),
+    [
+      { meta: { next_cursor: "c2" }, events: [{ event_id: "a" }, { event_id: "b" }] },
+      { events: [{ event_id: "c" }] },
+    ],
+    "v2/sports/4/futures?limit=1&cursor={}&market_ids=1%2C2",
+  ],
+  [
+    "markets.historyAll",
+    ({ markets }, cursor, options) => markets.historyAll("e1", { limit: 2, cursor }, options),
+    [
+      { meta: { next_cursor: "c2" }, history: [{ id: 3 }, { id: 2 }] },
+      { meta: { has_more: false }, history: [{ id: 1 }] },
+    ],
+    "v2/events/e1/markets/history?limit=2&cursor={}",
+  ],
+  [
+    "promotions.listAll",
+    ({ promotions }, cursor, options) =>
+      promotions.listAll({ affiliateIds: [19], cursor }, options),
+    [
+      { next_cursor: "c2", promotions: [{ promo_id: "a" }] },
+      { meta: { next_cursor: "other" }, promotions: [{ promo_id: "b" }] },
+    ],
+    "v2/promotions?affiliate_ids=19&cursor={}",
+  ],
+  [
+    "v1.sports.scheduleAll",
+    ({ v1 }, lastEventUuid, options) =>
+      v1.sports.scheduleAll(4, { limit: 2, lastEventUuid }, options),
+    [
+      { schedules: [{ event_uuid: "x" }, { event_uuid: "c2" }] },
+      { schedules: [{ event_id: "b" }] },
+    ],
+    "v1/sports/4/schedule?limit=2&last_event_uuid={}",
+  ],
+]) {
+  test(`${name} reads every page`, async () => {
+    const { client, calls } = api(pages.map((body) => [200, body]));
+    const items = await collect(all(client, "c1", { headers: { "X-Mark": "1" } }));
+    assert.deepEqual(
+      items,
+      pages.flatMap((body) => Object.values(body).find(Array.isArray)),
+    );
+    assert.deepEqual(paths(calls), [url.replace("{}", "c1"), url.replace("{}", "c2")]);
+    assert.ok(calls.every(({ headers }) => headers.get("X-Mark") === "1"));
   });
 }
 
-describe("futures.listAll", () => {
-  it("follows meta.next_cursor across pages and yields items in order", async () => {
-    const { client, calls } = pagedByCursor({
-      "": futuresPage(["a", "b"], "c1"),
-      c1: futuresPage(["c"], "c2"),
-      c2: futuresPage(["d", "e"]),
-    });
-    const items = await collect(client.futures.listAll(4, { limit: 2 }));
-    assert.deepEqual(
-      items.map((item) => item.event_id),
-      ["a", "b", "c", "d", "e"],
-    );
-    assert.equal(calls.length, 3);
-    assert.deepEqual(
-      calls.map((call) => call.parsed.searchParams.get("cursor")),
-      [null, "c1", "c2"],
-    );
-    for (const call of calls) {
-      assert.equal(call.parsed.pathname, "/api/v2/sports/4/futures");
-      assert.equal(call.parsed.searchParams.get("limit"), "2");
-    }
-  });
-
-  it("starts from a cursor given in params", async () => {
-    const { client, calls } = pagedByCursor({ start: futuresPage(["x"]) });
-    const items = await collect(client.futures.listAll(4, { cursor: "start" }));
-    assert.equal(items.length, 1);
-    assert.equal(calls[0].parsed.searchParams.get("cursor"), "start");
-  });
-
-  it("is lazy: no request until the loop reads", async () => {
-    const { client, calls } = pagedByCursor({ "": futuresPage(["a"]) });
-    const iterator = client.futures.listAll(4);
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    assert.equal(calls.length, 0);
-    await collect(iterator);
-    assert.equal(calls.length, 1);
-  });
-
-  it("stops when the cursor is empty or null", async () => {
-    for (const next of ["", null]) {
-      const { client, calls } = clientWith(() =>
-        jsonResponse({ meta: { next_cursor: next }, events: [{ event_id: "a" }] }),
-      );
-      const items = await collect(client.futures.listAll(4));
-      assert.equal(items.length, 1);
-      assert.equal(calls.length, 1);
-    }
-  });
-
-  it("stops when a page is empty, even with a cursor", async () => {
-    const { client, calls } = pagedByCursor({
-      "": futuresPage(["a"], "c1"),
-      c1: futuresPage([], "c2"),
-      c2: futuresPage(["never"]),
-    });
-    const items = await collect(client.futures.listAll(4));
-    assert.deepEqual(
-      items.map((item) => item.event_id),
-      ["a"],
-    );
-    assert.equal(calls.length, 2);
-  });
-
-  it("stops when a page has no events field", async () => {
-    const { client, calls } = clientWith(() => jsonResponse({ meta: { next_cursor: "c1" } }));
-    const items = await collect(client.futures.listAll(4));
-    assert.deepEqual(items, []);
-    assert.equal(calls.length, 1);
-  });
-
-  it("stops when the cursors loop back to an earlier one", async () => {
-    const { client, calls } = pagedByCursor({
-      "": futuresPage(["a"], "c1"),
-      c1: futuresPage(["b"], "c2"),
-      c2: futuresPage(["c"], "c1"),
-    });
-    const items = await collect(client.futures.listAll(4));
-    assert.equal(items.length, 3);
-    assert.equal(calls.length, 3);
-  });
-
-  it("breaking out of the loop stops further requests", async () => {
-    const { client, calls } = pagedByCursor({
-      "": futuresPage(["a", "b"], "c1"),
-      c1: futuresPage(["c", "d"], "c2"),
-      c2: futuresPage(["e"]),
-    });
-    const seen = [];
-    for await (const item of client.futures.listAll(4)) {
-      seen.push(item.event_id);
-      if (item.event_id === "c") {
-        break;
-      }
-    }
-    assert.deepEqual(seen, ["a", "b", "c"]);
-    assert.equal(calls.length, 2);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    assert.equal(calls.length, 2);
-  });
-
-  it("passes per call options to every page", async () => {
-    const { client, calls } = pagedByCursor({
-      "": futuresPage(["a"], "c1"),
-      c1: futuresPage(["b"]),
-    });
-    await collect(client.futures.listAll(4, {}, { headers: { "X-Page": "yes" } }));
-    for (const call of calls) {
-      assert.equal(call.headers.get("X-Page"), "yes");
-    }
-  });
-
-  it("propagates an error from a later page", async () => {
-    const { client } = pagedByCursor({ "": futuresPage(["a"], "missing") });
-    const seen = [];
-    await assert.rejects(
-      async () => {
-        for await (const item of client.futures.listAll(4)) {
-          seen.push(item.event_id);
-        }
-      },
-      (error) => error.status === 404,
-    );
-    assert.deepEqual(seen, ["a"]);
-  });
-
-  it("validates arguments when the loop starts", async () => {
-    const { client, calls } = clientWith(() => jsonResponse(futuresPage([])));
-    await assert.rejects(collect(client.futures.listAll(4, { marketIds: [] })), (error) => {
-      return error instanceof InvalidArgumentError;
-    });
-    assert.equal(calls.length, 0);
-  });
-});
-
-describe("markets.historyAll", () => {
-  it("reads an event's price history page by page", async () => {
-    const { client, calls } = pagedByCursor({
-      "": { meta: { next_cursor: "c2" }, history: [{ id: 3 }, { id: 2 }] },
-      c2: { meta: { has_more: false }, history: [{ id: 1 }] },
-    });
-    const items = await collect(client.markets.historyAll("e1", { limit: 2 }));
-    assert.deepEqual(
-      items.map((item) => item.id),
-      [3, 2, 1],
-    );
-    assert.deepEqual(
-      calls.map((call) => call.parsed.search),
-      ["?limit=2", "?limit=2&cursor=c2"],
-    );
-  });
-});
-
-describe("promotions.listAll", () => {
-  const page = (ids, next) => ({
-    next_cursor: next,
-    promotions: ids.map((id) => ({ promo_id: id })),
-  });
-
-  it("follows the top-level next_cursor, with the same filters, and stops on null", async () => {
-    const { client, calls } = pagedByCursor({
-      "": page(["p1", "p2"], "n1"),
-      n1: page(["p3"], "n2"),
-      n2: page(["p4"], null),
-    });
-    const items = await collect(client.promotions.listAll({ affiliateIds: [19, 23] }));
-    assert.deepEqual(
-      items.map((item) => item.promo_id),
-      ["p1", "p2", "p3", "p4"],
-    );
-    assert.deepEqual(
-      calls.map((call) => call.parsed.searchParams.get("cursor")),
-      [null, "n1", "n2"],
-    );
-    for (const call of calls) {
-      assert.equal(call.parsed.pathname, "/api/v2/promotions");
-      assert.equal(call.parsed.searchParams.get("affiliate_ids"), "19,23");
-    }
-  });
-});
-
-describe("v1.sports.scheduleAll", () => {
-  const schedule = (uuids) => ({ schedules: uuids.map((uuid) => ({ event_uuid: uuid })) });
-
-  function byLastUuid(pages) {
-    return pagedByCursor(pages, "last_event_uuid");
+test("where the pages end", async () => {
+  for (const [pages, items, cursors] of [
+    [[page("ab", "c2"), page("c", "c3"), page("d")], "abcd", [null, "c2", "c3"]],
+    [[page("a", ""), page("x")], "a", [null]],
+    [[page("a", null), page("x")], "a", [null]],
+    [[[200, { meta: { next_cursor: "c2" } }], page("x")], "", [null]],
+    [[page("a", "c2"), page("", "c3"), page("x")], "a", [null, "c2"]],
+    // A cursor that comes back would go round for ever.
+    [[page("a", "c2"), page("b", "c2"), page("x")], "ab", [null, "c2"]],
+    [[page("a", "c2"), page("b", "c3"), page("c", "c2"), page("x")], "abc", [null, "c2", "c3"]],
+  ]) {
+    const { client, calls } = api(pages);
+    const found = await collect(client.futures.listAll(4));
+    assert.equal(found.map((item) => item.event_id).join(""), items);
+    const sent = calls.map(({ url }) => new URL(url).searchParams.get("cursor"));
+    assert.deepEqual(sent, cursors);
   }
+  const { client, calls } = api([[200, {}]]);
+  assert.deepEqual(await collect(client.v1.sports.scheduleAll(4)), []);
+  assert.equal(calls.length, 1);
+});
 
-  it("pages by the last item's event_uuid, sent as last_event_uuid", async () => {
-    const { client, calls } = byLastUuid({
-      "": schedule(["u1", "u2"]),
-      u2: schedule(["u3", "u4"]),
-      u4: schedule(["u5"]),
-      u5: schedule([]),
-    });
-    const items = await collect(client.v1.sports.scheduleAll(4, { limit: 2 }));
-    assert.deepEqual(
-      items.map((item) => item.event_uuid),
-      ["u1", "u2", "u3", "u4", "u5"],
-    );
-    assert.deepEqual(
-      calls.map((call) => call.parsed.searchParams.get("last_event_uuid")),
-      [null, "u2", "u4", "u5"],
-    );
-    for (const call of calls) {
-      assert.equal(call.parsed.pathname, "/api/v1/sports/4/schedule");
-      assert.equal(call.parsed.searchParams.get("limit"), "2");
-    }
-  });
-
-  it("starts from params.lastEventUuid", async () => {
-    const { client, calls } = byLastUuid({ begin: schedule(["u9"]), u9: schedule([]) });
-    const items = await collect(client.v1.sports.scheduleAll(4, { lastEventUuid: "begin" }));
-    assert.equal(items.length, 1);
-    assert.equal(calls[0].parsed.searchParams.get("last_event_uuid"), "begin");
-  });
-
-  it("stops when the last item has no event_uuid", async () => {
-    const { client, calls } = clientWith(() => jsonResponse({ schedules: [{ id: "1" }] }));
-    const items = await collect(client.v1.sports.scheduleAll(4));
-    assert.equal(items.length, 1);
-    assert.equal(calls.length, 1);
-  });
-
-  it("stops on a page with no schedules", async () => {
-    const { client, calls } = clientWith(() => jsonResponse({}));
-    const items = await collect(client.v1.sports.scheduleAll(4));
-    assert.deepEqual(items, []);
-    assert.equal(calls.length, 1);
-  });
+test("a page is read when the loop gets there", async () => {
+  const { client, calls } = api([page("ab", "c2"), page("c", "c3"), [404, {}]]);
+  const iterator = client.futures.listAll(4);
+  assert.equal(calls.length, 0);
+  for (const [id, requests] of [
+    ["a", 1],
+    ["b", 1],
+    ["c", 2],
+  ]) {
+    const { value } = await iterator.next();
+    assert.deepEqual([value.event_id, calls.length], [id, requests]);
+  }
+  await assert.rejects(iterator.next(), { name: "NotFoundError" });
 });

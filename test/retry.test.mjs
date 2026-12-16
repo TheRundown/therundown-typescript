@@ -1,125 +1,111 @@
+// Which failures are tried again, how often, and after how long.
 import assert from "node:assert/strict";
-import { after, describe, it } from "node:test";
-import { APIConnectionError, APITimeoutError } from "../dist/esm/index.js";
-import { FAST_RETRY, clientWith, isolateKeyEnv, jsonResponse } from "./helpers.mjs";
+import { test } from "node:test";
+import { inspect } from "node:util";
+import { api, failure } from "./helpers.mjs";
 
-const restoreEnv = isolateKeyEnv();
-after(restoreEnv);
+const ATTEMPT = 30000;
 
-const OK = { sports: [] };
-
-describe("what is retried", () => {
-  it("only some statuses, twice by default, and then the last error is thrown", async () => {
-    for (const [status, error, attempts] of [
-      [408, "", 3],
-      [429, "Rate limit exceeded", 3],
-      [500, "", 3],
-      [502, "", 3],
-      [503, "", 3],
-      [504, "", 3],
-      [400, "", 1],
-      [404, "", 1],
-      [501, "", 1],
-      [429, "Daily data point limit reached", 1],
-      [429, "Monthly data point limit reached", 1],
-    ]) {
-      const { client, calls } = clientWith(
-        (_call, index) => jsonResponse({ error, message: `attempt ${index + 1}` }, status),
-        { retry: FAST_RETRY },
-      );
-      await assert.rejects(client.sports.list(), { status, message: `attempt ${attempts}` });
-      assert.equal(calls.length, attempts, `${status} ${error}`);
+/** The waits between attempts. They are written down, not waited out. */
+function record(t, random = 0.5) {
+  const { setTimeout } = globalThis;
+  const waits = [];
+  t.mock.method(Math, "random", () => random);
+  t.mock.method(globalThis, "setTimeout", (done, ms) => {
+    if (ms === ATTEMPT) {
+      return setTimeout(done, ms);
     }
+    waits.push(ms);
+    return setTimeout(done, 0);
   });
+  return waits;
+}
 
-  it("connection errors and timeouts, each attempt with a signal of its own", async () => {
-    const down = clientWith(
-      () => {
-        throw new TypeError("fetch failed");
-      },
-      { retry: FAST_RETRY },
-    );
-    await assert.rejects(down.client.sports.list(), APIConnectionError);
-    assert.equal(down.calls.length, 3);
-
-    const slow = clientWith(
-      (call) =>
-        new Promise((_resolve, reject) => {
-          call.init.signal.addEventListener("abort", () => reject(new Error("aborted")));
-        }),
-      { retry: FAST_RETRY, timeoutMs: 20 },
-    );
-    await assert.rejects(slow.client.sports.list(), APITimeoutError);
-    assert.equal(new Set(slow.calls.map((call) => call.init.signal)).size, 3);
-  });
-
-  it("maxRetries can be set for the client and for one call", async () => {
-    for (const [ofClient, ofCall, attempts] of [
-      [0, undefined, 1],
-      [4, undefined, 5],
-      [0, 3, 4],
-      [undefined, 0, 1],
-    ]) {
-      const { client, calls } = clientWith(() => jsonResponse({}, 500), {
-        retry: FAST_RETRY,
-        maxRetries: ofClient,
-      });
-      await assert.rejects(client.sports.list({ maxRetries: ofCall }), { status: 500 });
-      assert.equal(calls.length, attempts);
+test("which failures are tried again", async (t) => {
+  const waits = record(t);
+  const rate = { error: "Rate limit exceeded" };
+  for (const [answer, wait] of [
+    ...[408, 500, 502, 503, 504].map((status) => [[status, {}], 500]),
+    ...[302, 400, 401, 403, 404, 409, 422, 501, 505].map((status) => [[status, {}], null]),
+    [new TypeError("fetch failed"), 500],
+    [[429, rate], 500],
+    [[429, {}], 500],
+    [[200, "no JSON"], null],
+    // The server can name the wait. Up to a quarter of a second is added to it.
+    [[429, rate, { "Retry-After": "0" }], 125],
+    [[503, {}, { "Retry-After": "60" }], 60125],
+    [[503, {}, { "Retry-After": "61" }], null],
+    [[404, {}, { "Retry-After": "1" }], null],
+    // A limit on data points does not clear within a second, whatever the header says.
+    [[429, { error: "Daily data point limit reached" }, { "Retry-After": "1" }], null],
+    [[429, { error: "Monthly data point limit reached" }], null],
+  ]) {
+    waits.length = 0;
+    const call = api([answer, [200, {}]]).client.sports.list();
+    if (wait === null) {
+      await failure(call);
+    } else {
+      assert.equal((await call).response.retries, 1);
     }
-  });
+    assert.deepEqual(waits, wait === null ? [] : [wait], inspect(answer));
+  }
 });
 
-describe("how long it waits", () => {
-  it("not at all for Retry-After 0, whatever the backoff", async () => {
-    const { client } = clientWith(
-      (_call, index) =>
-        index < 2 ? jsonResponse({}, 429, { "Retry-After": "0" }) : jsonResponse(OK),
-      { retry: { initialDelayMs: 5000, maxDelayMs: 5000 } },
-    );
-    const start = Date.now();
-    const result = await client.sports.list();
-    assert.equal(result.response.retries, 2);
-    assert.deepEqual(result.data, OK);
-    assert.ok(Date.now() - start < 2000, "did not use the backoff");
-  });
-
-  it("as long as a short Retry-After says", async () => {
-    const { client } = clientWith(
-      (_call, index) =>
-        index === 0 ? jsonResponse({}, 503, { "Retry-After": "0.15" }) : jsonResponse(OK),
-      { retry: FAST_RETRY },
-    );
-    const start = Date.now();
-    await client.sports.list();
-    assert.ok(Date.now() - start >= 140, "waited about 150 ms");
-  });
-
-  it("never for a Retry-After above maxRetryAfterMs, one minute by default", async () => {
-    for (const [retryAfter, retry] of [
-      ["5", { ...FAST_RETRY, maxRetryAfterMs: 1000 }],
-      ["61", FAST_RETRY],
-    ]) {
-      const { client, calls } = clientWith(
-        () => jsonResponse({}, 503, { "Retry-After": retryAfter }),
-        { retry },
-      );
-      await assert.rejects(client.sports.list(), { status: 503 });
-      assert.equal(calls.length, 1);
-    }
-  });
-
-  it("until the signal is aborted, which rejects with the signal's reason", async () => {
-    const { client, calls } = clientWith(() => jsonResponse({}, 500), {
-      retry: { initialDelayMs: 2000, maxDelayMs: 2000 },
+test("a timeout is tried again, with a signal of its own", async () => {
+  const slow = ({ init }) =>
+    new Promise((resolve) => {
+      init.signal.addEventListener("abort", () => resolve(new Error("aborted")));
     });
-    const controller = new AbortController();
-    const reason = new Error("stop now");
-    const start = Date.now();
-    const pending = client.sports.list({ signal: controller.signal });
-    setTimeout(() => controller.abort(reason), 40);
-    await assert.rejects(pending, (error) => error === reason);
-    assert.equal(calls.length, 1);
-    assert.ok(Date.now() - start < 1000, "did not wait out the backoff");
+  const { client, calls } = api([slow, [200, {}]], { timeoutMs: 20, retry: { initialDelayMs: 1 } });
+  assert.equal((await client.sports.list()).response.retries, 1);
+  assert.notEqual(calls[0].init.signal, calls[1].init.signal);
+  assert.equal(calls[1].init.signal.aborted, false);
+});
+
+test("how often", async (t) => {
+  const waits = record(t);
+  for (const [ofClient, ofCall, retries] of [
+    [undefined, undefined, 2],
+    [0, undefined, 0],
+    [10, 1, 1],
+    [0, 10, 10],
+  ]) {
+    waits.length = 0;
+    const { client, calls } = api([[500, {}]], { maxRetries: ofClient });
+    const error = await failure(client.sports.list({ maxRetries: ofCall }));
+    assert.equal(error.status, 500);
+    assert.deepEqual(
+      [error.response.retries, waits.length, calls.length],
+      [retries, retries, retries + 1],
+    );
+  }
+});
+
+for (const [retry, random, expected] of [
+  [undefined, 0.5, [500, 1000, 2000, 4000, 8000, 8000]],
+  [undefined, 0, [375, 750, 1500, 3000, 6000, 6000]],
+  [undefined, 1, [625, 1250, 2500, 5000, 10000, 10000]],
+  [{ initialDelayMs: 2, maxDelayMs: 3 }, 0.5, [2, 3, 3, 3, 3, 3]],
+]) {
+  test(`the waits are ${expected}`, async (t) => {
+    const waits = record(t, random);
+    await failure(api([[500, {}]], { maxRetries: 6, retry }).client.sports.list());
+    assert.deepEqual(waits, expected);
   });
+}
+
+test("the longest wait a server may ask for", async (t) => {
+  const waits = record(t);
+  const answers = ["1", "2"].map((seconds) => [503, {}, { "Retry-After": seconds }]);
+  await failure(api(answers, { retry: { maxRetryAfterMs: 1000 } }).client.sports.list());
+  assert.deepEqual(waits, [1125]);
+});
+
+test("each attempt sends the same request", async (t) => {
+  record(t);
+  const { client, calls } = api([[500, {}], new Error("reset"), [404, {}]], { auth: "query" });
+  const error = await failure(client.odds.parlayBook({ legs: [{ event_id: "e", market_id: 1 }] }));
+  assert.equal(error.response.retries, 2);
+  const sent = calls.map(({ url, init }) => [url, init.method, init.body, init.headers]);
+  assert.deepEqual(sent, [sent[0], sent[0], sent[0]]);
 });

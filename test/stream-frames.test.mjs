@@ -4,13 +4,10 @@
 // names its stream and the kind of message it must become. A local server replays them.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { after, describe, test } from "node:test";
+import { describe, test } from "node:test";
 import { WebSocketServer } from "ws";
 import { TheRundown, isV1LineMessage } from "../dist/esm/index.js";
-import { KEY, isolateKeyEnv } from "./helpers.mjs";
-
-const restoreEnv = isolateKeyEnv();
-after(restoreEnv);
+import { KEY } from "./helpers.mjs";
 
 const { frames } = JSON.parse(
   readFileSync(new URL("./stream-frames.json", import.meta.url), "utf8"),

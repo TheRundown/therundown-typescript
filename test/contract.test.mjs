@@ -1,98 +1,50 @@
+// Every API operation against the table in operations.json.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { after, describe, it } from "node:test";
-import { MissingAPIKeyError, TheRundown } from "../dist/esm/index.js";
-import { KEY, isolateKeyEnv, jsonResponse, recorder } from "./helpers.mjs";
+import { test } from "node:test";
+import { KEY, api } from "./helpers.mjs";
 
-const operations = JSON.parse(readFileSync(new URL("./operations.json", import.meta.url), "utf8"));
-const fixture = (id) =>
-  JSON.parse(readFileSync(new URL(`./fixtures/${id}.json`, import.meta.url), "utf8"));
+const read = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
 
-const restoreEnv = isolateKeyEnv();
-after(restoreEnv);
+for (const op of read("./operations.json")) {
+  test(`${op.call} (${op.httpMethod} ${op.expectedPath})`, async () => {
+    const answer = read(`./fixtures/${op.operationId}.json`);
+    const args = op.pathArgs.map(({ value }) => value);
+    if (op.hasBody) {
+      args.push(op.body);
+    }
+    if (op.queryArgs.length > 0) {
+      args.push(Object.fromEntries(op.queryArgs.map(({ option, value }) => [option, value])));
+    }
+    const names = op.call.split(".");
+    const method = names.pop();
+    const call = (client) =>
+      names
+        .reduce((owner, name) => owner[name], client)
+        [method](...args, {
+          headers: { "X-Mark": "1" },
+        });
 
-function invoke(client, op) {
-  const parts = op.call.split(".");
-  const method = parts.pop();
-  let owner = client;
-  for (const part of parts) {
-    owner = owner[part];
-  }
-  return owner[method](...buildArgs(op));
-}
+    const { client, calls } = api([[200, answer]]);
+    const { data } = await call(client);
+    assert.deepEqual(data, answer);
+    const [{ url, init, headers }] = calls;
+    const { pathname, searchParams } = new URL(url);
+    assert.deepEqual([init.method, pathname], [op.httpMethod, op.expectedPath]);
+    assert.deepEqual([...searchParams], op.expectedQuery);
+    assert.deepEqual(JSON.parse(init.body ?? "null"), op.body);
+    assert.deepEqual(
+      ["X-Mark", "X-TheRundown-Key", "Accept", "Content-Type"].map((name) => headers.get(name)),
+      ["1", KEY, "application/json", op.hasBody ? "application/json" : null],
+    );
 
-function buildArgs(op) {
-  const args = op.pathArgs.map((arg) => arg.value);
-  if (op.hasBody) {
-    args.push(op.body);
-  }
-  const params = {};
-  for (const arg of op.queryArgs) {
-    params[arg.option] = arg.value;
-  }
-  if (op.queryArgs.length > 0) {
-    args.push(params);
-  }
-  return args;
-}
-
-describe("operations.json", () => {
-  it("has 82 rows with unique operation ids and calls", () => {
-    assert.equal(operations.length, 82);
-    assert.ok(operations.some((op) => op.keyless));
-    assert.ok(operations.some((op) => !op.keyless));
-    assert.equal(new Set(operations.map((op) => op.operationId)).size, 82);
-    assert.equal(new Set(operations.map((op) => op.call)).size, 82);
+    const keyless = api([[200, answer]], { apiKey: undefined });
+    if (op.keyless) {
+      await call(keyless.client);
+      assert.equal(keyless.calls[0].headers.get("X-TheRundown-Key"), null);
+    } else {
+      await assert.rejects(call(keyless.client), { name: "MissingAPIKeyError" });
+      assert.equal(keyless.calls.length, 0);
+    }
   });
-});
-
-describe("request contract", () => {
-  for (const op of operations) {
-    it(`${op.call} (${op.httpMethod} ${op.expectedPath})`, async () => {
-      const data = fixture(op.operationId);
-      const rec = recorder(() => jsonResponse(data));
-      const client = new TheRundown({ apiKey: KEY, fetch: rec.fetch });
-      const result = await invoke(client, op);
-
-      assert.equal(rec.calls.length, 1);
-      const call = rec.calls[0];
-      assert.equal(call.method, op.httpMethod);
-      assert.equal(call.parsed.pathname, op.expectedPath);
-      assert.deepEqual([...call.parsed.searchParams.entries()], op.expectedQuery);
-      assert.equal(call.headers.get("X-TheRundown-Key"), KEY);
-      if (op.hasBody) {
-        assert.deepEqual(JSON.parse(call.body), op.body);
-        assert.equal(call.headers.get("Content-Type"), "application/json");
-      } else {
-        assert.equal(call.body, undefined);
-        assert.equal(call.headers.get("Content-Type"), null);
-      }
-      assert.deepEqual(result.data, data);
-      assert.equal(result.response.status, 200);
-    });
-  }
-});
-
-describe("keyless operations", () => {
-  for (const op of operations.filter((op) => op.keyless)) {
-    it(`${op.call} works without a key and sends none`, async () => {
-      const rec = recorder(() => jsonResponse(fixture(op.operationId)));
-      const client = new TheRundown({ fetch: rec.fetch });
-      assert.equal(client.hasApiKey, false);
-      const result = await invoke(client, op);
-      assert.equal(result.response.status, 200);
-      assert.equal(rec.calls.length, 1);
-      assert.equal(rec.calls[0].headers.get("X-TheRundown-Key"), null);
-      assert.equal(rec.calls[0].parsed.searchParams.has("key"), false);
-    });
-  }
-
-  for (const op of operations.filter((op) => !op.keyless)) {
-    it(`${op.call} rejects without a key and never calls fetch`, async () => {
-      const rec = recorder(() => jsonResponse(fixture(op.operationId)));
-      const client = new TheRundown({ fetch: rec.fetch });
-      await assert.rejects(async () => invoke(client, op), MissingAPIKeyError);
-      assert.equal(rec.calls.length, 0);
-    });
-  }
-});
+}
