@@ -7,6 +7,7 @@ line breaking to the formatter.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import textwrap
@@ -434,17 +435,19 @@ def emit_resources_index(api: Api) -> str:
 
 
 def emit_operations_json(api: Api) -> str:
-    """A table of sample calls, one per operation, for the contract tests."""
-    import json
-
+    """The contract tests' table: a call of each operation, and the request it must send."""
     rows = []
     for op in api.operations:
-        row = testdata.sample_call(op)
-        row["call"] = ".".join(camel(r) for r in op.resource) + "." + camel(op.method)
-        for arg in row["queryArgs"]:
-            arg["option"] = camel(arg["name"])
-        rows.append(row)
-    return json.dumps(rows, indent=2) + "\n"
+        sample = testdata.sample_call(op)
+        args = sample.path_args
+        if sample.body:
+            args.append(json.loads(sample.body))
+        if sample.query_args:
+            args.append({camel(name): value for name, value in sample.query_args.items()})
+        call = ".".join(camel(name) for name in [*op.resource, op.method])
+        row = {"id": op.id, "call": call, "args": args, "request": sample.request, "keyless": op.keyless}
+        rows.append(json.dumps(row))
+    return "[\n" + ",\n".join(rows) + "\n]\n"
 
 
 def write(path: str, text: str) -> None:
