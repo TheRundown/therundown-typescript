@@ -18,6 +18,8 @@ All notable changes to this package are recorded in this file. The format follow
 ### Fixed
 
 - With `auth: "query"`, the error for a refused stream no longer carries the API key in `body` or `headers` when the server's answer repeats the request URL. It was already removed from `message`.
+- `close()` inside `onClose` ends the stream at once. Before, the wait for the next attempt kept a Node.js process running for up to 30 seconds.
+- `close()` inside `onGap` ends the stream at once. Before, the message after the gap was still delivered.
 
 ## 1.0.0 - 2026-12-06
 

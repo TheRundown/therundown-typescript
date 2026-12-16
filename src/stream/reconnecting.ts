@@ -386,7 +386,8 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       return;
     }
     const message = this.handleFrame(frame);
-    if (message === null) {
+    // A callback that ran for the frame can have closed the stream.
+    if (message === null || this.#state === "closed") {
       return;
     }
     const waiter = this.#waiters.shift();
@@ -478,8 +479,11 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       willReconnect: true,
       retryInMs: Math.round(delay),
     };
+    const generation = this.#generation;
     this.callback(() => this.#options.onClose?.(info));
-    this.#reconnectTimer = setTimeout(() => void this.#connect(), delay);
+    if (generation === this.#generation) {
+      this.#reconnectTimer = setTimeout(() => void this.#connect(), delay);
+    }
   }
 
   #closedError(code: number, reason: string, attempts?: number): TheRundownError {

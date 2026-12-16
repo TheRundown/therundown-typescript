@@ -1,7 +1,7 @@
 // Subscriptions on the multiplexed stream.
 import assert from "node:assert/strict";
 import { failure, sleep } from "./helpers.mjs";
-import { HEARTBEAT, SOCKETS, serve, test } from "./stream-helpers.mjs";
+import { DONE, HEARTBEAT, SOCKETS, serve, test } from "./stream-helpers.mjs";
 
 const CHANNELS = ["markets", "scores", "plays", "stats", "live", "futures"];
 const QUOTA = "quota_exceeded:do_not_reconnect_until_reset";
@@ -329,6 +329,16 @@ test("gaps are reported, also when the callback throws", async (t) => {
     { id: "b", expected: 2, received: 3 },
     { id: "a", expected: 2, received: 3 },
   ]);
+});
+
+test("nothing arrives after a close in onGap", async (t) => {
+  const onGap = () => stream.close();
+  const { stream, conn } = await (await serve(t)).open("multiplexed", { onGap });
+  await subscribe(stream, conn, "scores", {}, { id: "a" });
+  conn.send(delta("a", 1), delta("a", 3));
+  const kinds = [await stream.next(), await stream.next()].map(({ value }) => value.type);
+  assert.deepEqual(kinds, ["subscribed", "delta"]);
+  assert.deepEqual([await stream.next(), await stream.next()], [DONE, DONE]);
 });
 
 test("the last delta id", async (t) => {

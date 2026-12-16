@@ -534,6 +534,10 @@ test("each limit counts only while it applies", async (t) => {
   await counts(is(stream, "reconnecting"), WAIT);
   stream.close();
   await counts(is(stream, "closed"));
+  // The callback of the close ends the stream, so there is nothing to wait for.
+  const ended = await server.open("markets", { ...limits, onClose: () => ended.stream.close() });
+  ended.conn.ws.terminate();
+  await counts(is(ended.stream, "closed"));
 
   server.refusals = [[503, {}]];
   const refused = server.start("markets", limits);
