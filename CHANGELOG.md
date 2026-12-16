@@ -21,6 +21,9 @@ All notable changes to this package are recorded in this file. The format follow
 - With `auth: "query"`, the error for a refused stream no longer carries the API key in `body` or `headers` when the server's answer repeats the request URL. It was already removed from `message`.
 - `close()` inside `onClose` ends the stream at once. Before, the timer of the next attempt kept a Node.js process running until it fired.
 - `close()` inside `onGap` ends the stream at once. Before, the message after the gap was still delivered.
+- A subscribe that the server answers with `unsubscribed` fails at once. Before, it failed after `subscribeTimeoutMs`.
+- The error for a key from the `RUNDOWN_KEY` environment variable that cannot be used names that variable. Before, it named `THERUNDOWN_API_KEY`.
+- `client.stream.markets` and `client.stream.v1` refuse options that are `null` with an `InvalidArgumentError`. Before, this was a `TypeError`.
 
 ## 1.0.0 - 2026-12-06
 

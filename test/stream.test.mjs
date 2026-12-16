@@ -164,7 +164,14 @@ test("options that are refused", () => {
   for (const usageFrames of [-1, 1.5, "30", null]) {
     refuse({ usageFrames }, "usageFrames must be a whole number of seconds, or 0 for off");
   }
-  refuse(null, "options must be an object");
+  const { stream } = new TheRundown({ apiKey: KEY });
+  for (const open of [
+    () => stream.markets({}, null),
+    () => stream.v1({}, null),
+    () => stream.multiplexed(null),
+  ]) {
+    assert.throws(open, { name: "InvalidArgumentError", message: "options must be an object" });
+  }
   for (const name of ["markets", "v1", "multiplexed"]) {
     assert.throws(() => new TheRundown().stream[name](), { name: "MissingAPIKeyError" });
   }

@@ -245,7 +245,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
    * Runs each time a connection opens, before any message is delivered.
    * @internal
    */
-  protected onConnected(_reconnected: boolean): void {}
+  protected onConnected(): void {}
 
   /**
    * Runs when the stream ends for good, with the error that ended it, if any.
@@ -363,7 +363,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
     this.#state = "open";
     this.#lastError = undefined;
     this.#armHeartbeat();
-    this.onConnected(reconnected);
+    this.onConnected();
     for (const waiter of this.#openWaiters.splice(0)) {
       waiter.resolve();
     }
