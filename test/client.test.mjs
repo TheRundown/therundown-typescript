@@ -80,9 +80,11 @@ test("the key comes from the option or from the environment", async (t) => {
     assert.equal(calls[0].headers.get("X-TheRundown-Key"), sent);
     assert.equal(client.hasApiKey, sent !== null);
   }
-  set({ THERUNDOWN_API_KEY: "bad\x01key" });
-  const message = /the THERUNDOWN_API_KEY environment variable must not contain control/;
-  assert.throws(() => new TheRundown(), message);
+  for (const name of ["THERUNDOWN_API_KEY", "RUNDOWN_KEY"]) {
+    set({ [name]: "bad\x01key" });
+    const message = new RegExp(`the ${name} environment variable must not contain control`);
+    assert.throws(() => new TheRundown(), message);
+  }
 });
 
 test("the key in the URL", async () => {

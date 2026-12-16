@@ -60,16 +60,17 @@ function checkOptions(options: unknown, allowed: readonly string[]): void {
   }
 }
 
-function environmentKey(): string | undefined {
+/** The key from the environment, or null when there is none. */
+function environmentKey(): string | null {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
     ?.env;
   for (const name of KEY_ENV_NAMES) {
     const value = env?.[name];
     if (typeof value === "string" && value.trim() !== "") {
-      return value;
+      return checkApiKey(value, `the ${name} environment variable`);
     }
   }
-  return undefined;
+  return null;
 }
 
 function checkApiKey(value: unknown, source: string): string {
@@ -201,15 +202,8 @@ export class Transport implements Requester {
 
   constructor(options: ClientOptions = {}) {
     checkOptions(options, CLIENT_OPTION_NAMES);
-    if (options.apiKey !== undefined) {
-      this.#apiKey = checkApiKey(options.apiKey, "apiKey");
-    } else {
-      const fromEnvironment = environmentKey();
-      this.#apiKey =
-        fromEnvironment === undefined
-          ? null
-          : checkApiKey(fromEnvironment, "the THERUNDOWN_API_KEY environment variable");
-    }
+    this.#apiKey =
+      options.apiKey === undefined ? environmentKey() : checkApiKey(options.apiKey, "apiKey");
     if (options.auth !== undefined && options.auth !== "header" && options.auth !== "query") {
       throw new InvalidArgumentError('auth must be "header" or "query"');
     }

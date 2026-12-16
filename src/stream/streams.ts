@@ -53,7 +53,7 @@ export class MarketsStream extends ReconnectingStream<MarketsStreamMessage> {
         ["include_live", q.bool(params.includeLive)],
         ["exclude_liquidity_only", q.flagTrue(params.excludeLiquidityOnly)],
         ["exclude_alternates_affiliate_ids", q.csv(params.excludeAlternatesAffiliateIds)],
-        ["usage_frames", usageFrames(options.usageFrames)],
+        ["usage_frames", usageFrames(options?.usageFrames)],
       ],
       options,
     );
@@ -76,7 +76,7 @@ export class V1Stream extends ReconnectingStream<V1StreamMessage> {
         ["event_ids", q.csv(params.eventIds)],
         ["date", q.date(params.date)],
         ["v2_prices", params.v2Prices === false ? "0" : undefined],
-        ["usage_frames", usageFrames(options.usageFrames)],
+        ["usage_frames", usageFrames(options?.usageFrames)],
       ],
       options,
     );
@@ -286,7 +286,7 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
       }, this.#subscribeTimeoutMs);
       registered.pending = { resolve, reject, timer };
     });
-    this.#sendSubscribe(registered, false);
+    this.#sendSubscribe(registered);
     return answer;
   }
 
@@ -351,10 +351,10 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
     }
   }
 
-  #sendSubscribe(registered: Registered, afterReconnect: boolean): void {
+  #sendSubscribe(registered: Registered): void {
     let params = registered.params;
-    if (afterReconnect && registered.channel === "plays") {
-      // Lossless replay needs a position for every subscribed event.
+    if (registered.channel === "plays") {
+      // Lossless replay needs a position for every subscribed event. The first subscribe has none.
       const events = params.eventIds ?? [];
       const complete =
         events.length > 0 &&
@@ -390,9 +390,9 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
   }
 
   /** @internal */
-  protected override onConnected(reconnected: boolean): void {
+  protected override onConnected(): void {
     for (const registered of this.#subscriptions.values()) {
-      this.#sendSubscribe(registered, reconnected);
+      this.#sendSubscribe(registered);
     }
   }
 
