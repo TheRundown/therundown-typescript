@@ -490,6 +490,99 @@ test("a silent connection is replaced", async (t) => {
   assert.deepEqual(unchecked.closes, []);
 });
 
+test("each limit counts only while it applies", async (t) => {
+  t.mock.method(Math, "random", () => 0.5);
+  const server = await serve(t);
+  const { setTimeout, clearTimeout } = globalThis;
+  const running = new Map();
+  t.mock.method(globalThis, "setTimeout", (run, ms) => {
+    const timer = setTimeout(() => running.delete(timer) && run(), ms);
+    running.set(timer, ms);
+    return timer;
+  });
+  t.mock.method(globalThis, "clearTimeout", (timer) => {
+    running.delete(timer);
+    clearTimeout(timer);
+  });
+  const LIMITS = [61000, 62000, 63000, 10000];
+  const [CONNECT, HEARTBEATS, WAIT, ANSWER] = LIMITS;
+  const limits = {
+    connectTimeoutMs: CONNECT,
+    heartbeatTimeoutMs: HEARTBEATS,
+    reconnect: { initialDelayMs: WAIT, maxDelayMs: WAIT },
+  };
+  /** Waits for a state, or a number of requests, and checks which limits are running. */
+  const counts = async (reached, ...want) => {
+    while (!reached()) {
+      await new Promise(setImmediate);
+    }
+    const ours = [...running.values()].filter((ms) => LIMITS.includes(ms));
+    assert.deepEqual(ours, want);
+  };
+  const is = (stream, state) => () => stream.state === state;
+
+  server.refusals = ["silence"];
+  const silent = server.start("markets", limits);
+  await counts(() => server.requests.length === 1, CONNECT);
+  silent.close();
+  await counts(is(silent, "closed"));
+
+  const { stream, conn } = await server.open("markets", limits);
+  await conn.deliver(price(1), price(2));
+  await counts(is(stream, "open"), HEARTBEATS);
+  conn.ws.terminate();
+  await counts(is(stream, "reconnecting"), WAIT);
+  stream.close();
+  await counts(is(stream, "closed"));
+
+  server.refusals = [[503, {}]];
+  const refused = server.start("markets", limits);
+  await counts(is(refused, "reconnecting"), WAIT);
+  refused.close();
+
+  // While the API is asked for its reason, only that question has a limit.
+  let answer;
+  server.answer = new Promise((resolve) => (answer = resolve));
+  server.refusals = ["drop"];
+  const asking = server.start("markets", { ...limits, WebSocket: Quiet });
+  const asked = server.requests.length + 2;
+  await counts(() => server.requests.length === asked, ANSWER);
+  answer([503, {}]);
+  await counts(is(asking, "reconnecting"), WAIT);
+  asking.close();
+  await counts(is(asking, "closed"));
+});
+
+test("a WebSocket that cannot be made", async (t) => {
+  const server = await serve(t);
+  class Broken {
+    constructor() {
+      throw new Error("no sockets here");
+    }
+  }
+  const stream = server.start("markets", { WebSocket: Broken });
+  await assert.rejects(stream.next(), /^Error: no sockets here$/);
+  assert.equal(stream.state, "closed");
+});
+
+test("close inside a callback", async (t) => {
+  const server = await serve(t);
+  for (const [name, end] of [
+    ["onOpen", () => {}],
+    ["onClose", ({ ws }) => ws.terminate()],
+    ["onClose", ({ ws }) => ws.close(4001, QUOTA)],
+  ]) {
+    const stream = server.start("markets", {
+      [name]: () => stream.close(),
+    });
+    end(await server.next());
+    assert.deepEqual(await stream.next(), DONE);
+    assert.equal(stream.state, "closed");
+  }
+  await sleep(20);
+  assert.equal(server.requests.length, 3);
+});
+
 test("a server that never answers", async (t) => {
   const server = await serve(t);
   server.refusals = ["silence"];
