@@ -12,7 +12,8 @@ export interface SocketImplementation {
 /** What the stream needs to hear from a socket. */
 export interface SocketEvents {
   onOpen(): void;
-  onMessage(text: string): void;
+  /** A frame: text, or the bytes of a text. */
+  onMessage(data: unknown): void;
   onClose(code: number, reason: string): void;
   onError(error: unknown): void;
   /** The server answered the upgrade with an HTTP error. Only the `ws` package reports this. */
@@ -22,7 +23,8 @@ export interface SocketEvents {
 /** An open or opening socket. */
 export interface SocketHandle {
   send(text: string): void;
-  close(code?: number, reason?: string): void;
+  /** Starts the closing handshake, with code 1000. */
+  close(): void;
   /** Drops the connection at once, without the closing handshake where the socket allows it. */
   terminate(): void;
 }
@@ -80,26 +82,13 @@ async function findWebSocket(): Promise<SocketImplementation> {
   );
 }
 
-function decode(data: unknown): string | null {
-  if (typeof data === "string") {
-    return data;
-  }
-  if (data instanceof ArrayBuffer) {
-    return new TextDecoder().decode(data);
-  }
-  if (ArrayBuffer.isView(data)) {
-    return new TextDecoder().decode(data as Uint8Array);
-  }
-  if (Array.isArray(data)) {
-    return data.map((part) => decode(part) ?? "").join("");
-  }
-  return null;
-}
-
+/** The part of an `http.IncomingMessage` that is read here. */
 interface IncomingResponse {
-  statusCode?: number;
-  headers?: Record<string, string | string[] | undefined>;
-  on(event: string, listener: (chunk?: unknown) => void): unknown;
+  readonly statusCode: number;
+  readonly headers: Readonly<Record<string, string | string[]>>;
+  setEncoding(encoding: "utf8"): void;
+  on(event: "data", listener: (text: string) => void): void;
+  on(event: "error" | "close", listener: () => void): void;
 }
 
 /** Opens a socket and wires its events. Throws when the constructor itself throws. */
@@ -115,17 +104,9 @@ export function openSocket(
       : new implementation.ctor(url);
 
   socket.addEventListener("open", () => events.onOpen());
-  socket.addEventListener("message", (event: { data?: unknown }) => {
-    const text = decode(event.data);
-    if (text !== null) {
-      events.onMessage(text);
-    }
-  });
+  socket.addEventListener("message", (event: { data?: unknown }) => events.onMessage(event.data));
   socket.addEventListener("close", (event: { code?: unknown; reason?: unknown }) => {
-    events.onClose(
-      typeof event.code === "number" ? event.code : 1006,
-      typeof event.reason === "string" ? event.reason : (decode(event.reason) ?? ""),
-    );
+    events.onClose(typeof event.code === "number" ? event.code : 1006, String(event.reason ?? ""));
   });
   socket.addEventListener("error", (event: { error?: unknown; message?: unknown }) => {
     events.onError(event.error ?? event.message ?? event);
@@ -135,52 +116,36 @@ export function openSocket(
   const on = (socket as { on?: unknown }).on;
   if (typeof on === "function") {
     on.call(socket, "unexpected-response", (_request: unknown, response: IncomingResponse) => {
-      const collected = new Headers();
-      for (const [name, value] of Object.entries(response.headers ?? {})) {
-        if (value !== undefined) {
-          collected.set(name, Array.isArray(value) ? value.join(", ") : value);
-        }
+      const answered = new Headers();
+      for (const [name, value] of Object.entries(response.headers)) {
+        answered.set(name, [value].flat().join(", "));
       }
       let body = "";
-      const decoder = new TextDecoder();
-      let reported = false;
-      const report = (): void => {
-        if (!reported) {
-          reported = true;
-          events.onUpgradeRejected(response.statusCode ?? 0, collected, body);
-        }
-      };
-      response.on("data", (chunk) => {
+      response.setEncoding("utf8");
+      response.on("data", (text) => {
         if (body.length < MAX_REJECTION_BODY) {
-          body += typeof chunk === "string" ? chunk : decoder.decode(chunk as Uint8Array);
+          body += text;
         }
       });
-      response.on("end", report);
-      response.on("error", report);
-      response.on("close", report);
+      // An answer that breaks off is reported too: after the error comes the close.
+      response.on("error", () => {});
+      response.on("close", () => events.onUpgradeRejected(response.statusCode, answered, body));
     });
   }
 
   const terminate = (socket as { terminate?: unknown }).terminate;
+  const unlessClosed = (end: () => void) => (): void => {
+    try {
+      end();
+    } catch {
+      // Already closed.
+    }
+  };
   return {
     send: (text) => socket.send(text),
-    close: (code, reason) => {
-      try {
-        socket.close(code, reason);
-      } catch {
-        // Already closed, or the runtime rejects the code: nothing more to do.
-      }
-    },
-    terminate: () => {
-      try {
-        if (typeof terminate === "function") {
-          terminate.call(socket);
-        } else {
-          socket.close();
-        }
-      } catch {
-        // Already closed.
-      }
-    },
+    close: unlessClosed(() => socket.close(1000)),
+    terminate: unlessClosed(() =>
+      typeof terminate === "function" ? terminate.call(socket) : socket.close(),
+    ),
   };
 }

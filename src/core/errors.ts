@@ -163,6 +163,11 @@ export class RateLimitError extends APIError {
   }
 }
 
+/** True for a limit that lasts until the data point window resets. */
+export function isUsedUp(error: RateLimitError): boolean {
+  return error.limitType === "daily" || error.limitType === "monthly";
+}
+
 /** HTTP 500 to 599. */
 export class ServerError extends APIError {}
 
@@ -170,7 +175,8 @@ export function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function stringField(body: unknown, name: string): string | null {
+/** A field that holds text. An empty text counts as none. */
+export function stringField(body: unknown, name: string): string | null {
   const value = isObject(body) ? body[name] : undefined;
   return typeof value === "string" && value !== "" ? value : null;
 }

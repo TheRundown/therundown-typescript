@@ -1,4 +1,4 @@
-import { InvalidArgumentError, isObject } from "../core/errors.js";
+import { InvalidArgumentError, isObject, stringField } from "../core/errors.js";
 import * as q from "../core/query.js";
 import type { Transport } from "../core/transport.js";
 import { StreamActionError } from "./errors.js";
@@ -241,20 +241,16 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
    * @param params - Filters, and `snapshot: true` to receive the current state first.
    * @param options - `id` names the subscription; one is made up when you leave it out.
    */
-  subscribe(
+  async subscribe(
     channel: Channel,
     params: SubscriptionParams = {},
     options: { id?: string } = {},
   ): Promise<Subscription> {
     if (!CHANNELS.includes(channel)) {
-      return Promise.reject(
-        new InvalidArgumentError(`channel must be one of ${CHANNELS.join(", ")}`),
-      );
+      throw new InvalidArgumentError(`channel must be one of ${CHANNELS.join(", ")}`);
     }
     if (this.state === "closed") {
-      return Promise.reject(
-        new StreamActionError("The stream is closed", null, options.id ?? null),
-      );
+      throw new StreamActionError("The stream is closed", null, options.id ?? null);
     }
     let id = options.id;
     if (id === undefined) {
@@ -262,21 +258,15 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
         id = `${channel}-${this.#nextId++}`;
       } while (this.#subscriptions.has(id));
     } else if (typeof id !== "string" || id === "") {
-      return Promise.reject(new InvalidArgumentError("id must be a non-empty string"));
+      throw new InvalidArgumentError("id must be a non-empty string");
     } else if (this.#subscriptions.has(id)) {
-      return Promise.reject(
-        new StreamActionError(
-          `A subscription with id ${JSON.stringify(id)} already exists`,
-          "duplicate_id",
-          id,
-        ),
+      throw new StreamActionError(
+        `A subscription with id ${JSON.stringify(id)} already exists`,
+        "duplicate_id",
+        id,
       );
     }
-    try {
-      wireParams(params);
-    } catch (error) {
-      return Promise.reject(error);
-    }
+    wireParams(params);
     const registered: Registered = {
       id,
       channel,
@@ -286,43 +276,37 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
       playCursors: new Map(),
     };
     this.#subscriptions.set(id, registered);
-    const promise = new Promise<Subscription>((resolve, reject) => {
-      const timer = setTimeout(() => this.#subscribeTimedOut(registered), this.#subscribeTimeoutMs);
+    const answer = new Promise<Subscription>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        // The server may have taken the subscribe without answering, so take it back.
+        this.#cancel(
+          registered,
+          `The server did not answer the subscribe within ${this.#subscribeTimeoutMs} ms`,
+        );
+      }, this.#subscribeTimeoutMs);
       registered.pending = { resolve, reject, timer };
     });
     this.#sendSubscribe(registered, false);
-    return promise;
+    return answer;
   }
 
-  #subscribeTimedOut(registered: Registered): void {
-    const pending = takePending(registered);
-    if (pending === null) {
-      return;
-    }
-    if (this.#subscriptions.get(registered.id) === registered) {
-      // The server may have taken the subscribe without answering, so take it back.
-      this.unsubscribe(registered.id);
-    }
-    pending.reject(
-      new StreamActionError(
-        `The server did not answer the subscribe within ${this.#subscribeTimeoutMs} ms`,
-        null,
-        registered.id,
-      ),
-    );
+  /** Forgets a subscription. A subscribe that waits for its answer gets the error. */
+  #remove(registered: Registered, problem: string, code: string | null = null): void {
+    this.#subscriptions.delete(registered.id);
+    takePending(registered)?.reject(new StreamActionError(problem, code, registered.id));
+  }
+
+  #cancel(registered: Registered, problem: string): void {
+    this.#remove(registered, problem);
+    this.sendJson({ action: "unsubscribe", id: registered.id });
   }
 
   /** Ends a subscription. Does nothing when the id is not subscribed. */
   unsubscribe(id: string): void {
     const registered = this.#subscriptions.get(id);
-    if (registered === undefined) {
-      return;
+    if (registered !== undefined) {
+      this.#cancel(registered, "The subscription was cancelled");
     }
-    this.#subscriptions.delete(id);
-    takePending(registered)?.reject(
-      new StreamActionError("The subscription was cancelled", null, id),
-    );
-    this.sendJson({ action: "unsubscribe", id });
   }
 
   /**
@@ -430,60 +414,52 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
     if (delivered === null) {
       return null;
     }
-    const type = message["type"];
-    const id = typeof message["id"] === "string" ? message["id"] : null;
-    const registered = id === null ? undefined : this.#subscriptions.get(id);
-    if (typeof message["delta_last_id"] === "string" && message["delta_last_id"] !== "") {
-      this.#lastDeltaId = message["delta_last_id"];
+    this.#lastDeltaId = stringField(message, "delta_last_id") ?? this.#lastDeltaId;
+    const { type, data } = message;
+    if (type === "delta" && isObject(data)) {
+      const kind = stringField(data["meta"], "type");
+      if (kind !== null) {
+        message["kind"] = kind;
+      }
+    }
+    const registered = this.#subscriptions.get(message["id"] as string);
+    if (registered === undefined) {
+      return delivered;
     }
     if (type === "delta") {
-      const inner = isObject(message["data"]) ? message["data"] : undefined;
-      const meta = inner !== undefined && isObject(inner["meta"]) ? inner["meta"] : undefined;
-      if (typeof meta?.["type"] === "string") {
-        message["kind"] = meta["type"];
+      this.#checkSequence(registered, message["sub_sequence"]);
+      const play = isObject(data) && message["kind"] === "play" ? data["data"] : undefined;
+      if (isObject(play)) {
+        advance(registered, play["event_id"], play["sequence"]);
       }
-      if (registered !== undefined) {
-        const subSequence = message["sub_sequence"];
-        if (typeof subSequence === "number") {
-          const expected = registered.lastSubSequence + 1;
-          if (registered.lastSubSequence > 0 && subSequence !== expected) {
-            const gap = { id: registered.id, expected, received: subSequence };
-            this.callback(() => this.#onGap?.(gap));
-          }
-          registered.lastSubSequence = subSequence;
-        }
-        if (message["kind"] === "play" && inner !== undefined && isObject(inner["data"])) {
-          advance(registered, inner["data"]["event_id"], inner["data"]["sequence"]);
-        }
-      }
-    } else if (type === "subscribed" && registered !== undefined) {
+    } else if (type === "subscribed") {
       registered.lastSubSequence = 0;
       takePending(registered)?.resolve(this.#handle(registered));
-    } else if (type === "error" && registered?.pending) {
-      // The server refused the subscription.
-      this.#subscriptions.delete(registered.id);
-      takePending(registered)?.reject(
-        new StreamActionError(
-          typeof message["message"] === "string"
-            ? message["message"]
-            : "The subscription was refused",
-          typeof message["code"] === "string" ? message["code"] : null,
-          registered.id,
-        ),
-      );
-    } else if (type === "unsubscribed" && registered !== undefined) {
-      // The server removed it, for example after a failed first snapshot.
-      this.#subscriptions.delete(registered.id);
-    } else if (
-      type === "resume_complete" &&
-      registered !== undefined &&
-      isObject(message["cursors"])
-    ) {
+    } else if (type === "error" && registered.pending !== null) {
+      const problem = stringField(message, "message") ?? "The subscription was refused";
+      this.#remove(registered, problem, stringField(message, "code"));
+    } else if (type === "unsubscribed") {
+      // For example after a failed first snapshot.
+      const problem = stringField(message, "message") ?? "The server removed the subscription";
+      this.#remove(registered, problem);
+    } else if (type === "resume_complete" && isObject(message["cursors"])) {
       for (const [event, sequence] of Object.entries(message["cursors"])) {
         advance(registered, event, sequence);
       }
     }
     return delivered;
+  }
+
+  /** Reports a gap in the numbers that the server gives the updates of a subscription. */
+  #checkSequence(registered: Registered, received: unknown): void {
+    if (typeof received !== "number") {
+      return;
+    }
+    const expected = registered.lastSubSequence + 1;
+    if (expected > 1 && received !== expected) {
+      this.callback(() => this.#onGap?.({ id: registered.id, expected, received }));
+    }
+    registered.lastSubSequence = received;
   }
 }
 

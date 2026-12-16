@@ -333,7 +333,10 @@ export class Transport implements Requester {
   }
 
   async request<T>(spec: OperationSpec, options?: RequestOptions): Promise<APIResult<T>> {
-    const opts = this.#checkRequestOptions(options);
+    checkOptions(options, REQUEST_OPTION_NAMES);
+    const timeoutMs = checkTimeout(options?.timeoutMs, this.timeoutMs);
+    const maxRetries = checkMaxRetries(options?.maxRetries, this.maxRetries);
+    const extra = checkHeaders(options?.headers);
     if (spec.keyless !== true && this.#apiKey === null) {
       throw new MissingAPIKeyError();
     }
@@ -343,54 +346,38 @@ export class Transport implements Requester {
       headers["User-Agent"] = USER_AGENT;
     }
     mergeHeaders(headers, this.#headers);
-    mergeHeaders(headers, opts.headers);
+    mergeHeaders(headers, extra);
     const query = encodeQuery(spec.query ?? []);
     const url = this.#applyQueryAndAuth(this.baseUrl + spec.path, query, headers);
-    let body: string | undefined;
+    const init: RequestInit = { method: spec.method, headers, redirect: "manual" };
     if (spec.body !== undefined) {
-      body = JSON.stringify(spec.body);
+      init.body = JSON.stringify(spec.body);
       setHeader(headers, "Content-Type", "application/json");
     }
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.#attempt<T>(spec, url, headers, body, opts, attempt - 1);
+        return await this.#attempt<T>(spec, url, init, timeoutMs, options?.signal, attempt - 1);
       } catch (error) {
-        if (attempt > opts.maxRetries) {
+        if (attempt > maxRetries) {
           throw error;
         }
         const delay = retryDelayMs(error, attempt, this.#retry);
         if (delay === null) {
           throw error;
         }
-        await sleep(delay, opts.signal);
+        await sleep(delay, options?.signal);
       }
     }
-  }
-
-  #checkRequestOptions(options: RequestOptions | undefined): {
-    signal: AbortSignal | undefined;
-    timeoutMs: number;
-    maxRetries: number;
-    headers: Record<string, string>;
-  } {
-    checkOptions(options, REQUEST_OPTION_NAMES);
-    return {
-      signal: options?.signal,
-      timeoutMs: checkTimeout(options?.timeoutMs, this.timeoutMs),
-      maxRetries: checkMaxRetries(options?.maxRetries, this.maxRetries),
-      headers: checkHeaders(options?.headers),
-    };
   }
 
   async #attempt<T>(
     spec: OperationSpec,
     url: string,
-    headers: Record<string, string>,
-    body: string | undefined,
-    opts: { signal: AbortSignal | undefined; timeoutMs: number },
+    init: RequestInit,
+    timeoutMs: number,
+    signal: AbortSignal | undefined,
     retries: number,
   ): Promise<APIResult<T>> {
-    const { signal, timeoutMs } = opts;
     if (signal?.aborted) {
       throw signal.reason;
     }
@@ -406,13 +393,7 @@ export class Transport implements Requester {
       let response: Response;
       let text: string;
       try {
-        response = await this.#fetch(url, {
-          method: spec.method,
-          headers,
-          body,
-          redirect: "manual",
-          signal: controller.signal,
-        });
+        response = await this.#fetch(url, { ...init, signal: controller.signal });
         text = await response.text();
       } catch (cause) {
         if (timedOut) {
