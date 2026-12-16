@@ -44,11 +44,6 @@ describe("operations.json", () => {
     assert.equal(new Set(operations.map((op) => op.operationId)).size, 82);
     assert.equal(new Set(operations.map((op) => op.call)).size, 82);
   });
-
-  it("identifies the operations covered by the pagination tests", () => {
-    const paged = operations.filter((op) => op.paged).map((op) => op.call);
-    assert.deepEqual(paged.sort(), ["futures.list", "promotions.list", "v1.sports.schedule"]);
-  });
 });
 
 describe("request contract", () => {

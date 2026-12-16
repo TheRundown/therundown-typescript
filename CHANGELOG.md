@@ -4,6 +4,17 @@ All notable changes to this package are recorded in this file. The format follow
 
 ## Unreleased
 
+### Added
+
+- `client.markets.historyAll` reads an event's whole price history page by page, and `client.markets.history` takes a `cursor`.
+- `client.odds.dislocations`, `client.odds.dislocationsForEvent` and `client.odds.dislocationsByDate` for price differences between sportsbooks and exchanges, and `client.odds.sample` for the free sample.
+
+### Changed
+
+- The descriptions of `offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
+- Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
+- `meta` of `client.markets.history` has no `market_id`. The API never sent it.
+
 ### Fixed
 
 - With `auth: "query"`, the error for a refused stream no longer carries the API key in `body` or `headers` when the server's answer repeats the request URL. It was already removed from `message`.

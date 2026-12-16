@@ -157,7 +157,7 @@ for await (const competition of client.futures.listAll(2, { limit: 25 })) {
 }
 ```
 
-The plain method (`client.futures.list`) returns one page and its cursor if you would sooner page by hand.
+Price history (`client.markets.historyAll`), promotions and the V1 schedule work the same way. The plain method (`client.futures.list`) returns one page and its cursor if you would sooner page by hand.
 
 ## Polling for changes
 

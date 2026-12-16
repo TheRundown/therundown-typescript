@@ -137,7 +137,10 @@ export interface SubscriptionParams {
   snapshot?: boolean;
   /** The day a snapshot covers when `eventIds` is not given. `markets`, `scores` and `live`. */
   date?: DateInput;
-  /** UTC offset in minutes for `date`. `markets`, `scores` and `live`. */
+  /**
+   * Minutes behind UTC for `date`, such as 300 for US Eastern standard time. `markets`, `scores`
+   * and `live`.
+   */
   offset?: number | string;
   /** Participant IDs to keep in a snapshot. `markets`. */
   participantIds?: readonly number[];

@@ -4,6 +4,7 @@ import type { APIResult, RequestOptions } from "../core/types.js";
 import { APIResource, path } from "../core/resource.js";
 import * as q from "../core/query.js";
 import type { DateInput } from "../core/query.js";
+import { paginate } from "../core/pagination.js";
 import type {
   AvailableMarket,
   ChartResponse,
@@ -11,6 +12,7 @@ import type {
   MarketDefinition,
   MarketDeltaResponse,
   MarketHistoryResponse,
+  MarketLinePriceHistory,
   MarketParticipantsResponse,
   OpeningPricesResponse,
 } from "../models.js";
@@ -208,9 +210,9 @@ export class Markets extends APIResource {
    *
    * Returns recorded price changes for the requested markets and sportsbooks, subject to your
    * plan's historical-data access. Data can be available before, during, or after an event as
-   * prices are recorded. Each response is bounded by the requested limit. Each market is read on
-   * its own. `affiliate_ids` is optional and takes any number of sportsbook ids; omitted means
-   * every sportsbook your plan includes.
+   * prices are recorded. Each page is bounded by the requested limit. While `meta.has_more` is
+   * `true`, older rows are left to read: send the same request again with `cursor` set to
+   * `meta.next_cursor`. Each market is read on its own.
    *
    * `GET /api/v2/events/{eventID}/markets/history`
    *
@@ -236,11 +238,38 @@ export class Markets extends APIResource {
           ["from", q.dateTime(params?.from)],
           ["to", q.dateTime(params?.to)],
           ["limit", q.str(params?.limit)],
+          ["cursor", q.str(params?.cursor)],
           ["main_line", q.bool(params?.mainLine)],
         ],
         operationId: "v2GetMarketHistoryByEvent",
       },
       options,
+    );
+  }
+
+  /**
+   * Iterate over every item that `history()` returns, following the cursor from page to page.
+   *
+   * Takes the same arguments as `history()`. Each page is one request, made when the loop reaches
+   * it.
+   *
+   * `GET /api/v2/events/{eventID}/markets/history`
+   *
+   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param params - Optional query parameters.
+   * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
+   * @returns An async iterator over every item, fetching pages as needed.
+   */
+  historyAll(
+    eventId: string,
+    params?: MarketsHistoryParams,
+    options?: RequestOptions,
+  ): AsyncIterableIterator<MarketLinePriceHistory> {
+    return paginate<MarketHistoryResponse, MarketLinePriceHistory>(
+      (cursor) => this.history(eventId, { ...params, cursor }, options),
+      (page) => page.data.history ?? [],
+      (page) => page.data.meta?.next_cursor,
+      params?.cursor,
     );
   }
 
