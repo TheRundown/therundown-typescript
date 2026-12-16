@@ -68,7 +68,6 @@ export class Markets extends APIResource {
           ["settlement", q.csv(params?.settlement)],
           ["sport_id", q.str(params?.sportId)],
         ],
-        operationId: "v2GetAllMarkets",
       },
       options,
     );
@@ -113,7 +112,6 @@ export class Markets extends APIResource {
           ["include_counts", q.flag01(params?.includeCounts)],
           ["offset", q.str(params?.offset)],
         ],
-        operationId: "v2GetMarketsBySportAndDate",
       },
       options,
     );
@@ -155,7 +153,6 @@ export class Markets extends APIResource {
           ["include_counts", q.flag01(params?.includeCounts)],
           ["offset", q.str(params?.offset)],
         ],
-        operationId: "v2GetMarketsByDate",
       },
       options,
     );
@@ -199,7 +196,6 @@ export class Markets extends APIResource {
           ["family", q.csv(params?.family)],
           ["include_counts", q.flag01(params?.includeCounts)],
         ],
-        operationId: "v2GetAvailableMarketsByEvent",
       },
       options,
     );
@@ -241,7 +237,6 @@ export class Markets extends APIResource {
           ["cursor", q.str(params?.cursor)],
           ["main_line", q.bool(params?.mainLine)],
         ],
-        operationId: "v2GetMarketHistoryByEvent",
       },
       options,
     );
@@ -304,7 +299,6 @@ export class Markets extends APIResource {
           ["market_ids", q.csv(params?.marketIds)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
-        operationId: "v2GetOpeningPricesByEvent",
       },
       options,
     );
@@ -348,7 +342,6 @@ export class Markets extends APIResource {
           ["limit", q.str(params?.limit)],
           ["main_line", q.bool(params?.mainLine)],
         ],
-        operationId: "v2GetMarketLineHistoryByEvent",
       },
       options,
     );
@@ -387,7 +380,6 @@ export class Markets extends APIResource {
           ["affiliate_ids", q.csv(params?.affiliateIds)],
           ["main_line", q.bool(params?.mainLine)],
         ],
-        operationId: "v2GetMarketLinePriceHistory",
       },
       options,
     );
@@ -423,7 +415,6 @@ export class Markets extends APIResource {
           ["participant_ids", q.csv(params?.participantIds)],
           ["participant_type", q.str(params?.participantType)],
         ],
-        operationId: "v2GetMarketsParticipants",
       },
       options,
     );
@@ -465,7 +456,6 @@ export class Markets extends APIResource {
           ["limit", q.str(params?.limit)],
           ["affiliate_visibility_token", q.str(params?.affiliateVisibilityToken)],
         ],
-        operationId: "v2GetMarketsDelta",
       },
       options,
     );

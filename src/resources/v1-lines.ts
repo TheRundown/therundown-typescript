@@ -54,7 +54,6 @@ export class V1Lines extends APIResource {
           ["period", q.str(params?.period)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
-        operationId: "v1GetBestLineMulti",
       },
       options,
     );
@@ -93,7 +92,6 @@ export class V1Lines extends APIResource {
           ["include", q.str(params?.include)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
-        operationId: "v1GetMoneylines",
       },
       options,
     );
@@ -132,7 +130,6 @@ export class V1Lines extends APIResource {
           ["include", q.str(params?.include)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
-        operationId: "v1GetSpreads",
       },
       options,
     );
@@ -171,7 +168,6 @@ export class V1Lines extends APIResource {
           ["include", q.str(params?.include)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
-        operationId: "v1GetTotals",
       },
       options,
     );
@@ -209,7 +205,6 @@ export class V1Lines extends APIResource {
           ["include", q.str(params?.include)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
-        operationId: "v1GetTeamTotals",
       },
       options,
     );

@@ -12,8 +12,6 @@ export interface OperationSpec {
   readonly body?: unknown;
   /** True when the call needs no API key. */
   readonly keyless?: boolean;
-  /** The operation's id in the OpenAPI file. */
-  readonly operationId?: string;
 }
 
 /** Anything that can send an operation. The client implements this. */

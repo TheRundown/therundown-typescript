@@ -55,7 +55,6 @@ export class Futures extends APIResource {
           ["include_live", q.bool(params?.includeLive)],
           ["hide_closed", q.bool(params?.hideClosed)],
         ],
-        operationId: "v2GetFuturesForSport",
       },
       options,
     );
@@ -124,7 +123,6 @@ export class Futures extends APIResource {
           ["include_live", q.bool(params?.includeLive)],
           ["hide_closed", q.bool(params?.hideClosed)],
         ],
-        operationId: "v2GetFuturesEventByID",
       },
       options,
     );

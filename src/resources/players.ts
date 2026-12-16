@@ -29,7 +29,7 @@ export class Players extends APIResource {
    */
   async get(playerId: number, options?: RequestOptions): Promise<APIResult<PlayersResponse>> {
     return this.client.request<PlayersResponse>(
-      { method: "GET", path: path`/api/v2/players/${playerId}`, operationId: "v2GetPlayerByID" },
+      { method: "GET", path: path`/api/v2/players/${playerId}` },
       options,
     );
   }

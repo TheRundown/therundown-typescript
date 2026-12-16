@@ -70,7 +70,6 @@ export class Events extends APIResource {
           ["include_live", q.bool(params?.includeLive)],
           ["include", q.repeat(params?.include)],
         ],
-        operationId: "v2GetEventsBySportAndDate",
       },
       options,
     );
@@ -121,7 +120,6 @@ export class Events extends APIResource {
           ["include_live", q.bool(params?.includeLive)],
           ["include", q.repeat(params?.include)],
         ],
-        operationId: "v2GetEventsByDate",
       },
       options,
     );
@@ -164,7 +162,6 @@ export class Events extends APIResource {
           ["line_scope", q.str(params?.lineScope)],
           ["include_live", q.bool(params?.includeLive)],
         ],
-        operationId: "v2GetEventByID",
       },
       options,
     );
@@ -211,7 +208,6 @@ export class Events extends APIResource {
           ["exclude_status", q.csv(params?.excludeStatus)],
           ["hide_closed", q.bool(params?.hideClosed)],
         ],
-        operationId: "v2GetOpenersBySportAndDate",
       },
       options,
     );
@@ -258,7 +254,6 @@ export class Events extends APIResource {
           ["exclude_status", q.csv(params?.excludeStatus)],
           ["hide_closed", q.bool(params?.hideClosed)],
         ],
-        operationId: "v2GetClosingBySportAndDate",
       },
       options,
     );
@@ -297,7 +292,6 @@ export class Events extends APIResource {
           ["main_line", q.bool(params?.mainLine)],
           ["hide_closed", q.bool(params?.hideClosed)],
         ],
-        operationId: "v2GetEventOpeners",
       },
       options,
     );
@@ -337,7 +331,6 @@ export class Events extends APIResource {
           ["main_line", q.bool(params?.mainLine)],
           ["hide_closed", q.bool(params?.hideClosed)],
         ],
-        operationId: "v2GetEventClosing",
       },
       options,
     );
@@ -374,7 +367,6 @@ export class Events extends APIResource {
           ["period", q.str(params?.period)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
-        operationId: "v2GetBestLineByEvent",
       },
       options,
     );
@@ -412,7 +404,6 @@ export class Events extends APIResource {
           ["before_sequence", q.str(params?.beforeSequence)],
           ["after_sequence", q.str(params?.afterSequence)],
         ],
-        operationId: "v2GetPlaysByEvent",
       },
       options,
     );
@@ -447,7 +438,6 @@ export class Events extends APIResource {
           ["affiliate_ids", q.csv(params?.affiliateIds)],
           ["affiliate_visibility_token", q.str(params?.affiliateVisibilityToken)],
         ],
-        operationId: "v2GetDelta",
       },
       options,
     );

@@ -49,7 +49,6 @@ export class Stats extends APIResource {
           ["id", q.str(params?.id)],
           ["sport_id", q.str(params?.sportId)],
         ],
-        operationId: "v2GetAllStats",
       },
       options,
     );
@@ -72,7 +71,7 @@ export class Stats extends APIResource {
    */
   async sample(options?: RequestOptions): Promise<APIResult<StatsSampleResponse>> {
     return this.client.request<StatsSampleResponse>(
-      { method: "GET", path: path`/api/v2/stats/sample`, operationId: "v2GetStatsSample" },
+      { method: "GET", path: path`/api/v2/stats/sample` },
       options,
     );
   }
@@ -109,7 +108,6 @@ export class Stats extends APIResource {
           ["team_id", q.str(params?.teamId)],
           ["stat_ids", q.csv(params?.statIds)],
         ],
-        operationId: "v2GetStatsByEvent",
       },
       options,
     );
@@ -147,7 +145,6 @@ export class Stats extends APIResource {
           ["player_ids", q.csv(params?.playerIds)],
           ["stat_ids", q.csv(params?.statIds)],
         ],
-        operationId: "v2GetPlayerStatsByEvent",
       },
       options,
     );

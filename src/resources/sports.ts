@@ -33,7 +33,7 @@ export class Sports extends APIResource {
    */
   async list(options?: RequestOptions): Promise<APIResult<SportsResponse>> {
     return this.client.request<SportsResponse>(
-      { method: "GET", path: path`/api/v2/sports`, keyless: true, operationId: "v2GetSports" },
+      { method: "GET", path: path`/api/v2/sports`, keyless: true },
       options,
     );
   }
@@ -70,7 +70,6 @@ export class Sports extends APIResource {
           ["format", q.str(params?.format)],
           ["exclude_canceled", q.flagTrue(params?.excludeCanceled)],
         ],
-        operationId: "v2GetDatesBySportID",
       },
       options,
     );
@@ -106,7 +105,6 @@ export class Sports extends APIResource {
           ["format", q.str(params?.format)],
           ["exclude_canceled", q.flagTrue(params?.excludeCanceled)],
         ],
-        operationId: "v2GetDatesBySportIDs",
       },
       options,
     );
@@ -131,11 +129,7 @@ export class Sports extends APIResource {
    */
   async teams(sportId: number, options?: RequestOptions): Promise<APIResult<TeamsResponse>> {
     return this.client.request<TeamsResponse>(
-      {
-        method: "GET",
-        path: path`/api/v2/sports/${sportId}/teams`,
-        operationId: "v2GetTeamsBySport",
-      },
+      { method: "GET", path: path`/api/v2/sports/${sportId}/teams` },
       options,
     );
   }
@@ -161,11 +155,7 @@ export class Sports extends APIResource {
     options?: RequestOptions,
   ): Promise<APIResult<DivisionsResponse>> {
     return this.client.request<DivisionsResponse>(
-      {
-        method: "GET",
-        path: path`/api/v2/sports/${sportId}/divisions`,
-        operationId: "v2GetDivisionsBySport",
-      },
+      { method: "GET", path: path`/api/v2/sports/${sportId}/divisions` },
       options,
     );
   }
@@ -191,11 +181,7 @@ export class Sports extends APIResource {
     options?: RequestOptions,
   ): Promise<APIResult<ConferencesResponse>> {
     return this.client.request<ConferencesResponse>(
-      {
-        method: "GET",
-        path: path`/api/v2/sports/${sportId}/conferences`,
-        operationId: "v2GetConferencesBySport",
-      },
+      { method: "GET", path: path`/api/v2/sports/${sportId}/conferences` },
       options,
     );
   }
