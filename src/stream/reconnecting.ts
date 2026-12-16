@@ -83,7 +83,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
   readonly #waiters: Waiter<Message>[] = [];
   #state: StreamState = "connecting";
   #socket: SocketHandle | null = null;
-  /** Goes up when an attempt starts or a connection ends. Events of an older one are ignored. */
+  /** Goes up when a connection or an attempt ends, so that what it still reports is ignored. */
   #generation = 0;
   /** Connection attempts in a row that did not give a healthy connection. */
   #failedAttempts = 0;
@@ -272,10 +272,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
   // ---- connection -----------------------------------------------------------
 
   async #connect(): Promise<void> {
-    if (this.#state === "closed") {
-      return;
-    }
-    const generation = ++this.#generation;
+    const generation = this.#generation;
     const current =
       <Args extends unknown[]>(handle: (...args: Args) => void) =>
       (...args: Args): void => {
@@ -285,7 +282,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       };
     try {
       const implementation = await resolveWebSocket(this.#options.WebSocket);
-      if (generation !== this.#generation) {
+      if (this.#state === "closed") {
         return;
       }
       const target = this.#transport.streamTarget(this.#path, this.#query);
@@ -419,12 +416,17 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
   #onEnd(code: number, reason: string, upgradeError?: APIError): void {
     // A silent connection and a refused upgrade are still open on this side.
     this.#release()?.terminate();
-    // A connection that stayed open was healthy: its loss starts a new count.
-    const healthy = this.#state === "open" && Date.now() - this.#openedAt >= STABLE_AFTER_MS;
-    if (healthy) {
+    if (this.#state === "open" && Date.now() - this.#openedAt >= STABLE_AFTER_MS) {
+      // It was healthy, so its loss starts a new count.
       this.#closes = 0;
       this.#failedAttempts = 0;
+    } else {
+      this.#failedAttempts += 1;
     }
+    this.#closes += 1;
+    const limit =
+      this.#maxAttempts ??
+      (this.#everOpened ? Number.POSITIVE_INFINITY : FIRST_CONNECTION_ATTEMPTS);
 
     let delay: number | null = null;
     let ending: unknown;
@@ -443,21 +445,14 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       }
     } else if (reason.includes("do_not_reconnect")) {
       ending = new StreamClosedError(code, reason);
+    } else if (reason.endsWith(":reconnect_normally") || reason.startsWith("server_draining")) {
+      delay = Math.random() * 250;
     }
     if (ending === undefined && !this.#reconnect) {
       ending = upgradeError ?? this.#closedError(code, reason);
     }
-    if (ending === undefined) {
-      this.#closes += 1;
-      if (!healthy) {
-        this.#failedAttempts += 1;
-      }
-      const limit =
-        this.#maxAttempts ??
-        (this.#everOpened ? Number.POSITIVE_INFINITY : FIRST_CONNECTION_ATTEMPTS);
-      if (this.#failedAttempts >= limit) {
-        ending = upgradeError ?? this.#closedError(code, reason, this.#failedAttempts);
-      }
+    if (ending === undefined && this.#failedAttempts >= limit) {
+      ending = upgradeError ?? this.#closedError(code, reason, this.#failedAttempts);
     }
     if (ending !== undefined) {
       this.callback(() =>
@@ -467,11 +462,7 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
       return;
     }
 
-    if (delay === null) {
-      const immediate =
-        reason.endsWith(":reconnect_normally") || reason.startsWith("server_draining");
-      delay = immediate ? Math.random() * 250 : backoff(this.#closes, this.#delays);
-    }
+    delay ??= backoff(this.#closes, this.#delays);
     this.#state = "reconnecting";
     const info: StreamCloseInfo = {
       code,

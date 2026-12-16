@@ -433,15 +433,11 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
         advance(registered, play["event_id"], play["sequence"]);
       }
     } else if (type === "subscribed") {
-      registered.lastSubSequence = 0;
       takePending(registered)?.resolve(this.#handle(registered));
-    } else if (type === "error" && registered.pending !== null) {
+    } else if (type === "unsubscribed" || (type === "error" && registered.pending !== null)) {
+      // The server ended it, for example after a failed first snapshot, or refused it.
       const problem = stringField(message, "message") ?? "The subscription was refused";
       this.#remove(registered, problem, stringField(message, "code"));
-    } else if (type === "unsubscribed") {
-      // For example after a failed first snapshot.
-      const problem = stringField(message, "message") ?? "The server removed the subscription";
-      this.#remove(registered, problem);
     } else if (type === "resume_complete" && isObject(message["cursors"])) {
       for (const [event, sequence] of Object.entries(message["cursors"])) {
         advance(registered, event, sequence);
