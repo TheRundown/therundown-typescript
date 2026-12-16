@@ -165,6 +165,24 @@ describe("futures.listAll", () => {
   });
 });
 
+describe("markets.historyAll", () => {
+  it("reads an event's price history page by page", async () => {
+    const { client, calls } = pagedByCursor({
+      "": { meta: { next_cursor: "c2" }, history: [{ id: 3 }, { id: 2 }] },
+      c2: { meta: { has_more: false }, history: [{ id: 1 }] },
+    });
+    const items = await collect(client.markets.historyAll("e1", { limit: 2 }));
+    assert.deepEqual(
+      items.map((item) => item.id),
+      [3, 2, 1],
+    );
+    assert.deepEqual(
+      calls.map((call) => call.parsed.search),
+      ["?limit=2", "?limit=2&cursor=c2"],
+    );
+  });
+});
+
 describe("promotions.listAll", () => {
   const page = (ids, next) => ({
     next_cursor: next,

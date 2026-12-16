@@ -8,7 +8,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -26,7 +25,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/dates",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -84,7 +82,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/dates",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -151,7 +148,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/teams",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -174,7 +170,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/divisions",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -197,7 +192,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/conferences",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -220,7 +214,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/events/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -425,7 +418,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/events/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -640,7 +632,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -773,7 +764,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/openers/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -902,7 +892,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/closing/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -1031,7 +1020,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/openers",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -1117,7 +1105,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/closing",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -1203,7 +1190,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/best-line",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -1264,7 +1250,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/plays",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -1322,7 +1307,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/delta",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -1389,7 +1373,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/markets",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -1476,7 +1459,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/markets/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -1591,7 +1573,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/markets/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -1702,7 +1683,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/markets",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -1841,7 +1821,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/markets/history",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -1900,6 +1879,13 @@
         "option": "limit"
       },
       {
+        "name": "cursor",
+        "kind": "string",
+        "required": false,
+        "value": "abc123",
+        "option": "cursor"
+      },
+      {
         "name": "main_line",
         "kind": "boolean",
         "required": false,
@@ -1934,6 +1920,10 @@
         "25"
       ],
       [
+        "cursor",
+        "abc123"
+      ],
+      [
         "main_line",
         "true"
       ]
@@ -1949,7 +1939,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/markets/opening",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -2013,7 +2002,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/markets/{marketID}/history",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -2133,7 +2121,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/markets/history",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -2236,7 +2223,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/markets/participants",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -2306,7 +2292,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/markets/delta",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -2420,7 +2405,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/odds/best-line",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -2586,7 +2570,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/odds/best-line",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -2746,7 +2729,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/odds/best-lines/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -2943,7 +2925,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/odds/consensus",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -3131,7 +3112,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/odds/consensus",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -3313,7 +3293,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/odds/consensus/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -3532,7 +3511,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/odds/dislocations",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -3709,7 +3687,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/odds/dislocations",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -3880,7 +3857,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/odds/dislocations/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -4077,7 +4053,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/odds/sample",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -4095,7 +4070,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/odds/steamers",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -4195,7 +4169,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/odds/steamers/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -4282,7 +4255,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/odds/outliers",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -4492,7 +4464,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/odds/outliers/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -4689,7 +4660,6 @@
     "httpMethod": "POST",
     "path": "/api/v2/odds/parlay-book",
     "keyless": false,
-    "paged": false,
     "hasBody": true,
     "body": {
       "legs": [
@@ -4734,7 +4704,6 @@
     "httpMethod": "POST",
     "path": "/api/v2/parlays/best-book",
     "keyless": false,
-    "paged": false,
     "hasBody": true,
     "body": {
       "legs": [
@@ -4779,7 +4748,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/futures",
     "keyless": false,
-    "paged": true,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -4942,7 +4910,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sports/{sportID}/futures/{eventID}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5043,7 +5010,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/promotions",
     "keyless": false,
-    "paged": true,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -5165,7 +5131,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/teams/{teamID}/",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5188,7 +5153,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/teams/{teamID}/players",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5211,7 +5175,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/teams/{teamID}/stats",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5286,7 +5249,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/teams/{teamID}/players/stats",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5375,7 +5337,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/players/{playerID}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5398,7 +5359,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/stats",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -5440,7 +5400,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/stats/sample",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -5458,7 +5417,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/stats",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5522,7 +5480,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/events/{eventID}/players/stats",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5589,7 +5546,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/affiliates",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -5634,7 +5590,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/sportsbooks",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -5679,7 +5634,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/season_types",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -5697,7 +5651,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/public/odds/{sportID}",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5733,7 +5686,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/public/schedule/{sportID}",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5769,7 +5721,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/public/schedule/{sportID}/events/{eventID}",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5809,7 +5760,6 @@
     "httpMethod": "GET",
     "path": "/api/v2/public/tournament/{tournament}",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5846,7 +5796,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sports",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -5865,7 +5814,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sports/{sportID}/dates",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5924,7 +5872,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sports/{sportID}/teams",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5948,7 +5895,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sports/{sportID}/divisions",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5972,7 +5918,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sports/{sportID}/conferences",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -5996,7 +5941,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sports/{sportID}/schedule",
     "keyless": false,
-    "paged": true,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -6134,7 +6078,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sports/{sportID}/events/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -6282,7 +6225,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/events/{eventId}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -6365,7 +6307,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/events/{eventId}/lines/{lineId}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -6438,7 +6379,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sports/{sportID}/openers/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -6586,7 +6526,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sports/{sportID}/closing/{date}",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -6734,7 +6673,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/delta",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -6831,7 +6769,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/deltaV2",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -6910,7 +6847,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/lines/best",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -6981,7 +6917,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/lines/{id}/moneyline",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -7043,7 +6978,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/lines/{id}/spread",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -7105,7 +7039,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/lines/{id}/total",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -7167,7 +7100,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/lines/{id}/team_total",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [
@@ -7229,7 +7161,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/affiliates",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -7275,7 +7206,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/sportsbooks",
     "keyless": true,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],
@@ -7321,7 +7251,6 @@
     "httpMethod": "GET",
     "path": "/api/v1/season_types",
     "keyless": false,
-    "paged": false,
     "hasBody": false,
     "body": null,
     "pathArgs": [],

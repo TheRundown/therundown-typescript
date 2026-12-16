@@ -80,10 +80,11 @@ export type PromotionStatusFilter = "active" | "suspended" | "expired" | "all";
 /** Query parameters for `client.sports.dates()`. */
 export interface SportsDatesParams {
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -107,10 +108,11 @@ export interface SportsDatesForSportsParams {
    */
   sportIds: IdList;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -137,10 +139,11 @@ export interface EventsListParams {
    */
   oddsFormat?: OddsFormat;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -221,10 +224,11 @@ export interface EventsListByDateParams {
    */
   sportIds?: IdList;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -357,10 +361,11 @@ export interface EventsOpenersParams {
    */
   oddsFormat?: OddsFormat;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -407,10 +412,11 @@ export interface EventsClosingParams {
    */
   oddsFormat?: OddsFormat;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -580,9 +586,10 @@ export interface EventsDeltaParams {
    */
   affiliateIds?: IdList;
   /**
-   * Echo meta.affiliate_visibility_token from the snapshot and every subsequent delta response. A
-   * changed enabled-book set returns reset_required; replace retained data from a fresh snapshot
-   * rather than continuing the old cursor.
+   * The `meta.affiliate_visibility_token` from the response that gave you your starting cursor.
+   * Send it on every poll. It identifies the set of sportsbooks that were available at that time.
+   * Without it, the request still returns changes, but every response sets `meta.reset_required`
+   * to `true`. If the set has changed since, the API returns HTTP 409 with no changes.
    */
   affiliateVisibilityToken?: string;
 }
@@ -657,10 +664,11 @@ export interface MarketsAvailableParams {
    */
   includeCounts?: boolean;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
 }
@@ -696,10 +704,11 @@ export interface MarketsAvailableByDateParams {
    */
   includeCounts?: boolean;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
 }
@@ -798,11 +807,19 @@ export interface MarketsHistoryParams {
    */
   to?: DateTimeInput;
   /**
-   * Maximum rows: 1 to 5000, default 1000; invalid or out-of-range input reverts to 1000. Without
-   * main_line this is applied per requested market; main-line reads enforce their own bounded
-   * result selection.
+   * Maximum rows on each page, default 1000. A value above 5000 returns up to 5000 rows; zero, a
+   * negative number, or a non-numeric value uses 1000. Without `main_line`, the limit applies to
+   * each requested market, and one response carries at most 15,000 rows. With `main_line=true`, it
+   * applies to the whole response.
    */
   limit?: number;
+  /**
+   * Page token. Leave it out for the first page. While `meta.has_more` is `true`, send the same
+   * request again with `cursor` set to `meta.next_cursor` to read older rows. The token is opaque,
+   * so pass it back unchanged. An invalid token, or one used with a different `main_line` setting,
+   * returns HTTP 400.
+   */
+  cursor?: string;
   /**
    * When `true`, return only history rows (or chart points) that were the sportsbook's main line
    * when written: `is_main_line` = true on history rows, `m` = true on chart points. Sorted by
@@ -871,8 +888,8 @@ export interface MarketsLineHistoryParams {
    */
   to?: DateTimeInput;
   /**
-   * Maximum history rows (per market for the event-wide history route); valid range 1 to 5000,
-   * default 1000. Nonnumeric/out-of-range values revert to1000.
+   * Maximum points across all returned sportsbooks, default 1000. A value above 5000 returns up to
+   * 5000 points; zero, a negative number, or a non-numeric value uses 1000.
    */
   limit?: number;
   /**
@@ -910,8 +927,10 @@ export interface MarketsPriceHistoryParams {
    */
   to?: DateTimeInput;
   /**
-   * Maximum history rows (per market for the event-wide history route); valid range 1 to 5000,
-   * default 1000. Nonnumeric/out-of-range values revert to1000.
+   * Maximum rows across all requested IDs, newest first, default 1000. A value above 5000 returns
+   * up to 5000 rows; zero, a negative number, or a non-numeric value uses 1000. This route has no
+   * paging and its `meta.has_more` is always `false`: when `meta.count` equals your limit, use
+   * `from` and `to` to read the older rows.
    */
   limit?: number;
   /**
@@ -990,9 +1009,10 @@ export interface MarketsDeltaParams {
    */
   limit?: number;
   /**
-   * Echo meta.affiliate_visibility_token from the snapshot and every subsequent delta response. A
-   * changed enabled-book set returns reset_required; replace retained data from a fresh snapshot
-   * rather than continuing the old cursor.
+   * The `meta.affiliate_visibility_token` from the response that gave you your starting cursor.
+   * Send it on every poll. It identifies the set of sportsbooks that were available at that time.
+   * Without it, the request still returns changes, but every response sets `meta.reset_required`
+   * to `true`. If the set has changed since, the API returns HTTP 409 with no changes.
    */
   affiliateVisibilityToken?: string;
 }
@@ -1127,7 +1147,13 @@ export interface OddsBestLinesParams {
   sampleLimit?: number;
   /** Maximum best-line rows to return. Default: 250. */
   limit?: number;
-  /** Minutes from UTC used to interpret the requested date; defaults to 0. */
+  /**
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
+   */
   offset?: number;
 }
 
@@ -1267,7 +1293,13 @@ export interface OddsConsensusByDateParams {
    * value below 100 are not converted. Default: american.
    */
   oddsFormat?: OddsFormat;
-  /** Minutes from UTC used to interpret the requested date; defaults to 0. */
+  /**
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
+   */
   offset?: number;
   /** Prematch two-way market ID. Defaults to 1 (moneyline); a live market is rejected. */
   marketId?: number;
@@ -1337,12 +1369,13 @@ export interface OddsDislocationsParams {
    */
   oddsFormat?: OddsFormat;
   /**
-   * Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected with 400.
+   * Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total,
+   * halves/quarters, team totals, player props, and 3-way); live markets are rejected with 400.
    */
   marketId?: number;
   /**
-   * Period ID; omitted or malformed uses 0 (full game). Live periods are rejected with 400.
-   * Default: 0.
+   * Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
+   * are rejected with 400.
    */
   periodId?: number;
   /** Exact stored line string to match, after whitespace trimming. */
@@ -1386,9 +1419,15 @@ export interface OddsDislocationsForEventParams {
    * american.
    */
   oddsFormat?: OddsFormat;
-  /** Prematch two-way market ID. Defaults to 1 (moneyline); live markets return 400. */
+  /**
+   * Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total,
+   * halves/quarters, team totals, player props, and 3-way); live markets return 400.
+   */
   marketId?: number;
-  /** Period ID; omitted or malformed uses 0 (full game). Live periods return 400. Default: 0. */
+  /**
+   * Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
+   * return 400.
+   */
   periodId?: number;
   /** Exact stored line string to match, after whitespace trimming. */
   line?: number | string;
@@ -1414,16 +1453,28 @@ export interface OddsDislocationsForEventParams {
 
 /** Query parameters for `client.odds.dislocationsByDate()`. */
 export interface OddsDislocationsByDateParams {
-  /** Timezone offset in minutes from UTC (-840..840). Defaults to 0. */
+  /**
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
+   */
   offset?: number;
   /**
    * Odds representation for REST prices (american, decimal, fractional, probability). Default:
    * american.
    */
   oddsFormat?: OddsFormat;
-  /** Prematch two-way market ID. Defaults to 1 (moneyline); live markets return 400. */
+  /**
+   * Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total,
+   * halves/quarters, team totals, player props, and 3-way); live markets return 400.
+   */
   marketId?: number;
-  /** Period ID; omitted or malformed uses 0 (full game). Live periods return 400. Default: 0. */
+  /**
+   * Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
+   * return 400.
+   */
   periodId?: number;
   /** Exact stored line string to match, after whitespace trimming. */
   line?: number | string;
@@ -1467,7 +1518,13 @@ export interface OddsSteamersParams {
    * Event date as YYYY-MM-DD or Unix epoch timestamp. Omit for today, interpreted with offset.
    */
   date?: string;
-  /** Minutes from UTC used to interpret the requested date; defaults to 0. */
+  /**
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
+   */
   offset?: number;
   /**
    * Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
@@ -1496,7 +1553,13 @@ export interface OddsSteamersByDateParams {
    * value below 100 are not converted. Default: american.
    */
   oddsFormat?: OddsFormat;
-  /** Minutes from UTC used to interpret the requested date; defaults to 0. */
+  /**
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
+   */
   offset?: number;
   /**
    * Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
@@ -1533,7 +1596,13 @@ export interface OddsOutliersParams {
    * Event date as YYYY-MM-DD or Unix epoch timestamp. Omit for today, interpreted with offset.
    */
   date?: string;
-  /** Minutes from UTC used to interpret the requested date; defaults to 0. */
+  /**
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
+   */
   offset?: number;
   /**
    * Optional positive market ID. When supplied, period/participant/line/side/include_alternates
@@ -1603,7 +1672,13 @@ export interface OddsOutliersByDateParams {
    * value below 100 are not converted. Default: american.
    */
   oddsFormat?: OddsFormat;
-  /** Minutes from UTC used to interpret the requested date; defaults to 0. */
+  /**
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
+   */
   offset?: number;
   /**
    * Optional positive market ID. When supplied, period/participant/line/side/include_alternates
@@ -1702,10 +1777,11 @@ export interface FuturesListParams {
    */
   to?: string;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /** Maximum events returned per page (values above 200 are clamped to 200). Default: 50. */
@@ -1988,10 +2064,11 @@ export interface PublicTournamentParams {
 /** Query parameters for `client.v1.sports.dates()`. */
 export interface V1SportsDatesParams {
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -2067,10 +2144,11 @@ export interface V1EventsListParams {
    */
   oddsFormat?: OddsFormat;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -2177,10 +2255,11 @@ export interface V1EventsOpenersParams {
    */
   oddsFormat?: OddsFormat;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -2233,10 +2312,11 @@ export interface V1EventsClosingParams {
    */
   oddsFormat?: OddsFormat;
   /**
-   * UTC offset in minutes for the date boundary. US zone values change with daylight saving time
-   * (daylight / standard), so use the value in effect on the date you request. Eastern `240` /
-   * `300`, Central `300` / `360`, Mountain `360` / `420`, Pacific `420` / `480`. Without this, the
-   * API day boundary is midnight UTC. Default: 0.
+   * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
+   * zones ahead of UTC. US zone values change with daylight saving time (daylight / standard), so
+   * use the value in effect on the date you request. Eastern `240` / `300`, Central `300` / `360`,
+   * Mountain `360` / `420`, Pacific `420` / `480`. Without this, the API day boundary is midnight
+   * UTC. Default: 0.
    */
   offset?: number;
   /**
@@ -2311,10 +2391,10 @@ export interface V1EventsDeltaParams {
    */
   include?: V1EventInclude | readonly V1EventInclude[];
   /**
-   * Echo the `meta.affiliate_visibility_token` from the snapshot or prior delta. If enabled
-   * sportsbook membership changes, the response asks the client to replace retained state with a
-   * fresh snapshot. Omission is accepted for legacy clients but marks the retained view
-   * unverified.
+   * The `meta.affiliate_visibility_token` from the response that gave you your starting cursor.
+   * Send it on every poll. It identifies the set of sportsbooks that were available at that time.
+   * Without it, the request still returns changes, but every response sets `meta.reset_required`
+   * to `true`. If the set has changed since, the API returns HTTP 409 with no changes.
    */
   affiliateVisibilityToken?: string;
 }
@@ -2343,10 +2423,10 @@ export interface V1EventsDeltaV2Params {
    */
   affiliateIds?: IdList;
   /**
-   * Echo the `meta.affiliate_visibility_token` from the snapshot or prior delta. If enabled
-   * sportsbook membership changes, the response asks the client to replace retained state with a
-   * fresh snapshot. Omission is accepted for legacy clients but marks the retained view
-   * unverified.
+   * The `meta.affiliate_visibility_token` from the response that gave you your starting cursor.
+   * Send it on every poll. It identifies the set of sportsbooks that were available at that time.
+   * Without it, the request still returns changes, but every response sets `meta.reset_required`
+   * to `true`. If the set has changed since, the API returns HTTP 409 with no changes.
    */
   affiliateVisibilityToken?: string;
 }

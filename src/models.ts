@@ -889,8 +889,9 @@ export interface DeltaMeta {
    */
   affiliate_visibility_token?: string;
   /**
-   * Present and true when the enabled-sportsbook set changed or the supplied baseline cannot be
-   * retained. Replace retained state using a fresh snapshot before resuming incremental updates.
+   * Sent only by the delta endpoints. `true` when the request left out
+   * `affiliate_visibility_token` (HTTP 200, changes included) or sent one that is out of date
+   * (HTTP 409, no changes). After a 409, replace retained state from a new snapshot.
    */
   reset_required?: boolean;
 }
@@ -942,7 +943,10 @@ export interface MarketDefinition {
    * labels. If false, the line value is meaningful and should be displayed when present.
    */
   line_value_is_participant?: boolean;
-  /** Whether this is a proposition/prop market */
+  /**
+   * Not a player-prop marker. It is `true` for most markets, including the moneyline, the spread
+   * and the total. Use `class` and `scope` to classify markets.
+   */
   proposition?: boolean;
   /**
    * Associated period. 0=Full Game, 1=1st Half, 2=2nd Half, 3-6=Quarters/periods, 7=Live Full
@@ -1000,7 +1004,10 @@ export interface AvailableMarket {
    * labels. If false, the line value is meaningful and should be displayed when present.
    */
   line_value_is_participant?: boolean;
-  /** Whether this is a proposition/prop market */
+  /**
+   * Not a player-prop marker. It is `true` for most markets, including the moneyline, the spread
+   * and the total. To list player markets, send `participant_type=TYPE_PLAYER`.
+   */
   proposition?: boolean;
   /**
    * Associated period. 0=Full Game, 1=1st Half, 2=2nd Half, 3-6=Quarters/periods, 7=Live Full
@@ -1039,7 +1046,10 @@ export interface EventMarket {
    * labels. If false, the line value is meaningful and should be displayed when present.
    */
   line_value_is_participant?: boolean;
-  /** Whether this is a proposition/prop market */
+  /**
+   * Not a player-prop marker. It is `true` for most markets, including the moneyline, the spread
+   * and the total. To list player markets, send `participant_type=TYPE_PLAYER`.
+   */
   proposition?: boolean;
   /**
    * Associated period. 0=Full Game, 1=1st Half, 2=2nd Half, 3-6=Quarters/periods, 7=Live Full
@@ -1061,12 +1071,20 @@ export interface EventMarket {
 
 /** Response metadata, including continuation or snapshot information when available. */
 export interface MarketHistoryMeta {
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** Canonical event identifier. Sent on event history only. */
   event_id?: string;
-  /** Market definition identifier returned by the markets directory. */
-  market_id?: number;
   /** Number of records reported for this response. */
   count?: number;
+  /**
+   * On event history, `true` when older rows are left to read. Always `false` on `GET
+   * /api/v2/markets/history`, which has no paging.
+   */
+  has_more?: boolean;
+  /**
+   * Opaque token for the next page of event history. Present only when `has_more` is `true`. Pass
+   * it back unchanged as `cursor`.
+   */
+  next_cursor?: string;
 }
 
 /** One stored update to a sportsbook line price. */
@@ -1263,8 +1281,9 @@ export interface MarketDeltaMeta {
    */
   affiliate_visibility_token?: string;
   /**
-   * Present and true when the enabled-sportsbook set changed or the supplied baseline cannot be
-   * retained. Replace retained state using a fresh snapshot before resuming incremental updates.
+   * Sent only by the delta endpoints. `true` when the request left out
+   * `affiliate_visibility_token` (HTTP 200, changes included) or sent one that is out of date
+   * (HTTP 409, no changes). After a 409, replace retained state from a new snapshot.
    */
   reset_required?: boolean;
 }
@@ -1633,9 +1652,12 @@ export interface ConsensusMarket {
 export interface ConsensusResponse {
   /** Response source, freshness, result count and diagnostic metadata. */
   meta?: OddsDiscoveryMeta;
-  /** Primary consensus row for an event request, or the rows for a sport/date request. */
+  /** Primary consensus row for the event. Left out when no market matches. */
   consensus?: ConsensusMarket;
-  /** Matching consensus market rows; an event response may have more than one line. */
+  /**
+   * Matching consensus market rows; an event response may have more than one line. Left out when
+   * no market matches.
+   */
   markets?: ConsensusMarket[];
 }
 
@@ -1643,8 +1665,8 @@ export interface ConsensusResponse {
 export interface BulkConsensusResponse {
   /** Response source, freshness, result count and diagnostic metadata. */
   meta?: OddsDiscoveryMeta;
-  /** Primary consensus row for an event request, or the rows for a sport/date request. */
-  consensus?: ConsensusMarket[];
+  /** One consensus row per matching market. `null` or an empty array when no market matches. */
+  consensus?: ConsensusMarket[] | null;
 }
 
 /** Ranked positive-edge price dislocation compared against fair-value sportsbook consensus. */
