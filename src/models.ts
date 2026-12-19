@@ -3359,12 +3359,21 @@ export interface V1MoneylineHistoryPeriods {
   period_live_full_game?: V1Moneyline[];
 }
 
+/** Paging state of this response. Missing when the line has no rows. */
+export interface V1LineHistoryMeta {
+  /** `true` when older rows are left to read. */
+  has_more?: boolean;
+  /** Token for the next page. Present only when `has_more` is `true`. */
+  next_cursor?: string;
+}
+
 /** Moneyline history for one V1 line. */
 export interface MoneylineHistoryResponse {
   /** Full-game history rows, omitted when there are none or a grouped response is requested. */
   moneylines?: V1Moneyline[];
   /** History grouped by period when include=all_periods is requested. */
   moneyline_periods?: V1MoneylineHistoryPeriods;
+  meta?: V1LineHistoryMeta;
 }
 
 /** History rows grouped by supported period; empty period groups are omitted. */
@@ -3393,6 +3402,7 @@ export interface SpreadHistoryResponse {
   spreads?: V1Spread[];
   /** History grouped by period when include=all_periods is requested. */
   spread_periods?: V1SpreadHistoryPeriods;
+  meta?: V1LineHistoryMeta;
 }
 
 /** History rows grouped by supported period; empty period groups are omitted. */
@@ -3421,6 +3431,7 @@ export interface TotalHistoryResponse {
   totals?: V1Total[];
   /** History grouped by period when include=all_periods is requested. */
   total_periods?: V1TotalHistoryPeriods;
+  meta?: V1LineHistoryMeta;
 }
 
 /** V1 total history row for a specific team. All V1 total fields are retained. */

@@ -63,11 +63,10 @@ export class V1Lines extends APIResource {
    * Get moneyline price history for a line.
    *
    * Returns recorded moneyline price changes for one sportsbook line, newest first. Without
-   * `include`, the response contains full-game pregame history. Each returned period is capped at
-   * the newest 1,000 eligible rows after the plan delay is applied; this V1 route has no
-   * pagination. Authenticate with `X-TheRundown-Key` (recommended) or the `key` query parameter.
-   * Available to API plans within their allowed sportsbooks, periods, live-odds access and
-   * data-delay settings.
+   * `include`, the response contains full-game pregame history. Each page has up to `limit` rows
+   * per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the
+   * same request again with `cursor` set to `meta.next_cursor`. Authenticate with
+   * `X-TheRundown-Key` (recommended) or the `key` query parameter.
    *
    * `GET /api/v1/lines/{id}/moneyline`
    *
@@ -90,6 +89,8 @@ export class V1Lines extends APIResource {
         query: [
           ["odds_format", q.str(params?.oddsFormat)],
           ["include", q.str(params?.include)],
+          ["limit", q.str(params?.limit)],
+          ["cursor", q.str(params?.cursor)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
       },
@@ -101,11 +102,10 @@ export class V1Lines extends APIResource {
    * Get spread price history for a line.
    *
    * Returns recorded spread and handicap price changes for one sportsbook line, newest first.
-   * Without `include`, the response contains full-game pregame history. Each returned period is
-   * capped at the newest 1,000 eligible rows after the plan delay is applied; this V1 route has no
-   * pagination. Authenticate with `X-TheRundown-Key` (recommended) or the `key` query parameter.
-   * Available to API plans within their allowed sportsbooks, periods, live-odds access and
-   * data-delay settings.
+   * Without `include`, the response contains full-game pregame history. Each page has up to
+   * `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are
+   * left: send the same request again with `cursor` set to `meta.next_cursor`. Authenticate with
+   * `X-TheRundown-Key` (recommended) or the `key` query parameter.
    *
    * `GET /api/v1/lines/{id}/spread`
    *
@@ -128,6 +128,8 @@ export class V1Lines extends APIResource {
         query: [
           ["odds_format", q.str(params?.oddsFormat)],
           ["include", q.str(params?.include)],
+          ["limit", q.str(params?.limit)],
+          ["cursor", q.str(params?.cursor)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
       },
@@ -139,11 +141,10 @@ export class V1Lines extends APIResource {
    * Get total (over/under) price history for a line.
    *
    * Returns recorded over/under total price changes for one sportsbook line, newest first. Without
-   * `include`, the response contains full-game pregame history. Each returned period is capped at
-   * the newest 1,000 eligible rows after the plan delay is applied; this V1 route has no
-   * pagination. Authenticate with `X-TheRundown-Key` (recommended) or the `key` query parameter.
-   * Available to API plans within their allowed sportsbooks, periods, live-odds access and
-   * data-delay settings.
+   * `include`, the response contains full-game pregame history. Each page has up to `limit` rows
+   * per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the
+   * same request again with `cursor` set to `meta.next_cursor`. Authenticate with
+   * `X-TheRundown-Key` (recommended) or the `key` query parameter.
    *
    * `GET /api/v1/lines/{id}/total`
    *
@@ -166,6 +167,8 @@ export class V1Lines extends APIResource {
         query: [
           ["odds_format", q.str(params?.oddsFormat)],
           ["include", q.str(params?.include)],
+          ["limit", q.str(params?.limit)],
+          ["cursor", q.str(params?.cursor)],
           ["affiliate_ids", q.csv(params?.affiliateIds)],
         ],
       },
