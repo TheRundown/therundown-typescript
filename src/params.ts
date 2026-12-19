@@ -1377,11 +1377,18 @@ export interface OddsDislocationsParams {
    * are rejected with 400.
    */
   periodId?: number;
-  /** Exact stored line string to match, after whitespace trimming. */
+  /**
+   * Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
+   * the other side has another line. Positive spreads need their plus sign, such as `+3.5`. If you
+   * write the URL yourself, send that as `%2B3.5`.
+   */
   line?: number | string;
   /** Consider alternate/extended lines when no exact line is specified. Default: false. */
   includeAlternates?: boolean;
-  /** Positive affiliate IDs to filter participating quotes. */
+  /**
+   * Positive affiliate IDs. Keeps only the rows of these venues. Fair value is still priced from
+   * every eligible sportsbook, so one exchange alone returns its rows.
+   */
   affiliateIds?: IdList;
   /** Target venue class to score against sportsbook fair consensus. Defaults to exchange. */
   venueType?: VenueType;
@@ -1405,8 +1412,8 @@ export interface OddsDislocationsParams {
    */
   minBooks?: number;
   /**
-   * Maximum dislocation rows to return. Missing/invalid/below 1 uses 250; capped at 1000. Default:
-   * 250.
+   * Maximum dislocation rows to return. Missing/invalid/below 1 uses 250; capped at 1000.
+   * `meta.as_of` is the newest of all matching rows, also the ones past the limit. Default: 250.
    */
   limit?: number;
 }
@@ -1428,11 +1435,18 @@ export interface OddsDislocationsForEventParams {
    * return 400.
    */
   periodId?: number;
-  /** Exact stored line string to match, after whitespace trimming. */
+  /**
+   * Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
+   * the other side has another line. Positive spreads need their plus sign, such as `+3.5`. If you
+   * write the URL yourself, send that as `%2B3.5`.
+   */
   line?: number | string;
   /** Consider alternate/extended lines when no exact line is specified. Default: false. */
   includeAlternates?: boolean;
-  /** Positive affiliate IDs to filter participating quotes. */
+  /**
+   * Positive affiliate IDs. Keeps only the rows of these venues. Fair value is still priced from
+   * every eligible sportsbook, so one exchange alone returns its rows.
+   */
   affiliateIds?: IdList;
   /** Target venue class to score against sportsbook fair consensus. Defaults to exchange. */
   venueType?: VenueType;
@@ -1446,7 +1460,10 @@ export interface OddsDislocationsForEventParams {
   devig?: DevigMethod;
   /** Minimum independent books required for consensus (3..20). Defaults to 3. */
   minBooks?: number;
-  /** Maximum dislocation rows to return (1..1000). Defaults to 250. */
+  /**
+   * Maximum dislocation rows to return (1..1000). Defaults to 250. `meta.as_of` is the newest of
+   * all matching rows, also the ones past the limit.
+   */
   limit?: number;
 }
 
@@ -1475,11 +1492,18 @@ export interface OddsDislocationsByDateParams {
    * return 400.
    */
   periodId?: number;
-  /** Exact stored line string to match, after whitespace trimming. */
+  /**
+   * Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
+   * the other side has another line. Positive spreads need their plus sign, such as `+3.5`. If you
+   * write the URL yourself, send that as `%2B3.5`.
+   */
   line?: number | string;
   /** Consider alternate/extended lines when no exact line is specified. Default: false. */
   includeAlternates?: boolean;
-  /** Positive affiliate IDs to filter participating quotes. */
+  /**
+   * Positive affiliate IDs. Keeps only the rows of these venues. Fair value is still priced from
+   * every eligible sportsbook, so one exchange alone returns its rows.
+   */
   affiliateIds?: IdList;
   /** Target venue class to score against sportsbook fair consensus. Defaults to exchange. */
   venueType?: VenueType;
@@ -1497,7 +1521,10 @@ export interface OddsDislocationsByDateParams {
    * Raw candidate read cap. Missing/invalid/below 1 uses 10000; capped at 20000. Default: 10000.
    */
   sampleLimit?: number;
-  /** Maximum dislocation rows to return (1..1000). Defaults to 250. */
+  /**
+   * Maximum dislocation rows to return (1..1000). Defaults to 250. `meta.as_of` is the newest of
+   * all matching rows, also the ones past the limit.
+   */
   limit?: number;
 }
 
