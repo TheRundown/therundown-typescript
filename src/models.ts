@@ -285,7 +285,10 @@ export interface Pitcher {
 export interface MarketLinePriceResponse {
   /** Identifier of this book line-price record. */
   id?: string;
-  /** American odds price. Value of 0.0001 means "off the board". */
+  /**
+   * American odds price. If `closed_at` is set, the line is closed and this is the last price
+   * before the close.
+   */
   price?: number | string;
   /** Change from previous price */
   price_delta?: number | null;
@@ -378,7 +381,7 @@ export interface MarketResponse {
   participants?: MarketParticipantResponse[];
 }
 
-/** Player or team participating in a play. */
+/** Player or team that took part in the play. */
 export interface PlayParticipant {
   /** Normalized player ID: joins to the players endpoints */
   player_id?: number;
@@ -386,9 +389,11 @@ export interface PlayParticipant {
   name?: string;
   /** Team identifier returned by the team and roster endpoints. */
   team_id?: number;
-  /** Role of this participant in the play. */
+  /**
+   * Role of this participant in the play, such as `scorer`, `passer` or `batter`. Tennis omits it.
+   */
   role?: string;
-  /** Full position name. */
+  /** Position abbreviation, such as `G`, `QB` or `LW`. */
   position?: string;
 }
 
@@ -405,7 +410,7 @@ export interface LastPlayRef {
   sequence?: number;
   /** Sport-specific play type. */
   type?: string;
-  /** Recorded outcome of the play. */
+  /** Outcome of the play, where it has one, such as `saved` for a soccer shot. */
   result?: string;
   /** Human-readable explanation of the play. */
   description?: string;
@@ -417,7 +422,7 @@ export interface LastPlayRef {
   score_value?: number;
   /** Timestamp at which this play occurred, in UTC. */
   occurred_at?: string;
-  /** Participants represented in this market. */
+  /** Players involved in the play. Omitted when the play names no player. */
   participants?: PlayParticipant[];
 }
 
@@ -439,11 +444,20 @@ export interface LiveGameStateMlb {
   strikes?: number;
   /** Outs in the current half-inning. */
   outs?: number;
-  /** Whether first base is occupied. */
+  /**
+   * Runner on first base. Omitted when the base is empty. When the runner is not identified,
+   * `player_id` is 0 and `name` is empty.
+   */
   on_first?: PlayPlayerSummary;
-  /** Whether second base is occupied. */
+  /**
+   * Runner on second base. Omitted when the base is empty. When the runner is not identified,
+   * `player_id` is 0 and `name` is empty.
+   */
   on_second?: PlayPlayerSummary;
-  /** Whether third base is occupied. */
+  /**
+   * Runner on third base. Omitted when the base is empty. When the runner is not identified,
+   * `player_id` is 0 and `name` is empty.
+   */
   on_third?: PlayPlayerSummary;
   /** Current batter profile, when supplied. */
   current_batter?: PlayPlayerSummary;
@@ -479,13 +493,13 @@ export interface LiveGameStateFootball {
 export interface LiveGameStateBasketball {
   /** Team identifier currently recorded in possession. */
   possession_team_id?: number;
-  /** Remaining home-team timeouts. */
+  /** Remaining home-team timeouts. Not sent yet. */
   home_timeouts?: number;
-  /** Remaining away-team timeouts. */
+  /** Remaining away-team timeouts. Not sent yet. */
   away_timeouts?: number;
-  /** Whether the home team is currently in the bonus. */
+  /** Whether the home team is currently in the bonus. Not sent yet. */
   home_in_bonus?: boolean;
-  /** Whether the away team is currently in the bonus. */
+  /** Whether the away team is currently in the bonus. Not sent yet. */
   away_in_bonus?: boolean;
 }
 
@@ -493,17 +507,17 @@ export interface LiveGameStateBasketball {
 export interface LiveGameStateHockey {
   /** Team identifier currently recorded in possession. */
   possession_team_id?: number;
-  /** Skater strength situation (e.g. even strength, power play) */
+  /** Skater strength situation (e.g. even strength, power play). Not sent yet. */
   strength?: string;
-  /** Team identifier currently on a power play, when applicable. */
+  /** Team identifier currently on a power play, when applicable. Not sent yet. */
   power_play_team_id?: number;
   /** Recorded home shots on goal. */
   home_shots_on_goal?: number;
   /** Recorded away shots on goal. */
   away_shots_on_goal?: number;
-  /** Whether the home goalie is currently pulled. */
+  /** Whether the home goalie is currently pulled. Not sent yet. */
   home_goalie_pulled?: boolean;
-  /** Whether the away goalie is currently pulled. */
+  /** Whether the away goalie is currently pulled. Not sent yet. */
   away_goalie_pulled?: boolean;
 }
 
@@ -575,19 +589,22 @@ export interface LiveGameState {
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
   /**
-   * Sport slug: `mlb`, `nba`, `nba-summer`, `ncaab`, `nfl`, `ncaaf`, `nhl`, `wnba`, `soccer`, or
-   * `tennis`
+   * Sport slug: `mlb`, `nba`, `nba-summer`, `ncaab`, `nfl`, `ncaaf`, `nhl`, `wnba`, `soccer`,
+   * `tennis`, or `ufc`
    */
   sport?: string;
   /** Current period/inning/quarter number */
   period?: number;
-  /** Half within the period where applicable (`top` or `bot` for MLB innings) */
+  /** `top` or `bot` in baseball, and `half` at halftime in basketball. Omitted otherwise. */
   half_indicator?: string;
   /** Clock display string. Omitted when inapplicable or not yet known. */
   display_clock?: string;
   /** The same clock in seconds. Omitted when inapplicable or not yet known. */
   clock_seconds?: number;
-  /** Whether the clock has been observed running. Omitted when inapplicable or not yet known. */
+  /**
+   * Whether the clock has been observed running. Sent for football and soccer. Basketball and
+   * hockey games usually omit it until the game is over, when it is `false`.
+   */
   clock_running?: boolean;
   /**
    * When this clock value was observed, separate from the state row's updated_at. An ISO 8601
@@ -768,11 +785,11 @@ export interface PlayMlb {
   scorer?: PlayPlayerSummary;
   /** Pitch velocity in miles per hour, when supplied. */
   pitch_speed_mph?: number;
-  /** Batted-ball exit velocity in miles per hour, when supplied. */
+  /** Batted-ball exit velocity in miles per hour. Not sent yet. */
   exit_velocity_mph?: number;
-  /** Batted-ball travel distance in feet, when supplied. */
+  /** Batted-ball travel distance in feet. Not sent yet. */
   hit_distance_ft?: number;
-  /** Batted-ball launch angle in degrees, when supplied. */
+  /** Batted-ball launch angle in degrees. Not sent yet. */
   launch_angle_deg?: number;
 }
 
@@ -808,13 +825,16 @@ export interface Play {
   /** Identifier of the play within the event. */
   play_id?: number;
   /**
-   * Monotonic ordering key within the event. Use with `before_sequence` to page backwards or
-   * `after_sequence` to fetch newer plays.
+   * Position of the play in the timeline. Use with `before_sequence` to page backwards or
+   * `after_sequence` to fetch newer plays. Key stored plays by `play_id`, because a confirmed
+   * basket or goal can move to a higher `sequence`.
    */
   sequence?: number;
-  /** Possession/acting team. May be omitted while per-play attribution rolls out. */
+  /** Team the play belongs to. Omitted on plays without a team, such as the end of a period. */
   team_id?: number;
-  /** Quarter, half, inning or period in which the play occurred. */
+  /**
+   * Quarter, half, inning, set, round or period of the play. Omitted on plays outside a period.
+   */
   period?: number;
   /** Baseball half-inning indicator, such as top or bottom. */
   half_indicator?: string;
@@ -823,11 +843,11 @@ export interface Play {
    * `defensive_rebound` for NBA, `shot` or `face_off` for NHL, `rush` or `pass_reception` for NFL)
    */
   type?: string;
-  /** Recorded outcome of the play. */
+  /** Outcome of the play, where it has one, such as `saved` for a soccer shot. */
   result?: string;
   /** Human-readable explanation of the play. */
   description?: string;
-  /** Whether this play scored. May be omitted while per-play attribution rolls out. */
+  /** Whether this play scored. */
   scoring_play?: boolean;
   /** Points/runs/goals credited by this play */
   score_value?: number;
@@ -835,23 +855,23 @@ export interface Play {
   score_away_after?: number;
   /** Home score after this play */
   score_home_after?: number;
-  /** Game clock display at the time of the play, where applicable */
+  /**
+   * Clock at the moment of the play. Football and basketball send the time left in the period,
+   * hockey the time played, soccer the match minute. Baseball omits it.
+   */
   display_clock?: string;
   /** Timestamp at which this play occurred, in UTC. */
   occurred_at?: string;
-  /**
-   * Players involved in the play. May be omitted while per-play attribution rolls out; not
-   * available for NFL/NCAAF live plays.
-   */
+  /** Players involved in the play. Omitted when the play names no player. */
   participants?: PlayParticipant[];
   /** Baseball-only play details */
   mlb?: PlayMlb;
   /** NFL/NCAAF-only play details */
   football?: PlayFootball;
   /**
-   * Present and true when a basket or goal is provisional and has not yet been officially
-   * confirmed. The same play retains its identity on confirmation; this member is then omitted.
-   * Clients should upsert by play_id rather than append a second copy.
+   * Present and true while a basket or goal waits for confirmation. The confirmed play keeps its
+   * `play_id` and omits this field, but it can move to a higher `sequence`. Update by `play_id`
+   * rather than append a second copy.
    */
   provisional?: boolean;
 }
@@ -1029,6 +1049,11 @@ export interface AvailableMarket {
    * price after the request's filters.
    */
   open_event_count?: number;
+  /**
+   * Present only with `include_counts=1`. Number of distinct sportsbooks with at least one price
+   * for this market after the request's filters.
+   */
+  book_count?: number;
 }
 
 /** A market definition with the number of sportsbooks that price it for the event. */
@@ -1114,10 +1139,13 @@ export interface MarketLinePriceHistory {
    * a numeric line.
    */
   line?: string;
-  /** Quoted odds in the response odds format; 0.0001 is the off-board sentinel. */
+  /**
+   * Quoted odds in the response odds format. Rows from before February 2026 can have `0.0001` for
+   * a withdrawn line.
+   */
   price?: string;
-  /** Price recorded immediately before this history update. */
-  previous_price?: string | null;
+  /** Price before this change. Omitted on `open` rows, which have none. */
+  previous_price?: string;
   /** Closing timestamp for this history row; omitted if no recorded closure. */
   closed_at?: string;
   /**
@@ -1158,7 +1186,10 @@ export interface OpeningPricesMeta {
 
 /** The first price one sportsbook recorded for a line. */
 export interface OpeningPricesPrice {
-  /** Quoted odds in the response odds format; 0.0001 is the off-board sentinel. */
+  /**
+   * Quoted odds in the response odds format. Rows from before February 2026 can have `0.0001` for
+   * a withdrawn line.
+   */
   price?: string;
   /** Time at which this opening price was recorded, in UTC. */
   timestamp?: string;
@@ -1312,8 +1343,8 @@ export interface MarketDeltaEntry {
   line?: string;
   /** American odds price as a string (e.g., "-110", "150") */
   price?: string;
-  /** Previous price before this change */
-  previous_price?: string | null;
+  /** Price before this change. Omitted on `open` rows, which have none. */
+  previous_price?: string;
   /**
    * Type of change: `price`, `open`, `close`, `reopen`, `main_line` (main-line flag changed at the
    * same odds), or `liquidity` (size changed at the same odds; `price` equals `previous_price`).
@@ -2295,9 +2326,12 @@ export interface PlayerNormalized {
   birth_place_country?: string;
   /** Number of recorded seasons of player experience. */
   experience_years?: number;
-  /** Whether the player profile currently reports an active player. */
+  /** `true` for a current player. Use this field, not `status`, to pick the current roster. */
   active?: boolean;
-  /** Current status text for the player. */
+  /**
+   * Status text. Former players can still have `Active` here: use `active` to pick current
+   * players.
+   */
   status?: string;
   /** MLB only: batting side */
   bats?: string;
@@ -3369,7 +3403,10 @@ export interface V1LineHistoryMeta {
 
 /** Moneyline history for one V1 line. */
 export interface MoneylineHistoryResponse {
-  /** Full-game history rows, omitted when there are none or a grouped response is requested. */
+  /**
+   * Full-game history rows. An empty array when no row matches, for example when `affiliate_ids`
+   * leaves out the line's sportsbook. Left out when a grouped response is requested.
+   */
   moneylines?: V1Moneyline[];
   /** History grouped by period when include=all_periods is requested. */
   moneyline_periods?: V1MoneylineHistoryPeriods;
@@ -3398,7 +3435,10 @@ export interface V1SpreadHistoryPeriods {
 
 /** Spread history for one V1 line. */
 export interface SpreadHistoryResponse {
-  /** Full-game history rows, omitted when there are none or a grouped response is requested. */
+  /**
+   * Full-game history rows. An empty array when no row matches, for example when `affiliate_ids`
+   * leaves out the line's sportsbook. Left out when a grouped response is requested.
+   */
   spreads?: V1Spread[];
   /** History grouped by period when include=all_periods is requested. */
   spread_periods?: V1SpreadHistoryPeriods;
@@ -3427,7 +3467,10 @@ export interface V1TotalHistoryPeriods {
 
 /** Total history for one V1 line. */
 export interface TotalHistoryResponse {
-  /** Full-game history rows, omitted when there are none or a grouped response is requested. */
+  /**
+   * Full-game history rows. An empty array when no row matches, for example when `affiliate_ids`
+   * leaves out the line's sportsbook. Left out when a grouped response is requested.
+   */
   totals?: V1Total[];
   /** History grouped by period when include=all_periods is requested. */
   total_periods?: V1TotalHistoryPeriods;

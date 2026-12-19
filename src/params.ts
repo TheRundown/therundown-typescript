@@ -171,7 +171,7 @@ export interface EventsListParams {
   /**
    * Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
    * selects main lines in the snapshot. Use history to follow which line was main at each
-   * timestamp. Default: false.
+   * timestamp. A live moneyline with only one side on offer is not a main line. Default: false.
    */
   mainLine?: boolean;
   /**
@@ -256,7 +256,7 @@ export interface EventsListByDateParams {
   /**
    * Only literal true enables main-line-only prices. Uses the same event snapshot logic as the
    * single-sport route; main_line=true takes precedence over line_scope and returns open main
-   * lines. Default: false.
+   * lines. A live moneyline with only one side on offer is not a main line. Default: false.
    */
   mainLine?: boolean;
   /**
@@ -329,7 +329,7 @@ export interface EventsGetParams {
   /**
    * Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
    * selects main lines in the snapshot. Use history to follow which line was main at each
-   * timestamp. Default: false.
+   * timestamp. A live moneyline with only one side on offer is not a main line. Default: false.
    */
   mainLine?: boolean;
   /**
@@ -564,7 +564,8 @@ export interface EventsPlaysParams {
    * Catch-up cursor: returns plays with `sequence` higher than this value, oldest first, up to
    * `limit`. Pass the highest `sequence` you already have to fetch newer plays; if a page returns
    * `limit` plays, repeat with the new highest `sequence`. Cannot be combined with
-   * `before_sequence` (HTTP 400). `0` or a non-numeric value is ignored.
+   * `before_sequence` (HTTP 400). `0` or a non-numeric value is ignored, and you get the newest
+   * plays.
    */
   afterSequence?: number;
 }
@@ -658,8 +659,8 @@ export interface MarketsAvailableParams {
    */
   hideClosedMarkets?: boolean;
   /**
-   * Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
-   * other values keep the legacy response shape.
+   * Set to 1 to add event_count, open_event_count and book_count to each market definition.
+   * Omitted and all other values keep the legacy response shape.
    */
   includeCounts?: boolean;
   /**
@@ -698,8 +699,8 @@ export interface MarketsAvailableByDateParams {
    */
   hideClosedMarkets?: boolean;
   /**
-   * Set to 1 to add event_count and open_event_count to each market definition. Omitted and all
-   * other values keep the legacy response shape.
+   * Set to 1 to add event_count, open_event_count and book_count to each market definition.
+   * Omitted and all other values keep the legacy response shape.
    */
   includeCounts?: boolean;
   /**
@@ -874,7 +875,10 @@ export interface MarketsLineHistoryParams {
    * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
    */
   affiliateIds?: IdList;
-  /** Filter by line value. */
+  /**
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
+   * URL yourself, send that as `%2B3.5`.
+   */
   line?: number | string;
   /**
    * Inclusive lower timestamp bound in RFC3339. Invalid timestamps are ignored by the current
@@ -1003,7 +1007,7 @@ export interface MarketsDeltaParams {
   /** Filter by event ID. */
   eventId?: string;
   /**
-   * Maximum returned delta rows. Default1000; invalid or nonpositive values use 1000 and values
+   * Maximum returned delta rows. Default 1000; invalid or nonpositive values use 1000 and values
    * above 5000 are capped.
    */
   limit?: number;
@@ -1046,7 +1050,10 @@ export interface OddsBestLineParams {
   marketParticipantId?: number;
   /** Use over or under to rank total-style markets by bettor-favorable line before price. */
   side?: TotalSide;
-  /** Exact line to match. Omit to allow main-line ranking. */
+  /**
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
+   * URL yourself, send that as `%2B3.5`. Omit to allow main-line ranking.
+   */
   line?: number | string;
   /** Include alternate and extended lines. Default: false. */
   includeAlternates?: boolean;
@@ -1092,7 +1099,10 @@ export interface OddsBestLineForEventParams {
   marketParticipantId?: number;
   /** Use over or under to rank total-style markets by bettor-favorable line before price. */
   side?: TotalSide;
-  /** Exact line to match. Omit to allow main-line ranking. */
+  /**
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
+   * URL yourself, send that as `%2B3.5`. Omit to allow main-line ranking.
+   */
   line?: number | string;
   /** Include alternate and extended lines. Default: false. */
   includeAlternates?: boolean;
@@ -1132,7 +1142,11 @@ export interface OddsBestLinesParams {
   marketParticipantId?: number;
   /** Use over or under to rank total-style markets by bettor-favorable line before price. */
   side?: TotalSide;
-  /** Exact line to match. Omit to rank main lines by bettor-favorable line, then price. */
+  /**
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
+   * URL yourself, send that as `%2B3.5`. Omit to rank main lines by bettor-favorable line, then
+   * price.
+   */
   line?: number | string;
   /** Include alternate and extended lines in the ranking pool. Default: false. */
   includeAlternates?: boolean;
@@ -1172,7 +1186,10 @@ export interface OddsConsensusParams {
   marketId?: number;
   /** Period ID; omitted or malformed uses 0 (full game). Default: 0. */
   periodId?: number;
-  /** Exact stored line string to match, after whitespace trimming. */
+  /**
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
+   * URL yourself, send that as `%2B3.5`.
+   */
   line?: number | string;
   /**
    * Consider alternate/extended lines when no exact line is specified; malformed values use false.
@@ -1234,7 +1251,10 @@ export interface OddsConsensusForEventParams {
   marketId?: number;
   /** Period ID; omitted or malformed uses 0 (full game). Default: 0. */
   periodId?: number;
-  /** Exact stored line string to match, after whitespace trimming. */
+  /**
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
+   * URL yourself, send that as `%2B3.5`.
+   */
   line?: number | string;
   /**
    * Consider alternate/extended lines when no exact line is specified; malformed values use false.
@@ -1304,7 +1324,10 @@ export interface OddsConsensusByDateParams {
   marketId?: number;
   /** Period ID; omitted or malformed uses 0 (full game). Default: 0. */
   periodId?: number;
-  /** Exact stored line string to match, after whitespace trimming. */
+  /**
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
+   * URL yourself, send that as `%2B3.5`.
+   */
   line?: number | string;
   /**
    * Consider alternate/extended lines when no exact line is specified; malformed values use false.
@@ -1664,8 +1687,8 @@ export interface OddsOutliersParams {
    */
   side?: TotalSide;
   /**
-   * Exact stored line string to match, after whitespace trimming. Applied only when market_id is
-   * supplied.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
+   * URL yourself, send that as `%2B3.5`. Applied only when market_id is supplied.
    */
   line?: number | string;
   /**
@@ -1740,8 +1763,8 @@ export interface OddsOutliersByDateParams {
    */
   side?: TotalSide;
   /**
-   * Exact stored line string to match, after whitespace trimming. Applied only when market_id is
-   * supplied.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
+   * URL yourself, send that as `%2B3.5`. Applied only when market_id is supplied.
    */
   line?: number | string;
   /**
@@ -1831,8 +1854,9 @@ export interface FuturesListParams {
   includeSettled?: boolean;
   /**
    * Market IDs, intersected with the future-class market set (1141 = Tournament Winner on every
-   * futures sport; golf adds 1392 to 1396). When omitted, all future-class markets are returned.
-   * Game-market IDs match no markets here (events still return, with empty markets arrays).
+   * futures sport). `GET /api/v2/markets?class=future` lists the whole set. When omitted, all
+   * future-class markets are returned. Game-market IDs match no markets here (events still return,
+   * with empty markets arrays).
    */
   marketIds?: IdList;
   /**
@@ -1939,13 +1963,15 @@ export interface TeamsStatsParams {
    */
   statsIds?: IdList;
   /**
-   * Season year as an integer. Omit for the key policy's current league season (legacy policy:
-   * current calendar year). Invalid integers return 400 text/plain: Invalid year parameter.
+   * Season year, such as `2027` for the 2026-27 NBA season. Send it with every request. Without
+   * it, accounts created before September 7, 2026 get the current calendar year, and newer
+   * accounts get the current season of the sport. Invalid integers return 400 text/plain: Invalid
+   * year parameter.
    */
   year?: number;
   /**
-   * Season type ID, default 2 (regular season). Use the season_types reference to discover
-   * source-specific values.
+   * Season type ID. Default `2`, the regular season in most sports; `3` is the postseason. Send
+   * `1` for the career record of a UFC fighter.
    */
   seasonType?: number | string;
   /** Legacy alias of stats_ids. Used only when stats_ids is absent; at most 12 nonempty IDs. */
@@ -1964,13 +1990,16 @@ export interface TeamsPlayerStatsParams {
    */
   playerIds?: IdList;
   /**
-   * Season year as an integer. Omit for the key policy's current league season (legacy policy:
-   * current calendar year). Invalid integers return 400 text/plain: Invalid year parameter.
+   * Season year, such as `2027` for the 2026-27 NBA season. Send it with every request. Without
+   * it, accounts created before September 7, 2026 get the current calendar year, and newer
+   * accounts get the current season of the sport. Invalid integers return 400 text/plain: Invalid
+   * year parameter.
    */
   year?: number;
   /**
-   * Season type ID, default 2 (regular season). Use the season_types reference to discover
-   * source-specific values.
+   * Season type ID. Default `2`, the regular season in most sports and the season so far in
+   * soccer; `3` is the postseason. For one stage of a soccer competition, send its ID from `GET
+   * /api/v2/season_types`.
    */
   seasonType?: number | string;
   /** Legacy alias of stats_ids. Used only when stats_ids is absent; at most 12 nonempty IDs. */

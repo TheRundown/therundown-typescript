@@ -38,11 +38,12 @@ export class Teams extends APIResource {
   /**
    * Get players for a team.
    *
-   * Returns normalized players currently associated with a canonical team ID. Use the player IDs
-   * for participant filters and player statistics; unknown team IDs return an empty players array.
-   * Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
-   * Availability, bookmaker/period filters, history depth and data delay follow the API key's
-   * plan. This endpoint consumes zero data points.
+   * Returns every player saved under a canonical team ID, including former players. For the
+   * current roster, keep the players whose `active` is `true`. Use the player IDs for participant
+   * filters and player statistics; unknown team IDs return an empty players array. Authenticate
+   * server-side using X-TheRundown-Key, or the legacy key query parameter. Availability,
+   * bookmaker/period filters, history depth and data delay follow the API key's plan. This
+   * endpoint consumes zero data points.
    *
    * `GET /api/v2/teams/{teamID}/players`
    *
@@ -61,11 +62,11 @@ export class Teams extends APIResource {
   /**
    * Get season stats for a team.
    *
-   * Returns team season aggregates for a canonical team. Without year, the new-account policy uses
-   * the current league season; legacy policy uses the current calendar year. season_type defaults
-   * to regular season (2). Authenticate server-side using X-TheRundown-Key, or the legacy key
-   * query parameter. Availability, bookmaker/period filters, history depth and data delay follow
-   * the API key's plan.
+   * Returns team season aggregates for a canonical team. Send `year` with every request, such as
+   * `2027` for the 2026-27 NBA season: without it, accounts created before September 7, 2026 get
+   * the current calendar year, and newer accounts get the current season of the sport.
+   * `season_type` defaults to `2`, the regular season in most sports. For UFC fighters, send `1`.
+   * Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
    *
    * `GET /api/v2/teams/{teamID}/stats`
    *
@@ -99,10 +100,11 @@ export class Teams extends APIResource {
    * Get player season stats for a team.
    *
    * Returns season aggregates for players on a canonical team, optionally filtered by player and
-   * stat IDs. Without year, the current league season is selected for a policy-governed key;
-   * legacy policy uses the calendar year. Authenticate server-side using X-TheRundown-Key, or the
-   * legacy key query parameter. Availability, bookmaker/period filters, history depth and data
-   * delay follow the API key's plan.
+   * stat IDs. Send `year` with every request, such as `2027` for the 2026-27 NBA season: without
+   * it, accounts created before September 7, 2026 get the current calendar year, and newer
+   * accounts get the current season of the sport. `season_type` defaults to `2`, the regular
+   * season in most sports and the season so far in soccer. Authenticate server-side using
+   * X-TheRundown-Key, or the legacy key query parameter.
    *
    * `GET /api/v2/teams/{teamID}/players/stats`
    *
