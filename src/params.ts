@@ -1398,8 +1398,8 @@ export interface OddsDislocationsParams {
    */
   minEdgeBps?: number;
   /**
-   * Minimum top-of-book USD liquidity for exchange quotes (non-negative number). Suppresses thin
-   * exchange noise. Defaults to 100.
+   * Minimum `liquidity_usd` for exchange rows. With a value above `0`, exchange rows below it or
+   * without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
    */
   minLiquidityUsd?: number;
   /** Ranking order for returned dislocations. Defaults to edge (dislocation_bps descending). */
@@ -1452,7 +1452,10 @@ export interface OddsDislocationsForEventParams {
   venueType?: VenueType;
   /** Minimum positive probability dislocation in basis points. Defaults to 50. */
   minEdgeBps?: number;
-  /** Minimum top-of-book USD liquidity for exchange quotes. Defaults to 100. */
+  /**
+   * Minimum `liquidity_usd` for exchange rows. With a value above `0`, exchange rows below it or
+   * without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
+   */
   minLiquidityUsd?: number;
   /** Ranking order for returned dislocations (edge, ev, profit). Defaults to edge. */
   sort?: DislocationSort;
@@ -1509,7 +1512,10 @@ export interface OddsDislocationsByDateParams {
   venueType?: VenueType;
   /** Minimum positive probability dislocation in basis points. Defaults to 50. */
   minEdgeBps?: number;
-  /** Minimum top-of-book USD liquidity for exchange quotes. Defaults to 100. */
+  /**
+   * Minimum `liquidity_usd` for exchange rows. With a value above `0`, exchange rows below it or
+   * without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
+   */
   minLiquidityUsd?: number;
   /** Ranking order for returned dislocations (edge, ev, profit). Defaults to edge. */
   sort?: DislocationSort;
