@@ -9,6 +9,7 @@ All notable changes to this package are recorded in this file. The format follow
 - `client.markets.historyAll` reads an event's whole price history page by page, and `client.markets.history` takes a `cursor`.
 - `client.odds.dislocations`, `client.odds.dislocationsForEvent` and `client.odds.dislocationsByDate` for price differences between sportsbooks and exchanges, and `client.odds.sample` for the free sample.
 - `client.v1.lines.moneyline`, `spread` and `total` read a line's history page by page: they take `limit` and `cursor`, and the responses have `meta`. While `meta.has_more` is true, call again with `cursor` set to `meta.next_cursor`.
+- `AvailableMarket` has `book_count`: with `includeCounts`, the number of sportsbooks that price the market, from `client.markets.available` and `availableByDate`.
 
 ### Changed
 
@@ -16,6 +17,8 @@ All notable changes to this package are recorded in this file. The format follow
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
 - `meta` of `client.markets.history` has no `market_id`. The API never sent it.
 - `OperationSpec`, the argument of `client.request`, has no `operationId`. Nothing read it.
+- The API description is the published one at docs `c18eb57`. About 100 descriptions change. Among them: responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more.
+- `previous_price` on price history and market delta rows is `string`, no longer `string | null`. The API leaves it out on `open` rows and does not send null.
 
 ### Fixed
 

@@ -16,8 +16,9 @@ export class V1Reference extends APIResource {
    * List all sportsbooks/affiliates.
    *
    * Lists the enabled sportsbooks/affiliates and their public URLs/status. Include regions or
-   * sport-scoped status when needed. No API key is required. This metadata response reports
-   * `X-Datapoints: 0`; authenticated requests still follow account and request-rate limits.
+   * sport-scoped status when needed. No API key is required. This metadata response uses no data
+   * points, so it has no `X-Datapoints` header. Authenticated requests still follow account and
+   * request-rate limits.
    *
    * `GET /api/v1/affiliates` This call needs no API key.
    *
@@ -48,8 +49,8 @@ export class V1Reference extends APIResource {
    * List all sportsbooks (alias).
    *
    * Alias of `/api/v1/affiliates`: lists the enabled sportsbooks and their public URLs/status. No
-   * API key is required. This metadata response reports `X-Datapoints: 0`; authenticated requests
-   * still follow account and request-rate limits.
+   * API key is required. This metadata response uses no data points, so it has no `X-Datapoints`
+   * header. Authenticated requests still follow account and request-rate limits.
    *
    * `GET /api/v1/sportsbooks` This call needs no API key.
    *
@@ -83,8 +84,7 @@ export class V1Reference extends APIResource {
    * IDs in schedule filters. Unlike `/api/v2/season_types`, this V1 path requires authentication.
    * Authenticate with `X-TheRundown-Key` (recommended) or the `key` query parameter. Available to
    * API plans within their allowed sportsbooks, periods, live-odds access and data-delay settings.
-   * This metadata response reports `X-Datapoints: 0`; authenticated requests still follow account
-   * and request-rate limits.
+   * This metadata response uses no data points, so it has no `X-Datapoints` header.
    *
    * `GET /api/v1/season_types`
    *

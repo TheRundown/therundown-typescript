@@ -65,7 +65,8 @@ export class V1Lines extends APIResource {
    * Returns recorded moneyline price changes for one sportsbook line, newest first. Without
    * `include`, the response contains full-game pregame history. Each page has up to `limit` rows
    * per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the
-   * same request again with `cursor` set to `meta.next_cursor`. Authenticate with
+   * same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than
+   * `limit` and still have more, so stop only when `has_more` is `false`. Authenticate with
    * `X-TheRundown-Key` (recommended) or the `key` query parameter.
    *
    * `GET /api/v1/lines/{id}/moneyline`
@@ -104,8 +105,8 @@ export class V1Lines extends APIResource {
    * Returns recorded spread and handicap price changes for one sportsbook line, newest first.
    * Without `include`, the response contains full-game pregame history. Each page has up to
    * `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are
-   * left: send the same request again with `cursor` set to `meta.next_cursor`. Authenticate with
-   * `X-TheRundown-Key` (recommended) or the `key` query parameter.
+   * left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold
+   * fewer rows than `limit` and still have more, so stop only when `has_more` is `false`.
    *
    * `GET /api/v1/lines/{id}/spread`
    *
@@ -143,8 +144,8 @@ export class V1Lines extends APIResource {
    * Returns recorded over/under total price changes for one sportsbook line, newest first. Without
    * `include`, the response contains full-game pregame history. Each page has up to `limit` rows
    * per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the
-   * same request again with `cursor` set to `meta.next_cursor`. Authenticate with
-   * `X-TheRundown-Key` (recommended) or the `key` query parameter.
+   * same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than
+   * `limit` and still have more, so stop only when `has_more` is `false`.
    *
    * `GET /api/v1/lines/{id}/total`
    *

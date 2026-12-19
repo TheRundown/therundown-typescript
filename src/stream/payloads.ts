@@ -176,13 +176,16 @@ export interface PlayUpdate {
   /** Identifier of the play within the event. */
   play_id?: number;
   /**
-   * Monotonic ordering key within the event. Use with `before_sequence` to page backwards or
-   * `after_sequence` to fetch newer plays.
+   * Position of the play in the timeline. Use with `before_sequence` to page backwards or
+   * `after_sequence` to fetch newer plays. Key stored plays by `play_id`, because a confirmed
+   * basket or goal can move to a higher `sequence`.
    */
   sequence?: number;
-  /** Possession/acting team. May be omitted while per-play attribution rolls out. */
+  /** Team the play belongs to. Omitted on plays without a team, such as the end of a period. */
   team_id?: number;
-  /** Quarter, half, inning or period in which the play occurred. */
+  /**
+   * Quarter, half, inning, set, round or period of the play. Omitted on plays outside a period.
+   */
   period?: number;
   /** Baseball half-inning indicator, such as top or bottom. */
   half_indicator?: string;
@@ -191,11 +194,11 @@ export interface PlayUpdate {
    * `defensive_rebound` for NBA, `shot` or `face_off` for NHL, `rush` or `pass_reception` for NFL)
    */
   type?: string;
-  /** Recorded outcome of the play. */
+  /** Outcome of the play, where it has one, such as `saved` for a soccer shot. */
   result?: string;
   /** Human-readable explanation of the play. */
   description?: string;
-  /** Whether this play scored. May be omitted while per-play attribution rolls out. */
+  /** Whether this play scored. */
   scoring_play?: boolean;
   /** Points/runs/goals credited by this play */
   score_value?: number;
@@ -203,23 +206,23 @@ export interface PlayUpdate {
   score_away_after?: number;
   /** Home score after this play */
   score_home_after?: number;
-  /** Game clock display at the time of the play, where applicable */
+  /**
+   * Clock at the moment of the play. Football and basketball send the time left in the period,
+   * hockey the time played, soccer the match minute. Baseball omits it.
+   */
   display_clock?: string;
   /** Timestamp at which this play occurred, in UTC. */
   occurred_at?: string;
-  /**
-   * Players involved in the play. May be omitted while per-play attribution rolls out; not
-   * available for NFL/NCAAF live plays.
-   */
+  /** Players involved in the play. Omitted when the play names no player. */
   participants?: PlayParticipant[];
   /** Baseball-only play details */
   mlb?: PlayMlb;
   /** NFL/NCAAF-only play details */
   football?: PlayFootball;
   /**
-   * Present and true when a basket or goal is provisional and has not yet been officially
-   * confirmed. The same play retains its identity on confirmation; this member is then omitted.
-   * Clients should upsert by play_id rather than append a second copy.
+   * Present and true while a basket or goal waits for confirmation. The confirmed play keeps its
+   * `play_id` and omits this field, but it can move to a higher `sequence`. Update by `play_id`
+   * rather than append a second copy.
    */
   provisional?: boolean;
   /** Canonical V2 event ID. */
