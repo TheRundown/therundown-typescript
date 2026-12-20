@@ -379,3 +379,38 @@ test("the last delta id", async (t) => {
     assert.equal(stream.lastDeltaId, want);
   }
 });
+
+const HINT = {
+  type: "resync_hint",
+  id: "nba-markets",
+  code: "history_tail_gap",
+  message:
+    "history tail dropped rows (queue_overflow); send resync or fetch REST snapshot/delta to catch up",
+  sequence: 812,
+};
+
+test("a resync hint is delivered, and is not a gap", async (t) => {
+  const gaps = [];
+  const { stream, conn } = await (
+    await serve(t)
+  ).open("multiplexed", { onGap: (gap) => gaps.push(gap) });
+  await subscribe(stream, conn, "markets", {}, { id: "nba-markets" });
+  assert.deepEqual((await stream.next()).value, { type: "subscribed", id: "nba-markets" });
+  conn.send(delta("nba-markets", 1), delta("nba-markets", 2), HINT, delta("nba-markets", 3));
+  assert.equal((await stream.next()).value.sub_sequence, 1);
+  assert.equal((await stream.next()).value.sub_sequence, 2);
+  const { value } = await stream.next();
+  assert.equal(value.type, "resync_hint");
+  assert.deepEqual(value, HINT);
+  assert.equal((await stream.next()).value.sub_sequence, 3);
+  assert.deepEqual(gaps, []);
+});
+
+test("a resync hint with a field that nobody knows yet is delivered", async (t) => {
+  const { stream, conn } = await (await serve(t)).open("multiplexed");
+  await subscribe(stream, conn, "markets", {}, { id: "nba-markets" });
+  assert.deepEqual((await stream.next()).value, { type: "subscribed", id: "nba-markets" });
+  const frame = { ...HINT, cursor: "8568710041" };
+  conn.send(frame);
+  assert.deepEqual((await stream.next()).value, frame);
+});

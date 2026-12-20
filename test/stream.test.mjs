@@ -646,3 +646,30 @@ test("too many unread messages end the stream", async (t) => {
   });
   assert.deepEqual(await stream.next(), DONE);
 });
+
+const RESYNC_HINT = {
+  meta: {
+    type: "resync_hint",
+    version: "v2",
+    timestamp: 1797440000,
+    timestamp_ms: 1797440000123,
+  },
+  data: {
+    code: "history_tail_gap",
+    reason: "queue_overflow",
+    message: "history tail dropped rows; fetch REST snapshot/delta to catch up",
+  },
+};
+
+test("a resync hint is delivered with its type, also with a field that nobody knows yet", async (t) => {
+  const { stream, conn } = await (await serve(t)).open("markets");
+  const extra = { ...RESYNC_HINT, data: { ...RESYNC_HINT.data, cursor: "8568710041" } };
+  conn.send(RESYNC_HINT, extra);
+  const first = (await stream.next()).value;
+  assert.equal(first.type, "resync_hint");
+  assert.equal(first.data.reason, "queue_overflow");
+  assert.deepEqual(first, { type: "resync_hint", ...RESYNC_HINT });
+  const second = (await stream.next()).value;
+  assert.equal(second.type, "resync_hint");
+  assert.equal(second.data.cursor, "8568710041");
+});

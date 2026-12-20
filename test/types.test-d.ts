@@ -12,6 +12,8 @@ import {
   type Play,
   type RequestOptions,
   type ResponseInfo,
+  type ResyncHintFrame,
+  type ResyncHintMessage,
   type V1StreamMessage,
 } from "../src/index.js";
 
@@ -201,6 +203,9 @@ function marketsMessages(message: MarketsStreamMessage): void {
     // @ts-expect-error the price is text such as "-110", not a number.
     const asNumber: number = message.data.price;
     void asNumber;
+  } else if (message.type === "resync_hint") {
+    type _Hint = Expect<Equal<typeof message, ResyncHintMessage>>;
+    type _Reason = Expect<Equal<typeof message.data.reason, string | undefined>>;
   } else if (message.type === "error") {
     // @ts-expect-error an error frame has no data.
     message.data;
@@ -244,6 +249,13 @@ function multiplexedFrames(frame: MultiplexedStreamMessage): void {
   }
   if (frame.type === "subscribed") {
     type _Id = Expect<Equal<typeof frame.id, string>>;
+  }
+  if (frame.type === "resync_hint") {
+    type _Hint = Expect<Equal<typeof frame, ResyncHintFrame>>;
+    type _Id = Expect<Equal<typeof frame.id, string>>;
+    type _Code = Expect<Equal<typeof frame.code, string | undefined>>;
+    // @ts-expect-error the multiplexed hint has no reason.
+    frame.reason;
   }
 }
 void multiplexedFrames;
