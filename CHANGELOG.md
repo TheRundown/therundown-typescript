@@ -14,7 +14,7 @@ All notable changes to this package are recorded in this file. The format follow
 
 ### Changed
 
-- The docs of `lastDeltaId` and of `delta_last_id` on deltas now say not to resume `markets.delta()` from them. Resume from the `delta_last_id` of the last delta page you fully applied, or of a completed snapshot.
+- The docs of `lastDeltaId` and of `delta_last_id` on deltas and snapshots no longer suggest resuming `markets.delta()` from a socket cursor. Keep your own checkpoint, as in [Catch up on every change](https://docs.therundown.io/api-reference/v2/websocket#catch-up-on-every-change).
 - The descriptions of `offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
 - `meta` of `client.markets.history` has no `market_id`. The API never sent it.

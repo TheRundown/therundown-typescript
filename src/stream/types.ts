@@ -48,9 +48,9 @@ export type HeartbeatMessage = StreamMessage<"heartbeat", StreamHeartbeat>;
 /** Data point usage for the key. Never billed. */
 export type UsageMessage = StreamMessage<"usage", StreamUsage>;
 /**
- * The server may have missed some price updates. The connection stays open. Load current prices
- * over REST, or resume `client.markets.delta()` from your own checkpoint: the `delta_last_id` of
- * the last delta page you fully applied. Fields the server adds later are kept.
+ * The server may have missed some price updates. The connection stays open. Load the current
+ * prices over REST. To get every change, read `markets.delta()` from your checkpoint; this stream
+ * carries no cursor. Fields the server adds later are kept.
  */
 export type ResyncHintMessage = StreamMessage<
   "resync_hint",
@@ -203,7 +203,10 @@ interface SnapshotBase {
   id: string;
   sequence?: number;
   channel?: Channel | (string & {});
-  /** A position in the market delta feed taken before the snapshot was read. */
+  /**
+   * A position in the market delta feed taken before the snapshot was read, the lowest of the
+   * parts sent so far. A later part can lower it, so take your checkpoint from `snapshot_complete`.
+   */
   delta_last_id?: string;
   /** The filters the server applied. */
   scope?: Record<string, unknown>;
@@ -239,8 +242,8 @@ export interface SnapshotCompleteFrame {
   sequence?: number;
   channel?: Channel | (string & {});
   /**
-   * A position in the market delta feed, taken before the snapshot was read. Once you have
-   * applied the whole snapshot, you can resume `client.markets.delta()` from it.
+   * The lowest position in the market delta feed taken before the snapshot was read. Once you
+   * have applied the whole snapshot, it is a checkpoint for `markets.delta()`.
    */
   delta_last_id?: string;
   message?: string;
@@ -268,10 +271,10 @@ export interface ResyncAckFrame {
 
 /**
  * The server may have missed some price updates on a `markets` or `futures` subscription. The
- * connection stays open. For current prices, call `resync(id)`; if the server refuses with
- * `resync_cooldown`, load them over REST. For every change, resume `client.markets.delta()` from
- * your own checkpoint. This is not a skipped `sub_sequence`, which `onGap` reports. Fields the
- * server adds later are kept.
+ * connection stays open. Call `resync(id)` for its current prices, or load them over REST if the
+ * server refuses with `resync_cooldown`. To get every change, read `markets.delta()` from your
+ * checkpoint. This is not a skipped `sub_sequence`, which `onGap` reports. Fields the server adds
+ * later are kept.
  */
 export interface ResyncHintFrame {
   type: "resync_hint";
@@ -307,7 +310,9 @@ interface DeltaOf<Kind extends string, Data> {
   sub_sequence?: number;
   /**
    * A recent position in the market delta feed when this update was sent. It is not this
-   * update's own position, so do not resume `markets.delta()` from it.
+   * update's own position and can be past changes you have not received, so do not resume
+   * `markets.delta()` from it: keep a checkpoint instead. On `score`, `play` and `game_stats`
+   * deltas it is still a markets delta position, not a play or stat cursor.
    */
   delta_last_id?: string;
   /** The update, in the API's `{ meta, data }` envelope. */
