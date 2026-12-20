@@ -47,6 +47,21 @@ export type GameStatsMessage = StreamMessage<"game_stats", GameStatsUpdate>;
 export type HeartbeatMessage = StreamMessage<"heartbeat", StreamHeartbeat>;
 /** Data point usage for the key. Never billed. */
 export type UsageMessage = StreamMessage<"usage", StreamUsage>;
+/**
+ * The server may have missed some price updates. The connection stays open. Load current prices
+ * over REST, or resume `client.markets.delta()` from your own checkpoint: the `delta_last_id` of
+ * the last delta page you fully applied. Fields the server adds later are kept.
+ */
+export type ResyncHintMessage = StreamMessage<
+  "resync_hint",
+  {
+    /** What happened, for example `history_tail_gap`. */
+    code?: string;
+    /** A short reason, for example `queue_overflow`. */
+    reason?: string;
+    message?: string;
+  }
+>;
 
 /**
  * An error the server reports on a stream. On the multiplexed stream `id` names the subscription
@@ -64,7 +79,7 @@ export interface StreamErrorFrame {
 
 /** What the markets stream (`/api/v2/ws/markets`) delivers. */
 export type MarketsStreamMessage =
-  MarketPriceMessage | UsageMessage | HeartbeatMessage | StreamErrorFrame;
+  MarketPriceMessage | UsageMessage | HeartbeatMessage | ResyncHintMessage | StreamErrorFrame;
 
 /**
  * A legacy V1 line change. `type` is the line family, such as `moneyline`, `spread_live` or
@@ -223,6 +238,10 @@ export interface SnapshotCompleteFrame {
   id: string;
   sequence?: number;
   channel?: Channel | (string & {});
+  /**
+   * A position in the market delta feed, taken before the snapshot was read. Once you have
+   * applied the whole snapshot, you can resume `client.markets.delta()` from it.
+   */
   delta_last_id?: string;
   message?: string;
 }
@@ -243,6 +262,23 @@ export interface SnapshotErrorFrame {
 export interface ResyncAckFrame {
   type: "resync_ack";
   id: string;
+  message?: string;
+  sequence?: number;
+}
+
+/**
+ * The server may have missed some price updates on a `markets` or `futures` subscription. The
+ * connection stays open. For current prices, call `resync(id)`; if the server refuses with
+ * `resync_cooldown`, load them over REST. For every change, resume `client.markets.delta()` from
+ * your own checkpoint. This is not a skipped `sub_sequence`, which `onGap` reports. Fields the
+ * server adds later are kept.
+ */
+export interface ResyncHintFrame {
+  type: "resync_hint";
+  /** The subscription the hint is about. */
+  id: string;
+  /** What happened, for example `history_tail_gap`. */
+  code?: string;
   message?: string;
   sequence?: number;
 }
@@ -269,7 +305,10 @@ interface DeltaOf<Kind extends string, Data> {
   sequence?: number;
   /** A counter for this subscription that goes up by one per update, starting at 1. */
   sub_sequence?: number;
-  /** A position in the market delta feed, for catching up over REST with `markets.delta()`. */
+  /**
+   * A recent position in the market delta feed when this update was sent. It is not this
+   * update's own position, so do not resume `markets.delta()` from it.
+   */
   delta_last_id?: string;
   /** The update, in the API's `{ meta, data }` envelope. */
   data: { meta: StreamMeta<Kind>; data: Data };
@@ -290,6 +329,7 @@ export type MultiplexedStreamMessage =
   | SnapshotCompleteFrame
   | SnapshotErrorFrame
   | ResyncAckFrame
+  | ResyncHintFrame
   | ResumeCompleteFrame
   | DeltaFrame
   | StreamErrorFrame
