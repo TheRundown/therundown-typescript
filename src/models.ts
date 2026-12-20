@@ -397,10 +397,14 @@ export interface PlayParticipant {
   position?: string;
 }
 
-/** Reference to the most recent play, mirrored from the play-by-play timeline */
+/**
+ * Short form of the latest confirmed play. While a newer play is provisional, this still shows the
+ * play before it. It does not include the score after the play.
+ */
 export interface LastPlayRef {
   /**
-   * Game clock at the moment of the play, frozen thereafter. The live clock is `display_clock` on
+   * Clock when the play happened. It does not run with the game clock, but it can be corrected,
+   * usually by a few seconds, when the play is confirmed. The live clock is `display_clock` on
    * `live_game_state`.
    */
   display_clock?: string;
@@ -795,9 +799,12 @@ export interface PlayMlb {
 
 /** NFL/NCAAF-only play details */
 export interface PlayFootball {
-  /** Field position at the start of the play. */
+  /** Field position at the start of the play, 0 to 100 from the home team's goal line. */
   start_yard_line?: number;
-  /** Field position at the end of the play. */
+  /**
+   * Field position at the end of the play, 0 to 100 from the home team's goal line. Omitted while
+   * the play is provisional.
+   */
   end_yard_line?: number;
   /** Yardage credited in the play statistics, when supplied. */
   stat_yardage?: number;
@@ -809,8 +816,9 @@ export interface PlayFootball {
    */
   start_down?: number;
   /**
-   * Distance to gain at the start of the football play, when supplied. Zero represents goal-to-go.
-   * Omitted when missing, negative or outside the supported range.
+   * Distance to gain at the start of the football play, when supplied. On goal-to-go this is the
+   * distance to the goal line. Zero means there is no down, as on a kickoff or a timeout. Omitted
+   * when missing, negative or outside the supported range.
    */
   start_distance?: number;
   /**
@@ -827,7 +835,8 @@ export interface Play {
   /**
    * Position of the play in the timeline. Use with `before_sequence` to page backwards or
    * `after_sequence` to fetch newer plays. Key stored plays by `play_id`, because a confirmed
-   * basket or goal can move to a higher `sequence`.
+   * basket or goal can move to a higher `sequence`. A football play keeps its `sequence` when it
+   * is confirmed.
    */
   sequence?: number;
   /** Team the play belongs to. Omitted on plays without a team, such as the end of a period. */
@@ -851,9 +860,17 @@ export interface Play {
   scoring_play?: boolean;
   /** Points/runs/goals credited by this play */
   score_value?: number;
-  /** Away score after this play */
+  /**
+   * Away score after this play. Omitted on provisional college football plays. On a provisional
+   * NFL play it is the game score when the play arrived, so a touchdown can show 6 points before
+   * the extra point is added.
+   */
   score_away_after?: number;
-  /** Home score after this play */
+  /**
+   * Home score after this play. Omitted on provisional college football plays. On a provisional
+   * NFL play it is the game score when the play arrived, so a touchdown can show 6 points before
+   * the extra point is added.
+   */
   score_home_after?: number;
   /**
    * Clock at the moment of the play. Football and basketball send the time left in the period,
@@ -869,9 +886,10 @@ export interface Play {
   /** NFL/NCAAF-only play details */
   football?: PlayFootball;
   /**
-   * Present and true while a basket or goal waits for confirmation. The confirmed play keeps its
-   * `play_id` and omits this field, but it can move to a higher `sequence`. Update by `play_id`
-   * rather than append a second copy.
+   * `true` while a play waits for confirmation. In football that is most runs, passes, kickoffs
+   * and punts. In basketball, hockey and soccer it is a basket or a goal. The confirmed play keeps
+   * its `play_id` and omits this field, but a basketball, hockey or soccer play can move to a
+   * higher `sequence`. Update by `play_id` rather than append a second copy.
    */
   provisional?: boolean;
 }

@@ -375,12 +375,11 @@ export class Events extends APIResource {
   /**
    * Get play-by-play for an event.
    *
-   * Returns the play-by-play timeline for a live or completed event: one entry per play with
-   * description, period, game clock, running score and the players involved. Live game state and
-   * play-by-play require an Ultra plan or higher; keys on lower tiers receive a `403`. The
-   * companion `live_game_state` snapshot (current inning/quarter, count, base runners, possession,
-   * and more) is embedded on live event payloads for entitled keys. Also available for streaming
-   * via the `plays` channel on the V2 WebSocket.
+   * Returns the play-by-play timeline for a live or completed event: one entry per play with the
+   * description, period, game clock, running score and, once confirmed, the players involved. Live
+   * game state and play-by-play require an Ultra plan or higher; keys on lower tiers receive a
+   * `403`. The companion `live_game_state` snapshot (current inning/quarter, count, base runners,
+   * possession, and more) is embedded on live event payloads for entitled keys.
    *
    * `GET /api/v2/events/{eventID}/plays`
    *
