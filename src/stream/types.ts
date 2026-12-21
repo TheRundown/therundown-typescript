@@ -469,11 +469,13 @@ export interface MultiplexedStreamOptions extends StreamOptions {
    */
   onGap?: (gap: { id: string; expected: number; received: number }) => void;
   /**
-   * Called when the server could not replay the plays a `plays` subscription missed: twice in a
-   * row it closed the stream with `resume_failed:reconnect_and_retry` before the subscription's
-   * `resume_complete`. The stream then subscribes it again without `resume`, with its events in
-   * `eventIds`, and calls this once that subscribe's `subscribed` arrives. Plays after `cursors`
-   * may be missing: read them now, as
+   * Called when the plays a `plays` subscription missed could not be replayed: twice in a row the
+   * connection ended before the subscription's `resume_complete`, with no replayed play. The
+   * server closes such a connection with `resume_failed:reconnect_and_retry`, but that reason
+   * does not always arrive, so any end counts except the closes the server plans
+   * (`server_draining`, `…:reconnect_normally`). The stream then subscribes it again without
+   * `resume`, with its events in `eventIds`, and calls this once that subscribe's `subscribed`
+   * arrives. Plays after `cursors` may be missing: read them now, as
    * https://docs.therundown.io/api-reference/v2/websocket#when-a-plays-resume-fails describes.
    */
   onResumeFailed?: (failure: ResumeFailure) => void;

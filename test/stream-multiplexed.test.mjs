@@ -433,6 +433,47 @@ test("only replays under way count, and a completed one starts the count again",
   ]);
 });
 
+test("a replay counts as failed however the connection ends, except a planned close", async (t) => {
+  const server = await serve(t);
+  const failures = [];
+  const onResumeFailed = (failure) => failures.push(failure);
+  let { stream, conn } = await server.open("multiplexed", { onResumeFailed });
+  const params = { resume: { plays: { e1: 5 } } };
+  const [, sent] = await subscribe(stream, conn, "plays", params, { id: "p" });
+  const resumed = (e1) => ({ ...sent, params: { resume: { plays: { e1 } } } });
+  // Each step ends the connection, then checks what the next one sends.
+  for (const [end, want] of [
+    // Closes the server plans do not count.
+    [() => conn.ws.close(1000, "max_lifetime:reconnect_normally"), sent],
+    [() => conn.ws.close(1001, "server_draining"), sent],
+    // A connection that ends with no reason counts, because the reason can be lost. The attempt
+    // after it is refused, and that does not count a second time.
+    [() => (server.refusals.push("drop"), conn.ws.terminate()), sent],
+    // A replayed play is progress, so the count starts again from the new position.
+    [
+      async () => {
+        await conn.deliver(delta("p", 1, "play", { event_id: "e1", sequence: 7 }));
+        conn.ws.terminate();
+      },
+      resumed(7),
+    ],
+    [() => conn.ws.terminate(), resumed(7)],
+  ]) {
+    await end();
+    conn = await server.next();
+    assert.deepEqual(await conn.next(), want);
+  }
+  assert.deepEqual(failures, []);
+  // A second end in a row with no progress gives the replay up.
+  conn.ws.terminate();
+  conn = await server.next();
+  assert.deepEqual(await conn.next(), { ...sent, params: { event_ids: ["e1"] } });
+  await conn.deliver({ type: "subscribed", id: "p" });
+  assert.deepEqual(failures, [{ id: "p", cursors: { e1: 7 } }]);
+  // Seven connections and the refused attempt.
+  assert.equal(server.requests.length, 8);
+});
+
 test("close() in onResumeFailed ends the stream at once", async (t) => {
   const server = await serve(t);
   let stream;
