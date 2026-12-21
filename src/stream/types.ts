@@ -472,7 +472,8 @@ export interface MultiplexedStreamOptions extends StreamOptions {
    * Called when the server could not replay the plays a `plays` subscription missed: twice in a
    * row it closed the stream with `resume_failed:reconnect_and_retry` before the subscription's
    * `resume_complete`. The stream then subscribes it again without `resume`, so plays after
-   * `cursors` may be missing. Read them with `client.events.plays(eventId, { afterSequence })`.
+   * `cursors` may be missing. Read them as
+   * https://docs.therundown.io/api-reference/v2/websocket#when-a-plays-resume-fails describes.
    */
   onResumeFailed?: (failure: ResumeFailure) => void;
   /**

@@ -379,6 +379,8 @@ test("a resume you passed is given up the same way, and its events stay the filt
 
 test("only replays under way count, and a completed one starts the count again", async (t) => {
   const server = await serve(t);
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
   const failures = [];
   const onResumeFailed = (failure) => failures.push(failure);
   let { stream, conn } = await server.open("multiplexed", { onResumeFailed });
@@ -400,6 +402,8 @@ test("only replays under way count, and a completed one starts the count again",
     conn = await server.next();
     assert.deepEqual([await conn.next(), await conn.next()], want);
     await conn.deliver(...completed.map((id) => ({ type: "resume_complete", id, cursors: {} })));
+    // Each connection counts as healthy, as one open for more than five seconds does.
+    now += 6000;
     conn.ws.close(1000, FAILED);
   }
   // a has now failed twice in a row too.
