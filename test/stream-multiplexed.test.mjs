@@ -446,6 +446,7 @@ test("a replay counts as failed however the connection ends, except a planned cl
     // Closes the server plans do not count.
     [() => conn.ws.close(1000, "max_lifetime:reconnect_normally"), sent],
     [() => conn.ws.close(1001, "server_draining"), sent],
+    [() => conn.ws.close(1001, "server_shutdown:retry_with_backoff"), sent],
     // A connection that ends with no reason counts, because the reason can be lost. The attempt
     // after it is refused, and that does not count a second time.
     [() => (server.refusals.push("drop"), conn.ws.terminate()), sent],
@@ -470,8 +471,8 @@ test("a replay counts as failed however the connection ends, except a planned cl
   assert.deepEqual(await conn.next(), { ...sent, params: { event_ids: ["e1"] } });
   await conn.deliver({ type: "subscribed", id: "p" });
   assert.deepEqual(failures, [{ id: "p", cursors: { e1: 7 } }]);
-  // Seven connections and the refused attempt.
-  assert.equal(server.requests.length, 8);
+  // Eight connections and the refused attempt.
+  assert.equal(server.requests.length, 9);
 });
 
 test("close() in onResumeFailed ends the stream at once", async (t) => {
