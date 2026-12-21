@@ -349,16 +349,26 @@ test("a replay that the server cannot send is given up after two tries", async (
   await conn.deliver(delta("p", 1, "play", { event_id: "e1", sequence: 12 }));
   conn.ws.close(1001);
   const resumed = { ...plays, params: { event_ids: ["e1"], resume: { plays: { e1: 12 } } } };
-  // After two failures it subscribes as at first, and a later reconnect asks for no replay.
-  for (const want of [resumed, resumed, plays, plays]) {
+  for (let failed = 0; failed < 2; failed++) {
     conn = await server.next();
     // The other subscriptions come back each time.
-    assert.deepEqual([await conn.next(), await conn.next()], [markets, want]);
+    assert.deepEqual([await conn.next(), await conn.next()], [markets, resumed]);
     // Long enough for the connection to count as healthy, and still each failure counts.
     now += 6000;
-    conn.ws.close(...(want === resumed ? [1000, FAILED] : [1001]));
+    conn.ws.close(1000, FAILED);
   }
+  // It subscribes as at first, and reports the failure once that subscription is live.
+  conn = await server.next();
+  assert.deepEqual([await conn.next(), await conn.next()], [markets, plays]);
+  assert.deepEqual(failures, []);
+  await conn.deliver({ type: "subscribed", id: "p" });
   assert.deepEqual(failures, [{ id: "p", cursors: { e1: 12 } }]);
+  // A later reconnect asks for no replay and reports nothing more.
+  conn.ws.close(1001);
+  conn = await server.next();
+  assert.deepEqual([await conn.next(), await conn.next()], [markets, plays]);
+  await conn.deliver({ type: "subscribed", id: "p" });
+  assert.equal(failures.length, 1);
 });
 
 test("a resume you passed is given up the same way, and its events stay the filter", async (t) => {
@@ -374,6 +384,8 @@ test("a resume you passed is given up the same way, and its events stay the filt
   conn.ws.close(1000, FAILED);
   conn = await server.next();
   assert.deepEqual(await conn.next(), { ...sent, params: { limit: 50, event_ids: ["e1", "e2"] } });
+  assert.deepEqual(failures, []);
+  await conn.deliver({ type: "subscribed", id: "p" });
   assert.deepEqual(failures, [{ id: "p", cursors: { e1: 5, e2: 9 } }]);
 });
 
@@ -391,6 +403,10 @@ test("only replays under way count, and a completed one starts the count again",
   conn.ws.close(1001);
   const resume = (sent, plays) => ({ ...sent, params: { ...sent.params, resume: { plays } } });
   const [aResumes, bResumes] = [resume(a, { e1: 3 }), resume(b, { e2: 4 })];
+  const accepted = [
+    { type: "subscribed", id: "a" },
+    { type: "subscribed", id: "b" },
+  ];
   // What the stream sends on each connection, and whose replay completes before the failure.
   for (const [want, completed] of [
     [[aResumes, bResumes], []],
@@ -401,7 +417,8 @@ test("only replays under way count, and a completed one starts the count again",
   ]) {
     conn = await server.next();
     assert.deepEqual([await conn.next(), await conn.next()], want);
-    await conn.deliver(...completed.map((id) => ({ type: "resume_complete", id, cursors: {} })));
+    const replayed = completed.map((id) => ({ type: "resume_complete", id, cursors: {} }));
+    await conn.deliver(...accepted, ...replayed);
     // Each connection counts as healthy, as one open for more than five seconds does.
     now += 6000;
     conn.ws.close(1000, FAILED);
@@ -409,6 +426,7 @@ test("only replays under way count, and a completed one starts the count again",
   // a has now failed twice in a row too.
   conn = await server.next();
   assert.deepEqual([await conn.next(), await conn.next()], [a, b]);
+  await conn.deliver(...accepted);
   assert.deepEqual(failures, [
     { id: "b", cursors: { e2: 4 } },
     { id: "a", cursors: { e1: 3 } },
@@ -422,19 +440,21 @@ test("close() in onResumeFailed ends the stream at once", async (t) => {
   stream = opened.stream;
   let conn = opened.conn;
   await subscribe(stream, conn, "plays", { resume: { plays: { e1: 5 } } }, { id: "p" });
-  conn.ws.close(1000, FAILED);
-  conn = await server.next();
-  await conn.next();
-  conn.ws.close(1000, FAILED);
-  while (stream.state !== "closed") {
-    await sleep(1);
+  assert.equal((await stream.next()).value.type, "subscribed");
+  for (let failed = 0; failed < 2; failed++) {
+    conn.ws.close(1000, FAILED);
+    conn = await server.next();
+    await conn.next();
   }
-  await sleep(50);
-  assert.equal(server.requests.length, 2);
-  assert.deepEqual(
-    opened.closes.map(({ reason, willReconnect }) => [reason, willReconnect]),
-    [[FAILED, true]],
+  // Neither the frame that runs the callback nor the play after it reaches the reader.
+  conn.send(
+    { type: "subscribed", id: "p" },
+    delta("p", 1, "play", { event_id: "e1", sequence: 6 }),
   );
+  assert.deepEqual(await stream.next(), DONE);
+  await sleep(50);
+  assert.equal(stream.state, "closed");
+  assert.equal(server.requests.length, 3);
 });
 
 test("gaps are reported, also when the callback throws", async (t) => {
