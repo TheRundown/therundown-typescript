@@ -6,6 +6,7 @@ All notable changes to this package are recorded in this file. The format follow
 
 ### Added
 
+- `onResumeFailed` on the multiplexed stream, with `ResumeFailure`: it tells you when the stream gave up on replaying the plays a `plays` subscription missed, with the subscription's id and the positions the replay started from.
 - `resync_hint` is now typed: `ResyncHintFrame` on the multiplexed stream and `ResyncHintMessage` on the markets stream. Before, it arrived untyped.
 - `client.markets.historyAll` reads an event's whole price history page by page, and `client.markets.history` takes a `cursor`.
 - `client.odds.dislocations`, `client.odds.dislocationsForEvent` and `client.odds.dislocationsByDate` for price differences between sportsbooks and exchanges, and `client.odds.sample` for the free sample.
@@ -24,6 +25,8 @@ All notable changes to this package are recorded in this file. The format follow
 
 ### Fixed
 
+- When the server cannot replay the plays a `plays` subscription missed, it closes the stream with `resume_failed:reconnect_and_retry`. The stream asked for the same replay on every reconnect, without end, and each time it sent the other subscriptions again, with snapshots that are billed again. It now gives up after two such closes in a row, subscribes again without `resume` and calls `onResumeFailed`.
+- A `plays` subscription made with `resume` and no `eventIds` asked for the positions you passed on every reconnect, so plays came again. It now resumes from the last play it delivered.
 - With `auth: "query"`, the error for a refused stream no longer carries the API key in `body` or `headers` when the server's answer repeats the request URL. It was already removed from `message`.
 - `close()` inside `onClose` ends the stream at once. Before, the timer of the next attempt kept a Node.js process running until it fired.
 - `close()` inside `onGap` ends the stream at once. Before, the message after the gap was still delivered.

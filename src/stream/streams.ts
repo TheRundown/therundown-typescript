@@ -9,6 +9,7 @@ import type {
   MarketsStreamParams,
   MultiplexedStreamMessage,
   MultiplexedStreamOptions,
+  ResumeFailure,
   StreamOptions,
   SubscribedFrame,
   SubscriptionParams,
@@ -99,7 +100,8 @@ export interface Subscription {
 interface Registered {
   readonly id: string;
   readonly channel: Channel;
-  readonly params: SubscriptionParams;
+  /** The parameters as given, less a `resume` that the stream gave up on. */
+  params: SubscriptionParams;
   /** Set until the server answers the first subscribe. */
   pending: {
     resolve(subscription: Subscription): void;
@@ -110,6 +112,10 @@ interface Registered {
   lastSubSequence: number;
   /** The last play sequence seen per event, for lossless replay after a reconnect. */
   playCursors: Map<string, number>;
+  /** The positions of the replay asked for on this connection, until its `resume_complete`. */
+  resuming: Record<string, number> | null;
+  /** `resume_failed` closes in a row while a replay of this subscription was under way. */
+  resumeFailures: number;
 }
 
 const WIRE_NAMES: Readonly<Record<keyof SubscriptionParams, string>> = {
@@ -137,6 +143,8 @@ const WIRE_NAMES: Readonly<Record<keyof SubscriptionParams, string>> = {
 
 const CHANNELS: readonly string[] = ["markets", "scores", "plays", "stats", "live", "futures"];
 const MAX_RESUME_EVENTS = 256;
+/** A replay that the server fails this many times in a row is given up. */
+const MAX_RESUME_FAILURES = 2;
 const DEFAULT_SUBSCRIBE_TIMEOUT_MS = 30_000;
 
 /** Takes the callbacks of a subscribe that is still waiting for its answer, if there is one. */
@@ -158,6 +166,21 @@ function advance(registered: Registered, event: unknown, sequence: unknown): voi
   ) {
     registered.playCursors.set(event, sequence);
   }
+}
+
+/**
+ * Stops asking for a replay. A `resume` from the caller goes, and its events stay the filter. The
+ * positions go too, so that a later reconnect does not ask for the same replay again.
+ */
+function giveUpResume(registered: Registered): void {
+  const { resume, ...rest } = registered.params;
+  registered.params =
+    resume !== undefined && rest.eventIds === undefined
+      ? { ...rest, eventIds: Object.keys(resume.plays) }
+      : rest;
+  registered.playCursors.clear();
+  registered.resuming = null;
+  registered.resumeFailures = 0;
 }
 
 function wireParams(params: SubscriptionParams): Record<string, unknown> {
@@ -196,12 +219,14 @@ function wireParams(params: SubscriptionParams): Record<string, unknown> {
  * }
  * ```
  *
- * After a reconnect the stream subscribes again by itself. A `plays` subscription with
- * `eventIds` resumes from the last play it delivered, so no play is lost.
+ * After a reconnect the stream subscribes again by itself. A `plays` subscription resumes from
+ * the last play it delivered for each of its events. When the server cannot replay the plays it
+ * missed, the stream gives up on that replay and calls `onResumeFailed`.
  */
 export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessage> {
   readonly #subscriptions = new Map<string, Registered>();
   readonly #onGap: MultiplexedStreamOptions["onGap"];
+  readonly #onResumeFailed: MultiplexedStreamOptions["onResumeFailed"];
   readonly #subscribeTimeoutMs: number;
   #nextId = 1;
   #lastDeltaId: string | null = null;
@@ -216,6 +241,7 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
     );
     super(transport, "/api/v2/ws", [["usage_frames", usageFrames(options?.usageFrames)]], options);
     this.#onGap = options.onGap;
+    this.#onResumeFailed = options.onResumeFailed;
     this.#subscribeTimeoutMs = subscribeTimeoutMs;
   }
 
@@ -276,6 +302,8 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
       pending: null,
       lastSubSequence: 0,
       playCursors: new Map(),
+      resuming: null,
+      resumeFailures: 0,
     };
     this.#subscriptions.set(id, registered);
     const answer = new Promise<Subscription>((resolve, reject) => {
@@ -357,7 +385,7 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
     let params = registered.params;
     if (registered.channel === "plays") {
       // Lossless replay needs a position for every subscribed event. The first subscribe has none.
-      const events = params.eventIds ?? [];
+      const events = params.eventIds ?? Object.keys(params.resume?.plays ?? {});
       const complete =
         events.length > 0 &&
         events.length <= MAX_RESUME_EVENTS &&
@@ -371,6 +399,10 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
         params = { ...rest, resume: { plays } };
       }
     }
+    registered.resuming =
+      registered.channel === "plays" && params.resume !== undefined
+        ? { ...params.resume.plays }
+        : null;
     registered.lastSubSequence = 0;
     this.sendJson({
       action: "subscribe",
@@ -395,6 +427,27 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
   protected override onConnected(): void {
     for (const registered of this.#subscriptions.values()) {
       this.#sendSubscribe(registered);
+    }
+  }
+
+  /** @internal */
+  protected override onDisconnected(reason: string): void {
+    if (!reason.startsWith("resume_failed")) {
+      return;
+    }
+    // The close names no subscription, so every replay still under way may be the one.
+    const failures: ResumeFailure[] = [];
+    for (const registered of this.#subscriptions.values()) {
+      if (registered.resuming !== null) {
+        registered.resumeFailures += 1;
+        if (registered.resumeFailures >= MAX_RESUME_FAILURES) {
+          failures.push({ id: registered.id, cursors: registered.resuming });
+          giveUpResume(registered);
+        }
+      }
+    }
+    for (const failure of failures) {
+      this.callback(() => this.#onResumeFailed?.(failure));
     }
   }
 
@@ -440,9 +493,13 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
       // The server ended it, for example after a failed first snapshot, or refused it.
       const problem = stringField(message, "message") ?? "The subscription was refused";
       this.#remove(registered, problem, stringField(message, "code"));
-    } else if (type === "resume_complete" && isObject(message["cursors"])) {
-      for (const [event, sequence] of Object.entries(message["cursors"])) {
-        advance(registered, event, sequence);
+    } else if (type === "resume_complete") {
+      registered.resuming = null;
+      registered.resumeFailures = 0;
+      if (isObject(message["cursors"])) {
+        for (const [event, sequence] of Object.entries(message["cursors"])) {
+          advance(registered, event, sequence);
+        }
       }
     }
     return delivered;
