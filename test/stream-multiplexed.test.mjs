@@ -475,6 +475,29 @@ test("a replay counts as failed however the connection ends, except a planned cl
   assert.equal(server.requests.length, 9);
 });
 
+test("a replay cut short resumes from the newer position of each event", async (t) => {
+  const server = await serve(t);
+  const failures = [];
+  const onResumeFailed = (failure) => failures.push(failure);
+  let { stream, conn } = await server.open("multiplexed", { onResumeFailed });
+  const params = { resume: { plays: { a: 7, b: 11 } } };
+  const [, sent] = await subscribe(stream, conn, "plays", params, { id: "p" });
+  // The replay delivers a play of a, then the connection ends before b and resume_complete.
+  await conn.deliver(delta("p", 1, "play", { event_id: "a", sequence: 8 }));
+  conn.ws.terminate();
+  // That was progress. Then two ends in a row without a new play give the replay up.
+  const resumed = { ...sent, params: { resume: { plays: { a: 8, b: 11 } } } };
+  for (let end = 0; end < 2; end++) {
+    conn = await server.next();
+    assert.deepEqual(await conn.next(), resumed);
+    conn.ws.terminate();
+  }
+  conn = await server.next();
+  assert.deepEqual(await conn.next(), { ...sent, params: { event_ids: ["a", "b"] } });
+  await conn.deliver({ type: "subscribed", id: "p" });
+  assert.deepEqual(failures, [{ id: "p", cursors: { a: 8, b: 11 } }]);
+});
+
 test("close() in onResumeFailed ends the stream at once", async (t) => {
   const server = await serve(t);
   let stream;

@@ -387,18 +387,21 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
 
   #sendSubscribe(registered: Registered): void {
     let params = registered.params;
-    if (registered.channel === "plays") {
-      // Lossless replay needs a position for every subscribed event. The first subscribe has none.
-      const events = params.eventIds ?? Object.keys(params.resume?.plays ?? {});
+    if (registered.channel === "plays" && registered.playCursors.size > 0) {
+      // A replay needs a position for every subscribed event: for each, the later of the one the
+      // caller passed and the last play delivered, so that a replay cut short resumes from where
+      // it got to. Before any play, the caller's own parameters go as they are.
+      const given = params.resume?.plays ?? {};
+      const events = params.eventIds ?? Object.keys(given);
+      const plays: Record<string, number> = {};
+      for (const event of events) {
+        plays[event] = Math.max(registered.playCursors.get(event) ?? 0, given[event] ?? 0);
+      }
       const complete =
         events.length > 0 &&
         events.length <= MAX_RESUME_EVENTS &&
-        events.every((event) => registered.playCursors.has(event));
+        events.every((event) => (plays[event] as number) > 0);
       if (complete) {
-        const plays: Record<string, number> = {};
-        for (const event of events) {
-          plays[event] = registered.playCursors.get(event) as number;
-        }
         const { snapshot: _s, beforeSequence: _b, afterSequence: _a, resume: _r, ...rest } = params;
         params = { ...rest, resume: { plays } };
       }
