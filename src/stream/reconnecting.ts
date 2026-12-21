@@ -248,6 +248,13 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
   protected onConnected(): void {}
 
   /**
+   * Runs each time a connection ends and the stream is going to reconnect, with the close
+   * reason, before `onClose` is called.
+   * @internal
+   */
+  protected onDisconnected(_reason: string): void {}
+
+  /**
    * Runs when the stream ends for good, with the error that ended it, if any.
    * @internal
    */
@@ -464,13 +471,18 @@ export abstract class ReconnectingStream<Message> implements AsyncIterableIterat
 
     delay ??= backoff(this.#closes, this.#delays);
     this.#state = "reconnecting";
+    const generation = this.#generation;
+    this.onDisconnected(reason);
+    // A callback that ran for the close can have closed the stream.
+    if (generation !== this.#generation) {
+      return;
+    }
     const info: StreamCloseInfo = {
       code,
       reason,
       willReconnect: true,
       retryInMs: Math.round(delay),
     };
-    const generation = this.#generation;
     this.callback(() => this.#options.onClose?.(info));
     if (generation === this.#generation) {
       this.#reconnectTimer = setTimeout(() => void this.#connect(), delay);

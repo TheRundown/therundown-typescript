@@ -174,9 +174,11 @@ export interface SubscriptionParams {
   /** Return plays after this sequence in a play snapshot. `plays` and `live`. */
   afterSequence?: number;
   /**
-   * Replay plays missed since a known position, without loss: a map of event ID to the last
-   * play `sequence` you processed. `plays`. Cannot be combined with `snapshot`,
-   * `beforeSequence` or `afterSequence`. After a reconnect the SDK fills this in for you.
+   * Replay plays missed since a known position: a map of event ID to the last play `sequence`
+   * you processed. `plays`. Cannot be combined with `snapshot`, `beforeSequence` or
+   * `afterSequence`. Without `eventIds`, these events are the subscription's events. After a
+   * reconnect the SDK fills this in for you, and it gives up on a replay that the server cannot
+   * send: see `onResumeFailed`.
    */
   resume?: { plays: Readonly<Record<string, number>> };
 }
@@ -467,8 +469,23 @@ export interface MultiplexedStreamOptions extends StreamOptions {
    */
   onGap?: (gap: { id: string; expected: number; received: number }) => void;
   /**
+   * Called when the server could not replay the plays a `plays` subscription missed: twice in a
+   * row it closed the stream with `resume_failed:reconnect_and_retry` before the subscription's
+   * `resume_complete`. The stream then subscribes it again without `resume`, so plays after
+   * `cursors` may be missing. Read them with `client.events.plays(eventId, { afterSequence })`.
+   */
+  onResumeFailed?: (failure: ResumeFailure) => void;
+  /**
    * How long `subscribe()` waits for the server's answer, in milliseconds. When the time runs
    * out the subscription is dropped and `subscribe()` rejects. Defaults to 30000.
    */
   subscribeTimeoutMs?: number;
+}
+
+/** A `plays` subscription whose missed plays the server could not replay. */
+export interface ResumeFailure {
+  /** The subscription's id. */
+  id: string;
+  /** The last play `sequence` per event that the replay started from. */
+  cursors: Readonly<Record<string, number>>;
 }

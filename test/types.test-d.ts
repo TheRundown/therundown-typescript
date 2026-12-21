@@ -12,6 +12,7 @@ import {
   type Play,
   type RequestOptions,
   type ResponseInfo,
+  type ResumeFailure,
   type ResyncHintFrame,
   type ResyncHintMessage,
   type V1StreamMessage,
@@ -264,6 +265,10 @@ async function multiplexedStream(): Promise<void> {
   const stream = client.stream.multiplexed({
     onGap: (gap) => {
       type _Gap = Expect<Equal<typeof gap, { id: string; expected: number; received: number }>>;
+    },
+    onResumeFailed: (failure) => {
+      type _Failure = Expect<Equal<typeof failure, ResumeFailure>>;
+      type _Cursors = Expect<Equal<typeof failure.cursors, Readonly<Record<string, number>>>>;
     },
   });
   const subscription = await stream.subscribe(
