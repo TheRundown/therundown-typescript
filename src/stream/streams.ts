@@ -439,7 +439,10 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
     // A close the server plans says nothing about a replay. Any other end counts against every
     // replay still under way: the close names no subscription, and its reason
     // (`resume_failed:reconnect_and_retry`) does not always reach the client.
-    const planned = reason.endsWith(":reconnect_normally") || reason.startsWith("server_draining");
+    const planned =
+      reason.endsWith(":reconnect_normally") ||
+      reason.startsWith("server_draining") ||
+      reason.startsWith("server_shutdown");
     for (const registered of this.#subscriptions.values()) {
       const cursors = registered.resuming;
       if (cursors === null) {
