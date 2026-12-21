@@ -112,9 +112,9 @@ interface Registered {
   lastSubSequence: number;
   /** The last play sequence seen per event, for a replay after a reconnect. */
   playCursors: Map<string, number>;
-  /** The positions of the replay asked for on this connection, until its `resume_complete`. */
+  /** The positions of the replay asked for on this connection, until it completes or ends. */
   resuming: Record<string, number> | null;
-  /** `resume_failed` closes in a row while a replay of this subscription was under way. */
+  /** Replays of this subscription in a row that ended without completing or progressing. */
   resumeFailures: number;
   /** A replay given up on, reported when the subscription is live again. */
   failure: ResumeFailure | null;
@@ -145,7 +145,7 @@ const WIRE_NAMES: Readonly<Record<keyof SubscriptionParams, string>> = {
 
 const CHANNELS: readonly string[] = ["markets", "scores", "plays", "stats", "live", "futures"];
 const MAX_RESUME_EVENTS = 256;
-/** A replay that the server fails this many times in a row is given up. */
+/** A replay that does not complete this many times in a row is given up. */
 const MAX_RESUME_FAILURES = 2;
 const DEFAULT_SUBSCRIBE_TIMEOUT_MS = 30_000;
 
@@ -436,20 +436,30 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
 
   /** @internal */
   protected override onDisconnected(reason: string): void {
-    if (!reason.startsWith("resume_failed")) {
-      return;
-    }
-    // The close names no subscription, so every replay still under way may be the one.
+    // A close the server plans says nothing about a replay. Any other end counts against every
+    // replay still under way: the close names no subscription, and its reason
+    // (`resume_failed:reconnect_and_retry`) does not always reach the client.
+    const planned = reason.endsWith(":reconnect_normally") || reason.startsWith("server_draining");
     for (const registered of this.#subscriptions.values()) {
       const cursors = registered.resuming;
-      if (cursors !== null) {
-        registered.resumeFailures += 1;
-        if (registered.resumeFailures >= MAX_RESUME_FAILURES) {
-          giveUpResume(registered);
-          // Reported once the subscription is live again, so that a catch-up from REST misses
-          // nothing that the new subscription does not deliver.
-          registered.failure = { id: registered.id, cursors };
-        }
+      if (cursors === null) {
+        continue;
+      }
+      // The replay ended with the connection, so an attempt that does not connect cannot count.
+      registered.resuming = null;
+      if (planned) {
+        continue;
+      }
+      // A replay that delivered plays made progress, and the next one starts from there.
+      const progressed = Object.entries(cursors).some(
+        ([event, sequence]) => (registered.playCursors.get(event) ?? 0) > sequence,
+      );
+      registered.resumeFailures = progressed ? 0 : registered.resumeFailures + 1;
+      if (registered.resumeFailures >= MAX_RESUME_FAILURES) {
+        giveUpResume(registered);
+        // Reported once the subscription is live again, so that a catch-up from REST misses
+        // nothing that the new subscription does not deliver.
+        registered.failure = { id: registered.id, cursors };
       }
     }
   }
