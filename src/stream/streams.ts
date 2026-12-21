@@ -110,12 +110,14 @@ interface Registered {
   } | null;
   /** The last `sub_sequence` seen, for gap detection. */
   lastSubSequence: number;
-  /** The last play sequence seen per event, for lossless replay after a reconnect. */
+  /** The last play sequence seen per event, for a replay after a reconnect. */
   playCursors: Map<string, number>;
   /** The positions of the replay asked for on this connection, until its `resume_complete`. */
   resuming: Record<string, number> | null;
   /** `resume_failed` closes in a row while a replay of this subscription was under way. */
   resumeFailures: number;
+  /** A replay given up on, reported when the subscription is live again. */
+  failure: ResumeFailure | null;
 }
 
 const WIRE_NAMES: Readonly<Record<keyof SubscriptionParams, string>> = {
@@ -221,7 +223,8 @@ function wireParams(params: SubscriptionParams): Record<string, unknown> {
  *
  * After a reconnect the stream subscribes again by itself. A `plays` subscription resumes from
  * the last play it delivered for each of its events. When the server cannot replay the plays it
- * missed, the stream gives up on that replay and calls `onResumeFailed`.
+ * missed, the stream gives up on that replay and calls `onResumeFailed` once the subscription is
+ * live again.
  */
 export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessage> {
   readonly #subscriptions = new Map<string, Registered>();
@@ -304,6 +307,7 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
       playCursors: new Map(),
       resuming: null,
       resumeFailures: 0,
+      failure: null,
     };
     this.#subscriptions.set(id, registered);
     const answer = new Promise<Subscription>((resolve, reject) => {
@@ -436,18 +440,17 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
       return;
     }
     // The close names no subscription, so every replay still under way may be the one.
-    const failures: ResumeFailure[] = [];
     for (const registered of this.#subscriptions.values()) {
-      if (registered.resuming !== null) {
+      const cursors = registered.resuming;
+      if (cursors !== null) {
         registered.resumeFailures += 1;
         if (registered.resumeFailures >= MAX_RESUME_FAILURES) {
-          failures.push({ id: registered.id, cursors: registered.resuming });
           giveUpResume(registered);
+          // Reported once the subscription is live again, so that a catch-up from REST misses
+          // nothing that the new subscription does not deliver.
+          registered.failure = { id: registered.id, cursors };
         }
       }
-    }
-    for (const failure of failures) {
-      this.callback(() => this.#onResumeFailed?.(failure));
     }
   }
 
@@ -489,6 +492,11 @@ export class MultiplexedStream extends ReconnectingStream<MultiplexedStreamMessa
       }
     } else if (type === "subscribed") {
       takePending(registered)?.resolve(this.#handle(registered));
+      const failure = registered.failure;
+      if (failure !== null) {
+        registered.failure = null;
+        this.callback(() => this.#onResumeFailed?.(failure));
+      }
     } else if (type === "unsubscribed" || (type === "error" && registered.pending !== null)) {
       // The server ended it, for example after a failed first snapshot, or refused it.
       const problem = stringField(message, "message") ?? "The subscription was refused";
