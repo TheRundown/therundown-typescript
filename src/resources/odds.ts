@@ -336,12 +336,12 @@ export class Odds extends APIResource {
   /**
    * Get cross-venue dislocations.
    *
-   * Scan a single event for ranked positive-edge dislocations where prediction exchanges (Kalshi,
-   * Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) or retail sportsbooks quote a
-   * price richer than the de-vigged fair-value sportsbook consensus across all prematch markets
-   * (moneyline, spread, total, halves/quarters, team totals, player props, and 3-way markets).
-   * Served from an event-driven in-memory engine (meta.source=memory). Authenticate with
-   * X-TheRundown-Key (recommended) or key=.
+   * Scan a single event for ranked positive-edge dislocations where prediction exchanges (such as
+   * Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook, and Onyx Odds) or
+   * retail sportsbooks quote a price richer than the de-vigged fair-value sportsbook consensus
+   * across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player
+   * props, and 3-way markets). Served from an event-driven in-memory engine (meta.source=memory).
+   * Authenticate with X-TheRundown-Key (recommended) or key=.
    *
    * `GET /api/v2/odds/dislocations`
    *
@@ -383,11 +383,11 @@ export class Odds extends APIResource {
    * Get event cross-venue dislocations.
    *
    * Path-parameter equivalent of GET /api/v2/odds/dislocations. Scans a single event for ranked
-   * positive-edge dislocations across prediction exchanges (Kalshi, Polymarket, Polymarket US,
-   * Novig, ProphetX, Gemini, Matchbook) and/or retail sportsbooks versus de-vigged fair-value
-   * sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters,
-   * team totals, player props, and 3-way). Served from an event-driven in-memory engine
-   * (meta.source=memory).
+   * positive-edge dislocations across prediction exchanges (such as Kalshi, Polymarket, Polymarket
+   * US, Novig, ProphetX, Gemini, Matchbook, and Onyx Odds) and/or retail sportsbooks versus
+   * de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread,
+   * total, halves/quarters, team totals, player props, and 3-way). Served from an event-driven
+   * in-memory engine (meta.source=memory).
    *
    * `GET /api/v2/events/{eventID}/odds/dislocations`
    *
@@ -430,11 +430,11 @@ export class Odds extends APIResource {
    * Get cross-venue dislocations by sport and date.
    *
    * Scan an entire prematch sport/date slate for ranked positive-edge dislocations across
-   * prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook)
-   * and/or retail sportsbooks versus de-vigged fair-value sportsbook consensus across all prematch
-   * markets (moneyline, spread, total, halves/quarters, team totals, player props, and 3-way).
-   * Served from an event-driven in-memory engine (meta.source=memory). Authenticate with
-   * X-TheRundown-Key (recommended) or key=.
+   * prediction exchanges (such as Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini,
+   * Matchbook, and Onyx Odds) and/or retail sportsbooks versus de-vigged fair-value sportsbook
+   * consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals,
+   * player props, and 3-way). Served from an event-driven in-memory engine (meta.source=memory).
+   * Authenticate with X-TheRundown-Key (recommended) or key=.
    *
    * `GET /api/v2/sports/{sportID}/odds/dislocations/{date}`
    *

@@ -158,8 +158,8 @@ export interface EventsListParams {
    */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-   * type filter.
+   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+   * and result work too. Other values are treated as no type filter.
    */
   participantType?: ParticipantType;
   /**
@@ -190,17 +190,23 @@ export interface EventsListParams {
   excludeStatus?: StringList;
   /**
    * all returns every line. main returns main lines, including closed main lines. main_line=true
-   * takes precedence and returns only open main lines. Default: all.
+   * takes precedence and returns only open main lines. Spreads and totals of games before
+   * September 8, 2026, and moneylines of games before May 19, 2026, are not marked as main lines,
+   * so main leaves them out. Default: all.
    */
   lineScope?: LineScope;
   /**
-   * Only literal false stops auto-adding live twins of requested market IDs. Explicit live IDs
-   * remain requested and plan live-odds access still applies. Default: true.
+   * The API adds the in-play IDs of [some
+   * markets](https://docs.therundown.io/reference/markets#which-in-play-ids-are-added-for-you) to
+   * market_ids, for example 41,42,43 for 1,2,3. It does not add them for quarters and most player
+   * props: request those yourself. Only the literal value false turns this off. In-play IDs that
+   * you send are kept, and plan live-odds access still applies. Default: true.
    */
   includeLive?: boolean;
   /**
-   * Compatibility expansion hint. Repeat include=teams and/or include=all_periods; V2 retains its
-   * canonical event/market response structure.
+   * Accepted for compatibility, but has no effect here. V2 always returns the teams. For other
+   * periods, send their market IDs in `market_ids`, for example `4,5,6` for the first half
+   * (Starter and above).
    */
   include?: EventInclude | readonly EventInclude[];
 }
@@ -243,8 +249,8 @@ export interface EventsListByDateParams {
    */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-   * type filter.
+   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+   * and result work too. Other values are treated as no type filter.
    */
   participantType?: ParticipantType;
   /**
@@ -278,17 +284,23 @@ export interface EventsListByDateParams {
   excludeStatus?: StringList;
   /**
    * all returns every line. main returns main lines, including closed main lines. main_line=true
-   * takes precedence and returns only open main lines. Default: all.
+   * takes precedence and returns only open main lines. Spreads and totals of games before
+   * September 8, 2026, and moneylines of games before May 19, 2026, are not marked as main lines,
+   * so main leaves them out. Default: all.
    */
   lineScope?: LineScope;
   /**
-   * Only literal false stops auto-adding live twins of requested market IDs. Explicit live IDs
-   * remain requested and plan live-odds access still applies. Default: true.
+   * The API adds the in-play IDs of [some
+   * markets](https://docs.therundown.io/reference/markets#which-in-play-ids-are-added-for-you) to
+   * market_ids, for example 41,42,43 for 1,2,3. It does not add them for quarters and most player
+   * props: request those yourself. Only the literal value false turns this off. In-play IDs that
+   * you send are kept, and plan live-odds access still applies. Default: true.
    */
   includeLive?: boolean;
   /**
-   * Compatibility expansion hint. Repeat include=teams and/or include=all_periods; V2 retains its
-   * canonical event/market response structure.
+   * Accepted for compatibility, but has no effect here. V2 always returns the teams. For other
+   * periods, send their market IDs in `market_ids`, for example `4,5,6` for the first half
+   * (Starter and above).
    */
   include?: EventInclude | readonly EventInclude[];
 }
@@ -316,8 +328,8 @@ export interface EventsGetParams {
    */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-   * type filter.
+   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+   * and result work too. Other values are treated as no type filter.
    */
   participantType?: ParticipantType;
   /**
@@ -339,12 +351,17 @@ export interface EventsGetParams {
   hideClosed?: boolean;
   /**
    * all returns every line. main returns main lines, including closed main lines. main_line=true
-   * takes precedence and returns only open main lines. Default: all.
+   * takes precedence and returns only open main lines. Spreads and totals of games before
+   * September 8, 2026, and moneylines of games before May 19, 2026, are not marked as main lines,
+   * so main leaves them out. Default: all.
    */
   lineScope?: LineScope;
   /**
-   * Only literal false stops auto-adding live twins of requested market IDs. Explicit live IDs
-   * remain requested and plan live-odds access still applies. Default: true.
+   * The API adds the in-play IDs of [some
+   * markets](https://docs.therundown.io/reference/markets#which-in-play-ids-are-added-for-you) to
+   * market_ids, for example 41,42,43 for 1,2,3. It does not add them for quarters and most player
+   * props: request those yourself. Only the literal value false turns this off. In-play IDs that
+   * you send are kept, and plan live-odds access still applies. Default: true.
    */
   includeLive?: boolean;
 }
@@ -649,13 +666,13 @@ export interface MarketsAvailableParams {
    */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-   * type filter.
+   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+   * and result work too. Other values are treated as no type filter.
    */
   participantType?: ParticipantType;
   /**
-   * Set to 1 to omit definitions without matching open prices; omitted or other values include
-   * closed-market definitions.
+   * Set to 1 or true to omit definitions without matching open prices; omitted or other values
+   * include closed-market definitions.
    */
   hideClosedMarkets?: boolean;
   /**
@@ -689,13 +706,13 @@ export interface MarketsAvailableByDateParams {
    */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-   * type filter.
+   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+   * and result work too. Other values are treated as no type filter.
    */
   participantType?: ParticipantType;
   /**
-   * Set to 1 to omit definitions without matching open prices; omitted or other values include
-   * closed-market definitions.
+   * Set to 1 or true to omit definitions without matching open prices; omitted or other values
+   * include closed-market definitions.
    */
   hideClosedMarkets?: boolean;
   /**
@@ -736,8 +753,8 @@ export interface MarketsForEventParams {
    */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-   * type filter.
+   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+   * and result work too. Other values are treated as no type filter.
    */
   participantType?: ParticipantType;
   /**
@@ -963,8 +980,8 @@ export interface MarketsParticipantsParams {
    */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. Other values are treated as no
-   * type filter.
+   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
+   * and result work too. Other values are treated as no type filter.
    */
   participantType?: ParticipantType;
 }
@@ -1065,7 +1082,11 @@ export interface OddsBestLineParams {
   includeAlternates?: boolean;
   /** Sportsbook affiliate IDs to include. */
   affiliateIds?: IdList;
-  /** Maximum ranked prices to return. Default: 25. */
+  /**
+   * Maximum ranked prices to return. Every side of the market counts, so the default of 25 can
+   * leave out sportsbooks. To rank one side, add `participant_id`. To get more rows, raise
+   * `limit`.
+   */
   limit?: number;
   /**
    * After the requested market/period yields no eligible prices, allow an automatic retry against
@@ -1120,7 +1141,11 @@ export interface OddsBestLineForEventParams {
   includeAlternates?: boolean;
   /** Sportsbook affiliate IDs to include. */
   affiliateIds?: IdList;
-  /** Maximum ranked prices to return. Default: 25. */
+  /**
+   * Maximum ranked prices to return. Every side of the market counts, so the default of 25 can
+   * leave out sportsbooks. To rank one side, add `participant_id`. To get more rows, raise
+   * `limit`.
+   */
   limit?: number;
   /**
    * After the requested market/period yields no eligible prices, allow an automatic retry against
@@ -1437,7 +1462,8 @@ export interface OddsDislocationsParams {
   minEdgeBps?: number;
   /**
    * Minimum `liquidity_usd` for exchange rows. With a value above `0`, exchange rows below it or
-   * without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
+   * without a size are left out. Matchbook (`16`) and Onyx Odds (`38`) send no size, so set `0` to
+   * get their rows. Sportsbook rows are not filtered. Defaults to 100.
    */
   minLiquidityUsd?: number;
   /** Ranking order for returned dislocations. Defaults to edge (dislocation_bps descending). */
@@ -1492,7 +1518,8 @@ export interface OddsDislocationsForEventParams {
   minEdgeBps?: number;
   /**
    * Minimum `liquidity_usd` for exchange rows. With a value above `0`, exchange rows below it or
-   * without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
+   * without a size are left out. Matchbook (`16`) and Onyx Odds (`38`) send no size, so set `0` to
+   * get their rows. Sportsbook rows are not filtered. Defaults to 100.
    */
   minLiquidityUsd?: number;
   /** Ranking order for returned dislocations (edge, ev, profit). Defaults to edge. */
@@ -1552,7 +1579,8 @@ export interface OddsDislocationsByDateParams {
   minEdgeBps?: number;
   /**
    * Minimum `liquidity_usd` for exchange rows. With a value above `0`, exchange rows below it or
-   * without a size are left out. Sportsbook rows are not filtered. Defaults to 100.
+   * without a size are left out. Matchbook (`16`) and Onyx Odds (`38`) send no size, so set `0` to
+   * get their rows. Sportsbook rows are not filtered. Defaults to 100.
    */
   minLiquidityUsd?: number;
   /** Ranking order for returned dislocations (edge, ev, profit). Defaults to edge. */
@@ -1596,7 +1624,7 @@ export interface OddsSteamersParams {
   offset?: number;
   /**
    * Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
-   * Default: 5.
+   * A busy sport reaches the limit of 5,000 prices sooner. Default: 5.
    */
   windowMinutes?: number;
   /**
@@ -1631,7 +1659,7 @@ export interface OddsSteamersByDateParams {
   offset?: number;
   /**
    * Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
-   * Default: 5.
+   * A busy sport reaches the limit of 5,000 prices sooner. Default: 5.
    */
   windowMinutes?: number;
   /**

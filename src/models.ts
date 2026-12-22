@@ -932,6 +932,12 @@ export interface DeltaMeta {
    * (HTTP 409, no changes). After a 409, replace retained state from a new snapshot.
    */
   reset_required?: boolean;
+  /**
+   * Sent only by the event delta endpoints. `true` when the response reached its limit and more
+   * changes are waiting after `delta_last_id`: send the next request right away. `false` when you
+   * are caught up.
+   */
+  has_more?: boolean;
 }
 
 /** Names the kind of change. */
@@ -1475,9 +1481,10 @@ export interface OddsPrice {
   /** UTC time the price document was indexed for odds discovery, when supplied. */
   indexed_at?: string;
   /**
-   * Approximate USD resting-order depth reported by the venue (exchange-style sources only:
-   * Kalshi, Polymarket). Omitted entirely, never explicit null, when the venue does not report
-   * liquidity, which is every traditional sportsbook today.
+   * USD size or maximum stake that the source sends with this price. What it measures depends on
+   * the source, as listed in [Liquidity and max
+   * stake](https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake). Left
+   * out when the source sends none.
    */
   liquidity_usd?: number;
 }
@@ -1488,7 +1495,10 @@ export interface BestPriceResponse {
   meta?: OddsDiscoveryMeta;
   /** Highest-ranked matching open price; omitted when no eligible price is available. */
   best?: OddsPrice;
-  /** Ranked matching open prices, bounded by the applicable limit parameter. */
+  /**
+   * Matching open prices, best first, up to `limit`. Every side of the market counts, so the
+   * default of 25 can leave out sportsbooks.
+   */
   all?: OddsPrice[];
 }
 
@@ -1916,9 +1926,10 @@ export interface OutlierPrice {
   /** UTC time the price document was indexed for odds discovery, when supplied. */
   indexed_at?: string;
   /**
-   * Approximate USD resting-order depth reported by the venue (exchange-style sources only:
-   * Kalshi, Polymarket). Omitted entirely, never explicit null, when the venue does not report
-   * liquidity, which is every traditional sportsbook today.
+   * USD size or maximum stake that the source sends with this price. What it measures depends on
+   * the source, as listed in [Liquidity and max
+   * stake](https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake). Left
+   * out when the source sends none.
    */
   liquidity_usd?: number;
   /**
@@ -2114,9 +2125,10 @@ export interface FuturesEvent {
    */
   settle_by?: string;
   /**
-   * Event status. Season-long team competitions currently remain `STATUS_SCHEDULED` for the life
-   * of the board (live in-progress status for team seasons is not yet populated); short
-   * competitions like golf tournaments do transition to `STATUS_IN_PROGRESS` and `STATUS_FINAL`.
+   * Event status. The champion boards of most leagues, golf tournaments and some regular-season
+   * team boards move to `STATUS_IN_PROGRESS` when the competition starts. Division, conference and
+   * award boards stay `STATUS_SCHEDULED` until they are settled. Do not use this field to find
+   * open boards: a price without `closed_at` is open.
    */
   event_status?: string;
   /**
@@ -2249,9 +2261,10 @@ export interface FuturesEventDetail {
    */
   settle_by?: string;
   /**
-   * Event status. Season-long team competitions currently remain `STATUS_SCHEDULED` for the life
-   * of the board (live in-progress status for team seasons is not yet populated); short
-   * competitions like golf tournaments do transition to `STATUS_IN_PROGRESS` and `STATUS_FINAL`.
+   * Event status. The champion boards of most leagues, golf tournaments and some regular-season
+   * team boards move to `STATUS_IN_PROGRESS` when the competition starts. Division, conference and
+   * award boards stay `STATUS_SCHEDULED` until they are settled. Do not use this field to find
+   * open boards: a price without `closed_at` is open.
    */
   event_status?: string;
   /**
