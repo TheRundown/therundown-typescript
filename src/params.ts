@@ -1042,9 +1042,15 @@ export interface OddsBestLineParams {
    * declared live-market twin.
    */
   periodId?: number;
-  /** Participant to price. */
+  /**
+   * Participant to price. Without it, all participants are ranked together, and `best` can be
+   * either side. On a moneyline that is usually the underdog.
+   */
   participantId?: number;
-  /** Participant type identifier. */
+  /**
+   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
+   * the type.
+   */
   participantType?: number;
   /** Exact market participant row to price. */
   marketParticipantId?: number;
@@ -1091,9 +1097,15 @@ export interface OddsBestLineForEventParams {
    * declared live-market twin.
    */
   periodId?: number;
-  /** Participant to price. */
+  /**
+   * Participant to price. Without it, all participants are ranked together, and `best` can be
+   * either side. On a moneyline that is usually the underdog.
+   */
   participantId?: number;
-  /** Participant type identifier. */
+  /**
+   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
+   * the type.
+   */
   participantType?: number;
   /** Exact market participant row to price. */
   marketParticipantId?: number;
@@ -1136,7 +1148,10 @@ export interface OddsBestLinesParams {
   periodId?: number;
   /** Optional participant to price across all events on the date. */
   participantId?: number;
-  /** Participant type identifier. */
+  /**
+   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
+   * the type.
+   */
   participantType?: number;
   /** Exact market participant row to price. */
   marketParticipantId?: number;
@@ -1546,9 +1561,7 @@ export interface OddsDislocationsByDateParams {
   devig?: DevigMethod;
   /** Minimum independent books required for consensus (3..20). Defaults to 3. */
   minBooks?: number;
-  /**
-   * Raw candidate read cap. Missing/invalid/below 1 uses 10000; capped at 20000. Default: 10000.
-   */
+  /** Has no effect on this route. Use `limit` to cap the number of rows. */
   sampleLimit?: number;
   /**
    * Maximum dislocation rows to return (1..1000). Defaults to 250. `meta.as_of` is the newest of
@@ -1675,8 +1688,8 @@ export interface OddsOutliersParams {
    */
   participantId?: number;
   /**
-   * Optional numeric participant type. 0 or omission does not restrict type. Applied only when
-   * market_id is supplied.
+   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
+   * the type. Applied only when market_id is supplied.
    */
   participantType?: number;
   /** Optional exact market participant ID. Applied only when market_id is supplied. */
@@ -1751,8 +1764,8 @@ export interface OddsOutliersByDateParams {
    */
   participantId?: number;
   /**
-   * Optional numeric participant type. 0 or omission does not restrict type. Applied only when
-   * market_id is supplied.
+   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
+   * the type. Applied only when market_id is supplied.
    */
   participantType?: number;
   /** Optional exact market participant ID. Applied only when market_id is supplied. */

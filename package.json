@@ -1,7 +1,7 @@
 {
   "name": "therundown",
   "version": "1.0.0",
-  "description": "Official TypeScript and JavaScript SDK for TheRundown sports data API: real-time odds from 25+ sportsbooks, scores, schedules, player props and a live WebSocket stream.",
+  "description": "Official TypeScript and JavaScript SDK for TheRundown sports data API: real-time odds from 30+ books, scores, schedules, player props and a live WebSocket stream.",
   "keywords": [
     "therundown",
     "sports data api",
