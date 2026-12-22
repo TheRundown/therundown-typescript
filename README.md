@@ -5,7 +5,7 @@
 [![Types included](https://img.shields.io/badge/types-included-blue.svg)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The official TypeScript and JavaScript SDK for [TheRundown](https://therundown.io) sports data API: real-time odds from 25+ sportsbooks, scores, schedules, player props, futures and live WebSocket streams.
+The official TypeScript and JavaScript SDK for [TheRundown](https://therundown.io) sports data API: real-time odds from 30+ books, scores, schedules, player props, futures and live WebSocket streams.
 
 - Every REST endpoint of the API, V2 and legacy V1, with typed parameters and typed responses
 - Live WebSocket streams with typed messages, automatic reconnect and resubscribe

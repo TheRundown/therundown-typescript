@@ -20,7 +20,8 @@ All notable changes to this package are recorded in this file. The format follow
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
 - `meta` of `client.markets.history` has no `market_id`. The API never sent it.
 - `OperationSpec`, the argument of `client.request`, has no `operationId`. Nothing read it.
-- The API description is the published one at docs `c18eb57`. About 100 descriptions change. Among them: responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more.
+- `moneyline` and `spread` of `V1Line` are typed `V1Moneyline | null` and `V1Spread | null`. The API sends `null` when it can't confirm which team a price belongs to, which can happen in college basketball games at a neutral site. The types did not say so.
+- The API description is the published one at docs `a5bd589`. About 180 descriptions change. Among them: responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more.
 - `previous_price` on price history and market delta rows is `string`, no longer `string | null`. The API leaves it out on `open` rows and does not send null.
 
 ### Fixed
