@@ -12,6 +12,7 @@ All notable changes to this package are recorded in this file. The format follow
 - `client.odds.dislocations`, `client.odds.dislocationsForEvent` and `client.odds.dislocationsByDate` for price differences between sportsbooks and exchanges, and `client.odds.sample` for the free sample.
 - `client.v1.lines.moneyline`, `spread` and `total` read a line's history page by page: they take `limit` and `cursor`, and the responses have `meta`. While `meta.has_more` is true, call again with `cursor` set to `meta.next_cursor`.
 - `AvailableMarket` has `book_count`: with `includeCounts`, the number of sportsbooks that price the market, from `client.markets.available` and `availableByDate`.
+- `DeltaMeta` has `has_more`: while it is true on `client.events.delta`, `client.v1.events.delta` or `client.v1.events.deltaV2`, more changes are waiting. Send the next request right away.
 
 ### Changed
 
@@ -21,7 +22,7 @@ All notable changes to this package are recorded in this file. The format follow
 - `meta` of `client.markets.history` has no `market_id`. The API never sent it.
 - `OperationSpec`, the argument of `client.request`, has no `operationId`. Nothing read it.
 - `moneyline` and `spread` of `V1Line` are typed `V1Moneyline | null` and `V1Spread | null`. The API sends `null` when it can't confirm which team a price belongs to, which can happen in college basketball games at a neutral site. The types did not say so.
-- The API description is the published one at docs `a5bd589`. About 180 descriptions change. Among them: responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more.
+- The API description is the published one at docs `ff7be73`. About 210 descriptions change. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more.
 - `previous_price` on price history and market delta rows is `string`, no longer `string | null`. The API leaves it out on `open` rows and does not send null.
 
 ### Fixed
