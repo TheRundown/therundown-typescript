@@ -189,11 +189,14 @@ const changes = await client.markets.delta({
   affiliateVisibilityToken: meta.affiliate_visibility_token,
 });
 for (const change of (changes.data.deltas ?? []).slice(0, 10)) {
-  console.log(change.participant_name, change.line, change.previous_price, "->", change.price);
+  const price = change.closed_at ? "closed" : change.price; // a closed line keeps its last price
+  console.log(change.participant_name, change.line, change.previous_price, "->", price);
 }
 
 console.log("more waiting:", changes.data.meta?.has_more);
 ```
+
+A row with `closed_at` reports a line that closed. It still carries the last price.
 
 For the next call pass the `delta_last_id` and the `affiliate_visibility_token` from `changes.data.meta`. While `has_more` is true, more rows are waiting. If `reset_required` is true, load a fresh snapshot and start from its cursor. Start polling from a snapshot only when `snapshot.response.dataDelaySeconds` is 0. To have changes pushed to you instead, use the [WebSocket streams](#websocket-streams).
 
@@ -287,11 +290,14 @@ let count = 0;
 for await (const message of stream) {
   if (message.type === "market_price") {
     const update = message.data;
-    console.log(update.event_id, update.market_id, update.affiliate_id, update.line, update.price);
+    const price = update.closed_at ? "closed" : update.price; // a closed line keeps its last price
+    console.log(update.event_id, update.market_id, update.affiliate_id, update.line, price);
     if (++count === 10) break; // leaving the loop closes the stream
   }
 }
 ```
+
+A closed line keeps its last price, so check `closed_at` first.
 
 When the server may have missed some price updates, this stream delivers a `resync_hint` message (`ResyncHintMessage`) and stays open. Load the current prices over REST. To get every change you missed, read `client.markets.delta()` from your checkpoint (see [Catch up on every change](#catch-up-on-every-change)). This stream carries no cursor, so start your checkpoint from a REST events snapshot.
 
@@ -328,13 +334,14 @@ for await (const frame of stream) {
     console.log("score:", score.event_id, score.score_away, score.score_home, score.display_clock);
   } else if (frame.type === "delta" && frame.kind === "market_price") {
     const update = frame.data.data;
+    const price = update.closed_at ? "closed" : update.price; // a closed line keeps its last price
     console.log(
       "price:",
       update.event_id,
       update.market_id,
       update.affiliate_id,
       update.line,
-      update.price,
+      price,
     );
     if (++updates === 10) break;
   }
