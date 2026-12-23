@@ -11,11 +11,13 @@ All notable changes to this package are recorded in this file. The format follow
 - `client.markets.historyAll` reads an event's whole price history page by page, and `client.markets.history` takes a `cursor`.
 - `client.odds.dislocations`, `client.odds.dislocationsForEvent` and `client.odds.dislocationsByDate` for price differences between sportsbooks and exchanges, and `client.odds.sample` for the free sample.
 - `client.v1.lines.moneyline`, `spread` and `total` read a line's history page by page: they take `limit` and `cursor`, and the responses have `meta`. While `meta.has_more` is true, call again with `cursor` set to `meta.next_cursor`.
+- `meta` of a stream message has `timestamp_ms`: when the server published it, in Unix milliseconds. Compare it with your clock to see whether your program keeps up.
 - `AvailableMarket` has `book_count`: with `includeCounts`, the number of sportsbooks that price the market, from `client.markets.available` and `availableByDate`.
 - `DeltaMeta` has `has_more`: while it is true on `client.events.delta`, `client.v1.events.delta` or `client.v1.events.deltaV2`, more changes are waiting. Send the next request right away.
 
 ### Changed
 
+- Streams on the `ws` package no longer ask for compressed messages. Node.js unpacks them slowly, so on a large stream the updates could come later and later, without an error. The network now carries about eight times as many bytes. To keep compression, pass the `WebSocket` class of the `ws` package in the stream options. The WebSocket built into Node.js always asks for compression, so install `ws` on Node.js 22 and later too. See [Check That You Keep Up](https://docs.therundown.io/guides/websocket-streaming#check-that-you-keep-up).
 - The docs of `lastDeltaId` and of `delta_last_id` on deltas and snapshots no longer suggest resuming `markets.delta()` from a socket cursor. Keep your own checkpoint, as in [Catch up on every change](https://docs.therundown.io/api-reference/v2/websocket#catch-up-on-every-change).
 - The descriptions of `offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
 - Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.

@@ -201,6 +201,7 @@ function marketsMessages(message: MarketsStreamMessage): void {
   if (message.type === "market_price") {
     type _Price = Expect<Equal<typeof message.data.price, string | undefined>>;
     type _Event = Expect<Equal<typeof message.data.event_id, string | undefined>>;
+    type _Published = Expect<Equal<typeof message.meta.timestamp_ms, number | undefined>>;
     // @ts-expect-error the price is text such as "-110", not a number.
     const asNumber: number = message.data.price;
     void asNumber;

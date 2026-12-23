@@ -132,17 +132,23 @@ test("what each stream sends to connect", async (t) => {
   }
 });
 
-test("the key and headers of the client", async (t) => {
+test("the key, the headers and the compression of a connection", async (t) => {
   const server = await serve(t);
   const headers = { "user-agent": "my-app/2", "X-Team": "red", "x-therundown-key": "other" };
   await server.start("markets", {}, {}, { headers }).opened();
   await server.start("markets", {}, {}, { auth: "query" }).opened();
-  const [inHeader, inUrl] = server.requests;
+  await server.start("markets", { WebSocket: Quiet }).opened();
+  const [inHeader, inUrl, ownClass] = server.requests;
   assert.equal(inHeader.headers["x-therundown-key"], KEY);
   assert.equal(inHeader.headers["user-agent"], "my-app/2");
   assert.equal(inHeader.headers["x-team"], "red");
   assert.equal(inUrl.url, `/api/v2/ws/markets?key=${KEY}`);
   assert.equal(inUrl.headers["x-therundown-key"], undefined);
+  // Only a class passed in the options may ask for compressed messages.
+  const compression = "sec-websocket-extensions";
+  assert.equal(inHeader.headers[compression], undefined);
+  assert.equal(inUrl.headers[compression], undefined);
+  assert.match(ownClass.headers[compression], /^permessage-deflate/);
 });
 
 test("options that are refused", () => {
