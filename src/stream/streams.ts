@@ -34,7 +34,8 @@ function usageFrames(value: number | undefined): string | undefined {
  * const stream = client.stream.markets({ sportIds: [4], marketIds: [1, 2, 3], mainLine: true });
  * for await (const message of stream) {
  *   if (message.type === "market_price") {
- *     console.log(message.data.event_id, message.data.line, message.data.price);
+ *     const price = message.data.closed_at ? "closed" : message.data.price;
+ *     console.log(message.data.event_id, message.data.line, price);
  *   }
  * }
  * ```
@@ -216,7 +217,8 @@ function wireParams(params: SubscriptionParams): Record<string, unknown> {
  *   if (frame.type === "snapshot" && frame.snapshot_type === "events") {
  *     console.log(frame.data.events?.length, "events");
  *   } else if (frame.type === "delta" && frame.kind === "market_price") {
- *     console.log(frame.data.data.line, frame.data.data.price);
+ *     const update = frame.data.data;
+ *     console.log(update.line, update.closed_at ? "closed" : update.price);
  *   }
  * }
  * ```
