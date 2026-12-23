@@ -22,6 +22,11 @@ export interface StreamMeta<Type extends string = string> {
   version?: string;
   /** When the server produced the message, in Unix seconds. */
   timestamp?: number;
+  /**
+   * The same in Unix milliseconds. Compare it with your clock to see whether your program keeps
+   * up. Left out on heartbeat and usage messages.
+   */
+  timestamp_ms?: number;
 }
 
 /**
@@ -416,7 +421,11 @@ export interface StreamOptions {
   usageFrames?: number;
   /** Closes the stream when aborted. */
   signal?: AbortSignal;
-  /** A WebSocket constructor to use instead of the one the SDK finds. */
+  /**
+   * A WebSocket constructor to use instead of the one the SDK finds. It keeps its own defaults, so
+   * the class of the `ws` package asks for compressed messages. The SDK turns that off when it
+   * finds `ws` itself.
+   */
   WebSocket?: WebSocketConstructor;
   /** Called each time a connection opens. `reconnected` is false for the first one. */
   onOpen?: (info: { reconnected: boolean }) => void;

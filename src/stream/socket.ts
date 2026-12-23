@@ -98,10 +98,17 @@ export function openSocket(
   headers: Record<string, string>,
   events: SocketEvents,
 ): SocketHandle {
-  const socket: WebSocketLike =
-    Object.keys(headers).length > 0
-      ? new implementation.ctor(url, { headers })
-      : new implementation.ctor(url);
+  const { ctor, kind } = implementation;
+  let socket: WebSocketLike;
+  if (kind === "ws") {
+    // By default ws asks for compressed messages. It unpacks them slowly, so on a large stream the
+    // updates could come later and later, without an error.
+    socket = new ctor(url, { headers, perMessageDeflate: false });
+  } else if (Object.keys(headers).length > 0) {
+    socket = new ctor(url, { headers });
+  } else {
+    socket = new ctor(url);
+  }
 
   socket.addEventListener("open", () => events.onOpen());
   socket.addEventListener("message", (event: { data?: unknown }) => events.onMessage(event.data));

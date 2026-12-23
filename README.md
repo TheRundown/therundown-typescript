@@ -25,11 +25,13 @@ npm install github:TheRundown/therundown-typescript#v1.0.0
 
 npm builds the package during this install, which takes about half a minute. The release on the npm registry is not out yet. This page will show the registry command when it is.
 
-WebSocket streams use the WebSocket built into Node.js 22 and later. On Node.js 18 and 20, also install the `ws` package:
+For WebSocket streams on Node.js, also install the `ws` package. The SDK then uses it by itself:
 
 ```sh
 npm install ws
 ```
+
+Without it, streams need Node.js 22 or later, and they can [fall behind on a large stream](#keep-up-with-a-large-stream).
 
 ## Quickstart
 
@@ -366,6 +368,15 @@ Live updates never move your checkpoint: only a delta page or a whole snapshot t
 If a `resync_hint` arrives while you are already reading from your checkpoint, do not drop it: read on until `meta.has_more` is `false`, then read once more from the cursor of the last page you applied. Do this even if your prices already match, because matching prices do not show that you have every change. If a read fails, the catch-up is still due, so try again later from the same checkpoint.
 
 If you need only the current prices, a fresh snapshot is enough: `resync()` or `snapshot()` on the multiplexed stream, or a REST snapshot. It does not include the changes in between. See [Catch up on every change](https://docs.therundown.io/api-reference/v2/websocket#catch-up-on-every-change) in the API docs.
+
+### Keep up with a large stream
+
+A program that reads too slowly gets its updates late, without an error. To check, compare `message.meta.timestamp_ms`, the time the server published an update, with `Date.now()`. On the multiplexed stream, the field is `frame.data.meta.timestamp_ms`. If the delay keeps growing, filter more tightly, and look at the compression: Node.js unpacks compressed messages slowly, and a large stream can send them faster.
+
+- **With the `ws` package**, versions after 1.0.0 turn compression off. The network then carries about eight times as many bytes. To keep compression, pass the class of the package yourself: `client.stream.markets(filters, { WebSocket })`.
+- **Without it**, the SDK uses the WebSocket built into Node.js, which always asks for compression. Install `ws` for a large stream.
+
+[Check That You Keep Up](https://docs.therundown.io/guides/websocket-streaming#check-that-you-keep-up) has measurements, and a class that turns compression off in version 1.0.0.
 
 ## More examples
 
