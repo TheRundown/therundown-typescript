@@ -101,10 +101,7 @@ export interface SportsDatesParams {
 
 /** Query parameters for `client.sports.datesForSports()`. */
 export interface SportsDatesForSportsParams {
-  /**
-   * Sport IDs. Whitespace is trimmed, blank entries are ignored and duplicates are removed.
-   * Omitting the parameter or leaving it empty returns HTTP 400.
-   */
+  /** Sport IDs. Required: without it, the answer is `400`. */
   sportIds: IdList;
   /**
    * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
@@ -130,11 +127,9 @@ export interface SportsDatesForSportsParams {
 /** Query parameters for `client.events.list()`. */
 export interface EventsListParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -152,41 +147,42 @@ export interface EventsListParams {
    * market IDs per request.
    */
   marketIds?: IdList;
-  /**
-   * Canonical participant IDs. An absent value leaves the participant filter unset; the listing
-   * parses at most 99 IDs.
-   */
+  /** Comma-separated `participant_id` values, for example of players. Only the first 99 count. */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
-   * and result work too. Other values are treated as no type filter.
+   * Only teams, players, or results: `TYPE_TEAM`, `TYPE_PLAYER`, or `TYPE_RESULT`. The short forms
+   * `team`, `player`, and `result` work too. Other values are ignored.
    */
   participantType?: ParticipantType;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
-   * selects main lines in the snapshot. Use history to follow which line was main at each
-   * timestamp. A live moneyline with only one side on offer is not a main line. Default: false.
+   * Only return open main lines (primary odds, not alternates). Use the price history to see which
+   * line was the main line at an earlier time. A live moneyline with only one side on offer is not
+   * a main line. Default: false.
    */
   mainLine?: boolean;
   /**
-   * Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed
-   * historical snapshots; an event can remain when no prices match. Default: false.
+   * `true` leaves closed prices out. `false` or no value keeps them. Every other value, such as
+   * `0` or `no`, leaves them out too. A game stays in the answer even when none of its prices is
+   * left, for example after it has finished. Default: false.
    */
   hideClosed?: boolean;
-  /** Hide events with no market data. Default: false. */
+  /**
+   * Set to `true`, in lower case, to leave out games for which the answer has no market. Other
+   * values are ignored. Default: false.
+   */
   hideNoMarkets?: boolean;
   /**
    * Event status strings to include (e.g. `STATUS_IN_PROGRESS,STATUS_HALFTIME`). Applied before
    * `exclude_status`.
    */
   eventStatus?: StringList;
-  /** Event status strings to exclude. */
+  /** Statuses to leave out, for example `STATUS_CANCELED`. Applied after `event_status`. */
   excludeStatus?: StringList;
   /**
    * all returns every line. main returns main lines, including closed main lines. main_line=true
@@ -198,9 +194,9 @@ export interface EventsListParams {
   /**
    * The API adds the in-play IDs of [some
    * markets](https://docs.therundown.io/reference/markets#which-in-play-ids-are-added-for-you) to
-   * market_ids, for example 41,42,43 for 1,2,3. It does not add them for quarters and most player
-   * props: request those yourself. Only the literal value false turns this off. In-play IDs that
-   * you send are kept, and plan live-odds access still applies. Default: true.
+   * `market_ids`, for example `41,42,43` for `1,2,3`. It does not add them for quarters and most
+   * player props: request those yourself. Send `false`, in lower case, to turn this off. In-play
+   * IDs that you send yourself are kept. In-play prices need a plan with live odds. Default: true.
    */
   includeLive?: boolean;
   /**
@@ -214,18 +210,14 @@ export interface EventsListParams {
 /** Query parameters for `client.events.listByDate()`. */
 export interface EventsListByDateParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Optional comma-separated positive 32-bit sport IDs. Omit or leave blank to request all game
-   * sports for this date. Whitespace is trimmed and duplicates removed; malformed, zero, negative,
-   * empty CSV entries or out-of-range IDs return HTTP 400. Competition/futures events remain
-   * excluded; use the futures endpoints for those.
+   * Sport IDs. Without it, you get every sport. `0`, a negative number, text, or an empty entry
+   * returns `400`. Futures are not in this list. For them, use the futures routes.
    */
   sportIds?: IdList;
   /**
@@ -237,42 +229,40 @@ export interface EventsListByDateParams {
    */
   offset?: number;
   /**
-   * Market IDs, at most 12. If omitted, use the union of the requested sports' full-game defaults:
-   * 1,2,3, plus 563 when the selection includes soccer/NHL or sport_ids is omitted. Explicit
-   * market filters remain restricted by plan entitlements. Auto-added live twins are controlled by
-   * include_live. A market absent from a sport does not create synthetic prices.
+   * Market IDs, at most 12. Without it, you get `1,2,3`, and also `563` if the request includes a
+   * soccer league or the NHL. Markets outside your plan are left out. `include_live` decides
+   * whether in-play IDs are added.
    */
   marketIds?: IdList;
-  /**
-   * Canonical participant IDs. An absent value leaves the participant filter unset; the listing
-   * parses at most 99 IDs.
-   */
+  /** Comma-separated `participant_id` values, for example of players. Only the first 99 count. */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
-   * and result work too. Other values are treated as no type filter.
+   * Only teams, players, or results: `TYPE_TEAM`, `TYPE_PLAYER`, or `TYPE_RESULT`. The short forms
+   * `team`, `player`, and `result` work too. Other values are ignored.
    */
   participantType?: ParticipantType;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Only literal true enables main-line-only prices. Uses the same event snapshot logic as the
-   * single-sport route; main_line=true takes precedence over line_scope and returns open main
-   * lines. A live moneyline with only one side on offer is not a main line. Default: false.
+   * Set to `true`, in lower case, to get only open main lines (primary odds, not alternates).
+   * `line_scope` then has no effect. Use the price history to see which line was the main line at
+   * an earlier time. A live moneyline with only one side on offer is not a main line. Default:
+   * false.
    */
   mainLine?: boolean;
   /**
-   * Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed
-   * historical snapshots; an event can remain when no prices match. Default: false.
+   * `true` leaves closed prices out. `false` or no value keeps them. Every other value, such as
+   * `0` or `no`, leaves them out too. A game stays in the answer even when none of its prices is
+   * left, for example after it has finished. Default: false.
    */
   hideClosed?: boolean;
   /**
-   * Only literal true omits events with no matching returned markets after the requested filters.
-   * Defaults false.
+   * Set to `true`, in lower case, to leave out games for which the answer has no market. Other
+   * values are ignored. Default: false.
    */
   hideNoMarkets?: boolean;
   /**
@@ -280,7 +270,7 @@ export interface EventsListByDateParams {
    * `exclude_status`.
    */
   eventStatus?: StringList;
-  /** Event status strings to exclude. */
+  /** Statuses to leave out, for example `STATUS_CANCELED`. Applied after `event_status`. */
   excludeStatus?: StringList;
   /**
    * all returns every line. main returns main lines, including closed main lines. main_line=true
@@ -292,9 +282,9 @@ export interface EventsListByDateParams {
   /**
    * The API adds the in-play IDs of [some
    * markets](https://docs.therundown.io/reference/markets#which-in-play-ids-are-added-for-you) to
-   * market_ids, for example 41,42,43 for 1,2,3. It does not add them for quarters and most player
-   * props: request those yourself. Only the literal value false turns this off. In-play IDs that
-   * you send are kept, and plan live-odds access still applies. Default: true.
+   * `market_ids`, for example `41,42,43` for `1,2,3`. It does not add them for quarters and most
+   * player props: request those yourself. Send `false`, in lower case, to turn this off. In-play
+   * IDs that you send yourself are kept. In-play prices need a plan with live odds. Default: true.
    */
   includeLive?: boolean;
   /**
@@ -308,11 +298,9 @@ export interface EventsListByDateParams {
 /** Query parameters for `client.events.get()`. */
 export interface EventsGetParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -322,31 +310,29 @@ export interface EventsGetParams {
    * market IDs per request.
    */
   marketIds?: IdList;
-  /**
-   * Canonical participant IDs. An absent value leaves the participant filter unset; the listing
-   * parses at most 99 IDs.
-   */
+  /** Comma-separated `participant_id` values, for example of players. Only the first 99 count. */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
-   * and result work too. Other values are treated as no type filter.
+   * Only teams, players, or results: `TYPE_TEAM`, `TYPE_PLAYER`, or `TYPE_RESULT`. The short forms
+   * `team`, `player`, and `result` work too. Other values are ignored.
    */
   participantType?: ParticipantType;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
-   * selects main lines in the snapshot. Use history to follow which line was main at each
-   * timestamp. A live moneyline with only one side on offer is not a main line. Default: false.
+   * Only return open main lines (primary odds, not alternates). Use the price history to see which
+   * line was the main line at an earlier time. A live moneyline with only one side on offer is not
+   * a main line. Default: false.
    */
   mainLine?: boolean;
   /**
-   * Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed
-   * historical snapshots; an event can remain when no prices match. Default: false.
+   * `true` leaves closed prices out. `false` or no value keeps them. Every other value, such as
+   * `0` or `no`, leaves them out too. A game stays in the answer even when none of its prices is
+   * left, for example after it has finished. Default: false.
    */
   hideClosed?: boolean;
   /**
@@ -359,9 +345,9 @@ export interface EventsGetParams {
   /**
    * The API adds the in-play IDs of [some
    * markets](https://docs.therundown.io/reference/markets#which-in-play-ids-are-added-for-you) to
-   * market_ids, for example 41,42,43 for 1,2,3. It does not add them for quarters and most player
-   * props: request those yourself. Only the literal value false turns this off. In-play IDs that
-   * you send are kept, and plan live-odds access still applies. Default: true.
+   * `market_ids`, for example `41,42,43` for `1,2,3`. It does not add them for quarters and most
+   * player props: request those yourself. Send `false`, in lower case, to turn this off. In-play
+   * IDs that you send yourself are kept. In-play prices need a plan with live odds. Default: true.
    */
   includeLive?: boolean;
 }
@@ -369,11 +355,9 @@ export interface EventsGetParams {
 /** Query parameters for `client.events.openers()`. */
 export interface EventsOpenersParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -392,15 +376,18 @@ export interface EventsOpenersParams {
    */
   marketIds?: IdList;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
-   * selects main lines in the snapshot. Use history to follow which line was main at each
-   * timestamp. Default: false.
+   * Select main lines (primary odds, not alternates). On this route, they are the lines that are
+   * main lines now or were last, not the ones that a sportsbook opened with. If a spread opened at
+   * `-3.5` and moved to `-1.5`, you get the first price recorded for `-1.5`. For the opening
+   * spread and total, see [the
+   * guide](https://docs.therundown.io/guides/historical-odds#the-opening-and-closing-spread-and-total).
+   * Default: false.
    */
   mainLine?: boolean;
   /**
@@ -408,11 +395,12 @@ export interface EventsOpenersParams {
    * `exclude_status`.
    */
   eventStatus?: StringList;
-  /** Event status strings to exclude. Applied after `event_status`. */
+  /** Statuses to leave out, for example `STATUS_CANCELED`. Applied after `event_status`. */
   excludeStatus?: StringList;
   /**
-   * Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed
-   * historical snapshots; an event can remain when no prices match. Default: false.
+   * `true` leaves closed prices out. `false` or no value keeps them. Every other value, such as
+   * `0` or `no`, leaves them out too. A game stays in the answer even when none of its prices is
+   * left, for example after it has finished. Default: false.
    */
   hideClosed?: boolean;
 }
@@ -420,11 +408,9 @@ export interface EventsOpenersParams {
 /** Query parameters for `client.events.closing()`. */
 export interface EventsClosingParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -443,15 +429,16 @@ export interface EventsClosingParams {
    */
   marketIds?: IdList;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
-   * selects main lines in the snapshot. Use history to follow which line was main at each
-   * timestamp. Default: false.
+   * Select main lines (primary odds, not alternates). On this route, they are the last main lines
+   * before the sportsbook closed the market, with their prices at the scheduled start. Spreads,
+   * totals and team totals of games before September 8, 2026 have no saved main line. Default:
+   * false.
    */
   mainLine?: boolean;
   /**
@@ -459,11 +446,12 @@ export interface EventsClosingParams {
    * `exclude_status`.
    */
   eventStatus?: StringList;
-  /** Event status strings to exclude. Applied after `event_status`. */
+  /** Statuses to leave out, for example `STATUS_CANCELED`. Applied after `event_status`. */
   excludeStatus?: StringList;
   /**
-   * Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed
-   * historical snapshots; an event can remain when no prices match. Default: false.
+   * `true` leaves closed prices out. `false` or no value keeps them. Every other value, such as
+   * `0` or `no`, leaves them out too. A game stays in the answer even when none of its prices is
+   * left, for example after it has finished. Default: false.
    */
   hideClosed?: boolean;
 }
@@ -471,11 +459,9 @@ export interface EventsClosingParams {
 /** Query parameters for `client.events.openersForEvent()`. */
 export interface EventsOpenersForEventParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -486,20 +472,24 @@ export interface EventsOpenersForEventParams {
    */
   marketIds?: IdList;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
-   * selects main lines in the snapshot. Use history to follow which line was main at each
-   * timestamp. Default: false.
+   * Select main lines (primary odds, not alternates). On this route, they are the lines that are
+   * main lines now or were last, not the ones that a sportsbook opened with. If a spread opened at
+   * `-3.5` and moved to `-1.5`, you get the first price recorded for `-1.5`. For the opening
+   * spread and total, see [the
+   * guide](https://docs.therundown.io/guides/historical-odds#the-opening-and-closing-spread-and-total).
+   * Default: false.
    */
   mainLine?: boolean;
   /**
-   * Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed
-   * historical snapshots; an event can remain when no prices match. Default: false.
+   * `true` leaves closed prices out. `false` or no value keeps them. Every other value, such as
+   * `0` or `no`, leaves them out too. A game stays in the answer even when none of its prices is
+   * left, for example after it has finished. Default: false.
    */
   hideClosed?: boolean;
 }
@@ -507,11 +497,9 @@ export interface EventsOpenersForEventParams {
 /** Query parameters for `client.events.closingForEvent()`. */
 export interface EventsClosingForEventParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -522,20 +510,22 @@ export interface EventsClosingForEventParams {
    */
   marketIds?: IdList;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Only return main lines (primary odds, not alternates). On opening and closing endpoints, this
-   * selects main lines in the snapshot. Use history to follow which line was main at each
-   * timestamp. Default: false.
+   * Select main lines (primary odds, not alternates). On this route, they are the last main lines
+   * before the sportsbook closed the market, with their prices at the scheduled start. Spreads,
+   * totals and team totals of games before September 8, 2026 have no saved main line. Default:
+   * false.
    */
   mainLine?: boolean;
   /**
-   * Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed
-   * historical snapshots; an event can remain when no prices match. Default: false.
+   * `true` leaves closed prices out. `false` or no value keeps them. Every other value, such as
+   * `0` or `no`, leaves them out too. A game stays in the answer even when none of its prices is
+   * left, for example after it has finished. Default: false.
    */
   hideClosed?: boolean;
 }
@@ -543,22 +533,21 @@ export interface EventsClosingForEventParams {
 /** Query parameters for `client.events.bestLine()`. */
 export interface EventsBestLineParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Period name to compare. Unknown names fall back to period_full_game. Default:
-   * period_full_game.
+   * The period to compare, for example `period_first_half`. An unknown name counts as
+   * `period_full_game`. For a game in progress, send a live period such as
+   * `period_live_full_game`. Default: period_full_game.
    */
   period?: Period;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
 }
@@ -566,9 +555,9 @@ export interface EventsBestLineParams {
 /** Query parameters for `client.events.plays()`. */
 export interface EventsPlaysParams {
   /**
-   * Number of plays to return. The most recent plays are selected (with `after_sequence`, the
-   * oldest plays after the cursor), then returned in ascending `sequence` order. Values above 500
-   * are capped. Default: 50.
+   * How many plays to return, 50 by default. You get the newest plays, or with `after_sequence`
+   * the first ones after that play, always in ascending order of `sequence`. A value above 500
+   * counts as 500.
    */
   limit?: number;
   /**
@@ -597,9 +586,9 @@ export interface EventsDeltaParams {
   /** Filter by sport ID. */
   sportId?: number;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
@@ -614,38 +603,31 @@ export interface EventsDeltaParams {
 /** Query parameters for `client.markets.list()`. */
 export interface MarketsListParams {
   /**
-   * Optional comma-separated class filter. Accepted tokens: core, prop, future, special. Tokens
-   * are trimmed, case-sensitive and deduplicated; blank tokens are ignored. An empty or
-   * whitespace-only value is absent. Values within this filter combine with OR; different filters
-   * combine with AND. An unknown token returns 400.
+   * Values, in lower case: `core`, `prop`, `future`, `special`. With several, a market needs one
+   * of them. With a second filter, it has to match both. An unknown value returns `400`.
    */
   class?: StringList;
   /**
-   * Optional comma-separated family filter. Accepted tokens: moneyline, spread, total, team_total,
-   * player_ou, winning_margin, outright_winner, top_scorer, win_total, top_n_finish, make_cut,
-   * exact_result, other. Tokens are trimmed, case-sensitive and deduplicated; blank tokens are
-   * ignored. An empty or whitespace-only value is absent. Values combine with OR, and filters
-   * combine with AND. An unknown token returns 400.
+   * Values, in lower case: `moneyline`, `spread`, `total`, `team_total`, `player_ou`,
+   * `winning_margin`, `outright_winner`, `top_scorer`, `win_total`, `top_n_finish`, `make_cut`,
+   * `exact_result`, `other`. With several, a market needs one of them. With a second filter, it
+   * has to match both. An unknown value returns `400`.
    */
   family?: StringList;
   /**
-   * Optional comma-separated scope filter. Accepted tokens: game, team, player, competition.
-   * Tokens are trimmed, case-sensitive and deduplicated; blank tokens are ignored. An empty or
-   * whitespace-only value is absent. Values combine with OR, and filters combine with AND. An
-   * unknown token returns 400. Definitions without a recorded scope are excluded when this filter
-   * is active.
+   * Values, in lower case: `game`, `team`, `player`, `competition`. With several, a market needs
+   * one of them. With a second filter, it has to match both. An unknown value returns `400`.
+   * Markets without a scope are left out.
    */
   scope?: StringList;
   /**
-   * Optional comma-separated settlement filter. Accepted tokens: event, tournament, season. Tokens
-   * are trimmed, case-sensitive and deduplicated; blank tokens are ignored. An empty or
-   * whitespace-only value is absent. Values combine with OR, and filters combine with AND. An
-   * unknown token returns 400.
+   * Values, in lower case: `event`, `tournament`, `season`. With several, a market needs one of
+   * them. With a second filter, it has to match both. An unknown value returns `400`.
    */
   settlement?: StringList;
   /**
-   * One positive sport ID between 1 and 4294967295. Unknown valid IDs return an empty list;
-   * invalid IDs return 400.
+   * One sport ID. A sport that doesn't exist returns an empty list. `0`, a negative number, or
+   * text returns `400`.
    */
   sportId?: number;
 }
@@ -653,31 +635,26 @@ export interface MarketsListParams {
 /** Query parameters for `client.markets.available()`. */
 export interface MarketsAvailableParams {
   /**
-   * Market IDs to filter. Omit or leave blank to return all otherwise available market
-   * definitions. Limit 12 nonblank, trimmed entries per request; duplicates count toward this
-   * limit. More than 12 returns HTTP 400.
+   * Market IDs, at most 12, and a repeated ID counts each time. More than 12 return `400`. Without
+   * it, you get all markets.
    */
   marketIds?: IdList;
-  /** Sportsbook/affiliate IDs to filter. */
+  /** Sportsbook IDs. Lists only markets that one of them has. */
   affiliateIds?: IdList;
-  /**
-   * Canonical participant IDs. An absent value leaves the participant filter unset; the listing
-   * parses at most 99 IDs.
-   */
+  /** Comma-separated `participant_id` values, for example of players. Only the first 99 count. */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
-   * and result work too. Other values are treated as no type filter.
+   * Only teams, players, or results: `TYPE_TEAM`, `TYPE_PLAYER`, or `TYPE_RESULT`. The short forms
+   * `team`, `player`, and `result` work too. Other values are ignored.
    */
   participantType?: ParticipantType;
   /**
-   * Set to 1 or true to omit definitions without matching open prices; omitted or other values
-   * include closed-market definitions.
+   * Set to `true` or `1` to list only markets that have an open price. Other values are ignored.
    */
   hideClosedMarkets?: boolean;
   /**
-   * Set to 1 to add event_count, open_event_count and book_count to each market definition.
-   * Omitted and all other values keep the legacy response shape.
+   * Set to `1` to add `event_count`, `open_event_count`, and `book_count` to each market. Other
+   * values are ignored, `true` too.
    */
   includeCounts?: boolean;
   /**
@@ -693,31 +670,26 @@ export interface MarketsAvailableParams {
 /** Query parameters for `client.markets.availableByDate()`. */
 export interface MarketsAvailableByDateParams {
   /**
-   * Market IDs to filter. Omit or leave blank to return all otherwise available market
-   * definitions. Limit 12 nonblank, trimmed entries per request; duplicates count toward this
-   * limit. More than 12 returns HTTP 400.
+   * Market IDs, at most 12, and a repeated ID counts each time. More than 12 return `400`. Without
+   * it, you get all markets.
    */
   marketIds?: IdList;
-  /** Sportsbook/affiliate IDs to filter. */
+  /** Sportsbook IDs. Lists only markets that one of them has. */
   affiliateIds?: IdList;
-  /**
-   * Canonical participant IDs. An absent value leaves the participant filter unset; the listing
-   * parses at most 99 IDs.
-   */
+  /** Comma-separated `participant_id` values, for example of players. Only the first 99 count. */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
-   * and result work too. Other values are treated as no type filter.
+   * Only teams, players, or results: `TYPE_TEAM`, `TYPE_PLAYER`, or `TYPE_RESULT`. The short forms
+   * `team`, `player`, and `result` work too. Other values are ignored.
    */
   participantType?: ParticipantType;
   /**
-   * Set to 1 or true to omit definitions without matching open prices; omitted or other values
-   * include closed-market definitions.
+   * Set to `true` or `1` to list only markets that have an open price. Other values are ignored.
    */
   hideClosedMarkets?: boolean;
   /**
-   * Set to 1 to add event_count, open_event_count and book_count to each market definition.
-   * Omitted and all other values keep the legacy response shape.
+   * Set to `1` to add `event_count`, `open_event_count`, and `book_count` to each market. Other
+   * values are ignored, `true` too.
    */
   includeCounts?: boolean;
   /**
@@ -733,60 +705,47 @@ export interface MarketsAvailableByDateParams {
 /** Query parameters for `client.markets.forEvent()`. */
 export interface MarketsForEventParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Optional comma-separated market IDs, trimmed with blank tokens ignored. Omit or leave blank to
-   * return all market definitions available for this event; this endpoint does not use the
-   * event-price endpoint's default market IDs 1,2,3. At most 12 IDs are accepted; more returns
-   * HTTP 400.
+   * Market IDs, at most 12. More than 12 return `400`. Without it, you get all markets of the
+   * game, not only `1,2,3`.
    */
   marketIds?: IdList;
-  /**
-   * Canonical participant IDs. An absent value leaves the participant filter unset; the listing
-   * parses at most 99 IDs.
-   */
+  /** Comma-separated `participant_id` values, for example of players. Only the first 99 count. */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
-   * and result work too. Other values are treated as no type filter.
+   * Only teams, players, or results: `TYPE_TEAM`, `TYPE_PLAYER`, or `TYPE_RESULT`. The short forms
+   * `team`, `player`, and `result` work too. Other values are ignored.
    */
   participantType?: ParticipantType;
-  /**
-   * Optional comma-separated affiliate IDs used to filter the price rows that determine which
-   * market definitions are returned. On this endpoint, 0 is an ordinary filter value, not the
-   * scores-only sentinel used by selected event-odds endpoints.
-   */
+  /** Sportsbook IDs. Lists only markets that one of them has. `0` matches no sportsbook here. */
   affiliateIds?: IdList;
   /**
-   * Omitted, blank, or the case-insensitive exact value false includes definitions with matching
-   * closed-price rows. Any other nonempty value filters to currently open price rows. The value is
-   * not whitespace-trimmed. This event endpoint uses hide_closed, not hide_closed_markets.
+   * `true` lists only markets with an open price. `false` or no value also lists markets whose
+   * prices are closed. Every other value, such as `0` or `no`, works like `true`. On this route,
+   * the name is `hide_closed`, not `hide_closed_markets`.
    */
   hideClosed?: boolean;
   /**
-   * Optional comma-separated catalog class filter: core, prop, future, special. Values are
-   * case-sensitive, trimmed, and blank tokens are ignored. Valid values are OR-combined; class and
-   * family filters combine with AND. Unknown tokens are ignored, and an all-unknown or blank
-   * filter is absent. Uncatalogued markets use class=special for this filter.
+   * Values, in lower case: `core`, `prop`, `future`, `special`. With several, a market needs one
+   * of them. With a second filter, it has to match both. Unknown values are ignored, and if none
+   * is left, the filter has no effect. Markets that aren't classified count as `special`.
    */
   class?: StringList;
   /**
-   * Optional comma-separated catalog family filter: moneyline, spread, total, team_total,
-   * player_ou, winning_margin, outright_winner, top_scorer, win_total, top_n_finish, make_cut,
-   * exact_result, other. Values are case-sensitive, trimmed, and blank tokens are ignored. Valid
-   * values are OR-combined; class and family filters combine with AND. Unknown tokens are ignored,
-   * and an all-unknown or blank filter is absent.
+   * Values, in lower case: `moneyline`, `spread`, `total`, `team_total`, `player_ou`,
+   * `winning_margin`, `outright_winner`, `top_scorer`, `win_total`, `top_n_finish`, `make_cut`,
+   * `exact_result`, `other`. With several, a market needs one of them. With a second filter, it
+   * has to match both. Unknown values are ignored, and if none is left, the filter has no effect.
    */
   family?: StringList;
   /**
-   * Set to 1 to add distinct matching enabled sportsbook coverage in book_count. Omitted or other
-   * values keep the legacy definition response.
+   * Set to `1` to add `book_count` to each market: how many sportsbooks have it. Other values are
+   * ignored, `true` too.
    */
   includeCounts?: boolean;
 }
@@ -794,33 +753,32 @@ export interface MarketsForEventParams {
 /** Query parameters for `client.markets.history()`. */
 export interface MarketsHistoryParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Market IDs to filter. Defaults to `1,2,3`; maximum 12. Filtered literally, so live IDs are not
-   * added automatically; pass `41,42,43,96` for in-play history (for example `1,2,3,41,42,43,96`).
+   * Market IDs, at most 12. The default is `1,2,3`. In-play IDs are not added: for prices from
+   * during the game, send them too, for example `1,2,3,41,42,43,96`.
    */
   marketIds?: IdList;
   /**
-   * Optional comma-separated sportsbook ids, any number. Omitted means every sportsbook your plan
-   * includes; ids your plan does not include are left out. Repeated ids count once. Required with
-   * `main_line=true`, where it takes 1 to 3 ids, for example `19` (DraftKings), `19,23`
-   * (DraftKings and FanDuel), or `19,23,22` (DraftKings, FanDuel, and BetMGM).
+   * Sportsbook IDs, any number of them. Without it, you get every sportsbook in your plan. IDs
+   * outside your plan are left out, and a repeated ID counts once. With `main_line=true`, it is
+   * required and takes one to three IDs, for example `19,23`. If it is then missing, empty, `0`,
+   * or not a number, the answer is `400` with `affiliate_ids is required with main_line=true; pass
+   * 1 to 3 sportsbook ids`.
    */
   affiliateIds?: IdList;
   /**
-   * Inclusive lower timestamp bound in RFC3339. Invalid timestamps are ignored by the current
-   * handler; plan history/data-delay limits still apply.
+   * Only rows from this time on, for example `2026-12-20T18:00:00Z`. A value in another form, a
+   * plain date too, is ignored. The history window and the delay of your plan still apply.
    */
   from?: DateTimeInput;
   /**
-   * Inclusive upper timestamp bound in RFC3339. Invalid timestamps are ignored by the current
-   * handler; plan history/data-delay limits still apply.
+   * Only rows up to this time, for example `2026-12-20T23:00:00Z`. A value in another form, a
+   * plain date too, is ignored. The history window and the delay of your plan still apply.
    */
   to?: DateTimeInput;
   /**
@@ -832,9 +790,9 @@ export interface MarketsHistoryParams {
   limit?: number;
   /**
    * Page token. Leave it out for the first page. While `meta.has_more` is `true`, send the same
-   * request again with `cursor` set to `meta.next_cursor` to read older rows. The token is opaque,
-   * so pass it back unchanged. An invalid token, or one used with a different `main_line` setting,
-   * returns HTTP 400.
+   * request again with `cursor` set to `meta.next_cursor` to read older rows. Send the token back
+   * unchanged. A wrong token, or one from a request with another `main_line` setting, returns
+   * `400`.
    */
   cursor?: string;
   /**
@@ -849,23 +807,20 @@ export interface MarketsHistoryParams {
 /** Query parameters for `client.markets.opening()`. */
 export interface MarketsOpeningParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Market IDs, up to 12. Omit or leave blank for the default `1,2,3`; this endpoint does not use
-   * the sport-aware `1,2,3,563` default of the event price endpoints. More than 12 returns HTTP
-   * 400.
+   * Market IDs, at most 12. More than 12 return `400`. The default is `1,2,3`, also for soccer and
+   * the NHL.
    */
   marketIds?: IdList;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
 }
@@ -873,38 +828,35 @@ export interface MarketsOpeningParams {
 /** Query parameters for `client.markets.lineHistory()`. */
 export interface MarketsLineHistoryParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Filter by the public canonical `participant_id` returned by `GET /api/v2/markets/participants`
-   * for this event and market. For totals (market `3`), use the discovered `TYPE_RESULT` Over or
-   * Under participant ID; do not substitute the participant record `id`.
+   * Only this participant, by its `participant_id` from `GET /api/v2/markets/participants`, not by
+   * the `id` there. For a total (market `3`), it is the ID of Over or of Under.
    */
   participantId?: number;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
-   * URL yourself, send that as `%2B3.5`.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
+   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
    */
   line?: number | string;
   /**
-   * Inclusive lower timestamp bound in RFC3339. Invalid timestamps are ignored by the current
-   * handler; plan history/data-delay limits still apply.
+   * Only rows from this time on, for example `2026-12-20T18:00:00Z`. A value in another form, a
+   * plain date too, is ignored. The history window and the delay of your plan still apply.
    */
   from?: DateTimeInput;
   /**
-   * Inclusive upper timestamp bound in RFC3339. Invalid timestamps are ignored by the current
-   * handler; plan history/data-delay limits still apply.
+   * Only rows up to this time, for example `2026-12-20T23:00:00Z`. A value in another form, a
+   * plain date too, is ignored. The history window and the delay of your plan still apply.
    */
   to?: DateTimeInput;
   /**
@@ -929,21 +881,19 @@ export interface MarketsPriceHistoryParams {
    */
   marketLinePriceIds: IdList;
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Inclusive lower timestamp bound in RFC3339. Invalid timestamps are ignored by the current
-   * handler; plan history/data-delay limits still apply.
+   * Only rows from this time on, for example `2026-12-20T18:00:00Z`. A value in another form, a
+   * plain date too, is ignored. The history window and the delay of your plan still apply.
    */
   from?: DateTimeInput;
   /**
-   * Inclusive upper timestamp bound in RFC3339. Invalid timestamps are ignored by the current
-   * handler; plan history/data-delay limits still apply.
+   * Only rows up to this time, for example `2026-12-20T23:00:00Z`. A value in another form, a
+   * plain date too, is ignored. The history window and the delay of your plan still apply.
    */
   to?: DateTimeInput;
   /**
@@ -954,9 +904,9 @@ export interface MarketsPriceHistoryParams {
    */
   limit?: number;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
@@ -970,18 +920,15 @@ export interface MarketsPriceHistoryParams {
 
 /** Query parameters for `client.markets.participants()`. */
 export interface MarketsParticipantsParams {
-  /** Canonical V2 event ID that scopes participant discovery. */
+  /** The `event_id` of the game, from any list of events. Required. */
   eventId: string;
   /** Market IDs. Defaults to `1,2,3` when omitted. */
   marketIds?: IdList;
-  /**
-   * Canonical participant IDs. An absent value leaves the participant filter unset; the listing
-   * parses at most 99 IDs.
-   */
+  /** Comma-separated `participant_id` values, for example of players. Only the first 99 count. */
   participantIds?: IdList;
   /**
-   * Participant kind filter: TYPE_TEAM, TYPE_PLAYER or TYPE_RESULT. The short forms team, player
-   * and result work too. Other values are treated as no type filter.
+   * Only teams, players, or results: `TYPE_TEAM`, `TYPE_PLAYER`, or `TYPE_RESULT`. The short forms
+   * `team`, `player`, and `result` work too. Other values are ignored.
    */
   participantType?: ParticipantType;
 }
@@ -989,43 +936,41 @@ export interface MarketsParticipantsParams {
 /** Query parameters for `client.markets.delta()`. */
 export interface MarketsDeltaParams {
   /**
-   * Return changes with ID greater than this value. On known zero-delay access, obtain a positive
-   * whole-integer initial cursor from `meta.delta_last_id` in a scoped v2 events snapshot that
-   * explicitly reports `X-Data-Delay-Seconds: 0`. Older cursors are not rejected for age; keep
-   * polling while `meta.has_more` is `true`. Do not use `0` as a fallback.
+   * Required. You get the changes after this ID. To begin, take `meta.delta_last_id` from a V2
+   * list of events whose response has the header `X-Data-Delay-Seconds: 0`. After that, always
+   * send the one from the last answer. While `meta.has_more` is `true`, there is more to read,
+   * even after an empty answer. An ID never gets too old. Do not begin with `0`.
    */
   lastId: number | string;
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Filter by sport ID. A non-integer value returns HTTP 400. With `market_ids` omitted, the sport
-   * also selects the default market set.
+   * One sport ID. Without it, you get the changes of all sports. Text, or a list such as `2,4`,
+   * returns `400`, and `sport_ids` has no effect here. Without `market_ids`, the sport also
+   * decides which markets you get.
    */
   sportId?: number;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Literal comma-separated market-ID filter, up to 12 IDs; more returns HTTP 400. Omit it for the
-   * default `1,2,3`, or `1,2,3,563` for soccer leagues and NHL when `sport_id` is set; the default
-   * does not add in-play IDs. To poll full-game core updates before and during play, include
-   * `1,2,3,41,42,43`; event snapshots expand `1,2,3` to include the in-play IDs.
+   * Market IDs, at most 12. More than 12 return `400`. The default is `1,2,3`, and with the
+   * `sport_id` of a soccer league or the NHL `1,2,3,563`. Unlike lists of events, this route adds
+   * no in-play IDs. For the full game before and during play, send `1,2,3,41,42,43`.
    */
   marketIds?: IdList;
-  /** Filter by event ID. */
+  /** Only changes of this game, by its `event_id`. */
   eventId?: string;
   /**
-   * Maximum returned delta rows. Default 1000; invalid or nonpositive values use 1000 and values
-   * above 5000 are capped.
+   * How many changes to return, 1000 by default. A value above 5000 counts as 5000. A value below
+   * 1, or one that isn't a whole number, counts as 1000.
    */
   limit?: number;
   /**
@@ -1039,166 +984,191 @@ export interface MarketsDeltaParams {
 
 /** Query parameters for `client.odds.bestLine()`. */
 export interface OddsBestLineParams {
-  /** The unique event ID. */
+  /** The `event_id` of the game, from any list of events. Required. */
   eventId: string;
-  /** Market ID to price. */
+  /** The market to compare, by its ID. Required. */
   marketId: number;
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Initial/exact period ID, default 0 (full game). Presence is authoritative: supplying
-   * period_id=0, an empty value, or an invalid value prevents live-twin fallback; empty/invalid
-   * input retains the existing parser default 0. Only when this parameter is omitted, include_live
-   * is not literal false, and the fully filtered original result is empty may the handler retry a
-   * declared live-market twin.
+   * Period of the market. Without it, the route looks at the full game (`0`). A market on a part
+   * of the game needs its own period: for the first-half moneyline (`market_id=4`), send `1`. For
+   * a game in progress, leave `period_id` out: when the route finds no open price, it answers from
+   * the in-play version of the market. With `period_id`, even `0` or an empty value, it looks only
+   * at that period.
    */
   periodId?: number;
   /**
-   * Participant to price. Without it, all participants are ranked together, and `best` can be
+   * Only this team, player, or result. Without it, all are ranked together, and `best` can be
    * either side. On a moneyline that is usually the underdog.
    */
   participantId?: number;
-  /**
-   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
-   * the type.
-   */
+  /** Only teams (`1`), players (`2`), or results (`3`). `0` or no value means all. */
   participantType?: number;
-  /** Exact market participant row to price. */
+  /**
+   * Only this side of the market in this game, by the `market_participant_id` that each price in
+   * the answer has.
+   */
   marketParticipantId?: number;
-  /** Use over or under to rank total-style markets by bettor-favorable line before price. */
+  /**
+   * Which number comes first on a total. Without it, or with `under`, the highest does. With
+   * `over`, the lowest does, so send it when you look for an Over. Between equal numbers, the
+   * better price comes first. It does not filter: prices for both sides come back.
+   */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
-   * URL yourself, send that as `%2B3.5`. Omit to allow main-line ranking.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
+   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Omit to allow main-line
+   * ranking.
    */
   line?: number | string;
-  /** Include alternate and extended lines. Default: false. */
+  /** Set to `true` to compare alternate lines too. Default: false. */
   includeAlternates?: boolean;
-  /** Sportsbook affiliate IDs to include. */
+  /** IDs of the sportsbooks to compare. Without it, you get every sportsbook in your plan. */
   affiliateIds?: IdList;
   /**
-   * Maximum ranked prices to return. Every side of the market counts, so the default of 25 can
-   * leave out sportsbooks. To rank one side, add `participant_id`. To get more rows, raise
-   * `limit`.
+   * How many ranked prices to return, 25 by default. Every side of the market counts, so 25 can
+   * leave out sportsbooks. To rank one side, add `participant_id`. A value above 100 counts as
+   * 100. A value below 1, or one that isn't a whole number, counts as 25.
    */
   limit?: number;
   /**
-   * After the requested market/period yields no eligible prices, allow an automatic retry against
-   * its catalog-declared live market twin only when period_id is entirely absent. Only literal
-   * false disables this retry. Does not combine base and live prices, replace a nonempty base
-   * result, or bypass sportsbook, participant, alternate-line, delay, prop or live-odds
-   * entitlements. Default: true.
+   * Set it to `false` to leave out in-play prices. By default, when the route finds no open price
+   * and the request has no `period_id`, it answers from the in-play version of the market. An
+   * answer never mixes the two. Each price names its own `market_id` and `period_id`, and
+   * `meta.warnings` says when the in-play version was used. The limits of your plan and all other
+   * filters still apply.
    */
   includeLive?: boolean;
 }
 
 /** Query parameters for `client.odds.bestLineForEvent()`. */
 export interface OddsBestLineForEventParams {
-  /** Market ID to price. */
+  /** The market to compare, by its ID. Required. */
   marketId: number;
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Initial/exact period ID, default 0 (full game). Presence is authoritative: supplying
-   * period_id=0, an empty value, or an invalid value prevents live-twin fallback; empty/invalid
-   * input retains the existing parser default 0. Only when this parameter is omitted, include_live
-   * is not literal false, and the fully filtered original result is empty may the handler retry a
-   * declared live-market twin.
+   * Period of the market. Without it, the route looks at the full game (`0`). A market on a part
+   * of the game needs its own period: for the first-half moneyline (`market_id=4`), send `1`. For
+   * a game in progress, leave `period_id` out: when the route finds no open price, it answers from
+   * the in-play version of the market. With `period_id`, even `0` or an empty value, it looks only
+   * at that period.
    */
   periodId?: number;
   /**
-   * Participant to price. Without it, all participants are ranked together, and `best` can be
+   * Only this team, player, or result. Without it, all are ranked together, and `best` can be
    * either side. On a moneyline that is usually the underdog.
    */
   participantId?: number;
-  /**
-   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
-   * the type.
-   */
+  /** Only teams (`1`), players (`2`), or results (`3`). `0` or no value means all. */
   participantType?: number;
-  /** Exact market participant row to price. */
+  /**
+   * Only this side of the market in this game, by the `market_participant_id` that each price in
+   * the answer has.
+   */
   marketParticipantId?: number;
-  /** Use over or under to rank total-style markets by bettor-favorable line before price. */
+  /**
+   * Which number comes first on a total. Without it, or with `under`, the highest does. With
+   * `over`, the lowest does, so send it when you look for an Over. Between equal numbers, the
+   * better price comes first. It does not filter: prices for both sides come back.
+   */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
-   * URL yourself, send that as `%2B3.5`. Omit to allow main-line ranking.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
+   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Omit to allow main-line
+   * ranking.
    */
   line?: number | string;
-  /** Include alternate and extended lines. Default: false. */
+  /** Set to `true` to compare alternate lines too. Default: false. */
   includeAlternates?: boolean;
-  /** Sportsbook affiliate IDs to include. */
+  /** IDs of the sportsbooks to compare. Without it, you get every sportsbook in your plan. */
   affiliateIds?: IdList;
   /**
-   * Maximum ranked prices to return. Every side of the market counts, so the default of 25 can
-   * leave out sportsbooks. To rank one side, add `participant_id`. To get more rows, raise
-   * `limit`.
+   * How many ranked prices to return, 25 by default. Every side of the market counts, so 25 can
+   * leave out sportsbooks. To rank one side, add `participant_id`. A value above 100 counts as
+   * 100. A value below 1, or one that isn't a whole number, counts as 25.
    */
   limit?: number;
   /**
-   * After the requested market/period yields no eligible prices, allow an automatic retry against
-   * its catalog-declared live market twin only when period_id is entirely absent. Only literal
-   * false disables this retry. Does not combine base and live prices, replace a nonempty base
-   * result, or bypass sportsbook, participant, alternate-line, delay, prop or live-odds
-   * entitlements. Default: true.
+   * Set it to `false` to leave out in-play prices. By default, when the route finds no open price
+   * and the request has no `period_id`, it answers from the in-play version of the market. An
+   * answer never mixes the two. Each price names its own `market_id` and `period_id`, and
+   * `meta.warnings` says when the in-play version was used. The limits of your plan and all other
+   * filters still apply.
    */
   includeLive?: boolean;
 }
 
 /** Query parameters for `client.odds.bestLines()`. */
 export interface OddsBestLinesParams {
-  /** Market ID to price. */
+  /** The market to compare, by its ID. Required. */
   marketId: number;
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
-  /** Market period. Defaults to the full-game period. */
-  periodId?: number;
-  /** Optional participant to price across all events on the date. */
-  participantId?: number;
   /**
-   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
-   * the type.
+   * Period of the market. The default, `0`, is the full game. A market on a part of the game needs
+   * its own period: for the first-half moneyline (`market_id=4`), send `1`. For games in progress,
+   * ask for the in-play market with its period, for example `market_id=41` and `period_id=7`.
    */
+  periodId?: number;
+  /** Only this team, player, or result, in every game of the day. */
+  participantId?: number;
+  /** Only teams (`1`), players (`2`), or results (`3`). `0` or no value means all. */
   participantType?: number;
-  /** Exact market participant row to price. */
+  /**
+   * Only this side of the market in this game, by the `market_participant_id` that each price in
+   * the answer has.
+   */
   marketParticipantId?: number;
-  /** Use over or under to rank total-style markets by bettor-favorable line before price. */
+  /**
+   * Which number comes first on a total. Without it, or with `under`, the highest does. With
+   * `over`, the lowest does, so send it when you look for an Over. Between equal numbers, the
+   * better price comes first. It does not filter: prices for both sides come back.
+   */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
-   * URL yourself, send that as `%2B3.5`. Omit to rank main lines by bettor-favorable line, then
-   * price.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
+   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Omit to rank main lines
+   * by bettor-favorable line, then price.
    */
   line?: number | string;
-  /** Include alternate and extended lines in the ranking pool. Default: false. */
+  /** Set to `true` to compare alternate lines too. Default: false. */
   includeAlternates?: boolean;
-  /** Sportsbook affiliate IDs to include. */
+  /** IDs of the sportsbooks to compare. Without it, you get every sportsbook in your plan. */
   affiliateIds?: IdList;
-  /** Include ranked matching prices under each best-line row. Default: false. */
+  /**
+   * Set to `true` to list the next best prices under each row too. `all_limit` sets how many.
+   * Default: false.
+   */
   includeAll?: boolean;
-  /** Maximum ranked prices per best-line row when include_all=true. Default: 5. */
+  /**
+   * How many ranked prices each row lists with `include_all=true`, 5 by default. A value above 25
+   * counts as 25. A value below 1, or one that isn't a whole number, counts as 5.
+   */
   allLimit?: number;
-  /** Maximum raw price rows to inspect before grouping. Default: 10000. */
+  /**
+   * How many prices the route reads before it looks for the best ones, 10000 by default. With a
+   * small number, rows and better prices can be missing. A value above 20000 counts as 20000. A
+   * value below 1, or one that isn't a whole number, counts as 10000.
+   */
   sampleLimit?: number;
-  /** Maximum best-line rows to return. Default: 250. */
+  /**
+   * How many rows to return, 250 by default. A value above 1000 counts as 1000. A value below 1,
+   * or one that isn't a whole number, counts as 250.
+   */
   limit?: number;
   /**
    * Minutes behind UTC for the date boundary. Positive in the United States, negative for time
@@ -1212,144 +1182,140 @@ export interface OddsBestLinesParams {
 
 /** Query parameters for `client.odds.consensus()`. */
 export interface OddsConsensusParams {
-  /** Required event identifier. */
+  /** The `event_id` of the game, from any list of events. Required. */
   eventId: string;
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
-  /** Prematch two-way market ID. Defaults to 1 (moneyline); a live market is rejected. */
+  /**
+   * A pre-match market with two sides. The default is `1`, the moneyline. An in-play market
+   * returns `400`.
+   */
   marketId?: number;
-  /** Period ID; omitted or malformed uses 0 (full game). Default: 0. */
+  /**
+   * Period of the market. Without it, or with an invalid value, the route uses the full game
+   * (`0`). A market on a part of the game needs its own period: for the first-half moneyline
+   * (`market_id=4`), send `1`. Default: 0.
+   */
   periodId?: number;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
-   * URL yourself, send that as `%2B3.5`.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
+   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
    */
   line?: number | string;
   /**
-   * Consider alternate/extended lines when no exact line is specified; malformed values use false.
-   * Default: false.
+   * Set to `true` to look at alternate lines too. Has no effect when you send `line`. Default:
+   * false.
    */
   includeAlternates?: boolean;
   /**
-   * Positive affiliate IDs, intersected with the caller's allowed books. Invalid or blank list
-   * entries are ignored.
+   * IDs of the sportsbooks to use. Without it, you get every sportsbook in your plan. Entries that
+   * are empty or not a number are ignored.
    */
   affiliateIds?: IdList;
-  /** Method to remove sportsbook margin. Unsupported values return 400. Default: power. */
+  /**
+   * How to take the sportsbook's margin out of its prices. An unknown value returns `400`.
+   * Default: power.
+   */
   devig?: DevigMethod;
   /**
-   * Minimum independent books. Missing/invalid/below 3 uses 3; values above 20 are capped at 20.
-   * Default: 3.
+   * How many independent sportsbooks a consensus needs, 3 by default. A value above 20 counts as
+   * 20. A value below 3, or one that isn't a whole number, counts as 3.
    */
   minBooks?: number;
-  /** Include accepted book contributions and excluded-book reasons. Default: true. */
-  includeBooks?: boolean;
   /**
-   * Include exchange-price dislocation cross-checks; exchanges do not vote in the sportsbook core.
+   * Whether to list the sportsbooks that the fair value uses, and why others were left out.
    * Default: true.
    */
+  includeBooks?: boolean;
+  /**
+   * Whether to compare the prices of exchanges with the fair value too. The fair value itself
+   * never uses exchange prices. Default: true.
+   */
   includeExchanges?: boolean;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   participantId?: number;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   participantType?: number;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   marketParticipantId?: number;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   side?: TotalSide;
 }
 
 /** Query parameters for `client.odds.consensusForEvent()`. */
 export interface OddsConsensusForEventParams {
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
-  /** Prematch two-way market ID. Defaults to 1 (moneyline); a live market is rejected. */
+  /**
+   * A pre-match market with two sides. The default is `1`, the moneyline. An in-play market
+   * returns `400`.
+   */
   marketId?: number;
-  /** Period ID; omitted or malformed uses 0 (full game). Default: 0. */
+  /**
+   * Period of the market. Without it, or with an invalid value, the route uses the full game
+   * (`0`). A market on a part of the game needs its own period: for the first-half moneyline
+   * (`market_id=4`), send `1`. Default: 0.
+   */
   periodId?: number;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
-   * URL yourself, send that as `%2B3.5`.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
+   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
    */
   line?: number | string;
   /**
-   * Consider alternate/extended lines when no exact line is specified; malformed values use false.
-   * Default: false.
+   * Set to `true` to look at alternate lines too. Has no effect when you send `line`. Default:
+   * false.
    */
   includeAlternates?: boolean;
   /**
-   * Positive affiliate IDs, intersected with the caller's allowed books. Invalid or blank list
-   * entries are ignored.
+   * IDs of the sportsbooks to use. Without it, you get every sportsbook in your plan. Entries that
+   * are empty or not a number are ignored.
    */
   affiliateIds?: IdList;
-  /** Method to remove sportsbook margin. Unsupported values return 400. Default: power. */
+  /**
+   * How to take the sportsbook's margin out of its prices. An unknown value returns `400`.
+   * Default: power.
+   */
   devig?: DevigMethod;
   /**
-   * Minimum independent books. Missing/invalid/below 3 uses 3; values above 20 are capped at 20.
-   * Default: 3.
+   * How many independent sportsbooks a consensus needs, 3 by default. A value above 20 counts as
+   * 20. A value below 3, or one that isn't a whole number, counts as 3.
    */
   minBooks?: number;
-  /** Include accepted book contributions and excluded-book reasons. Default: true. */
-  includeBooks?: boolean;
   /**
-   * Include exchange-price dislocation cross-checks; exchanges do not vote in the sportsbook core.
+   * Whether to list the sportsbooks that the fair value uses, and why others were left out.
    * Default: true.
    */
+  includeBooks?: boolean;
+  /**
+   * Whether to compare the prices of exchanges with the fair value too. The fair value itself
+   * never uses exchange prices. Default: true.
+   */
   includeExchanges?: boolean;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   participantId?: number;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   participantType?: number;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   marketParticipantId?: number;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   side?: TotalSide;
 }
 
 /** Query parameters for `client.odds.consensusByDate()`. */
 export interface OddsConsensusByDateParams {
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -1360,104 +1326,119 @@ export interface OddsConsensusByDateParams {
    * UTC. Default: 0.
    */
   offset?: number;
-  /** Prematch two-way market ID. Defaults to 1 (moneyline); a live market is rejected. */
+  /**
+   * A pre-match market with two sides. The default is `1`, the moneyline. An in-play market
+   * returns `400`.
+   */
   marketId?: number;
-  /** Period ID; omitted or malformed uses 0 (full game). Default: 0. */
+  /**
+   * Period of the market. Without it, or with an invalid value, the route uses the full game
+   * (`0`). A market on a part of the game needs its own period: for the first-half moneyline
+   * (`market_id=4`), send `1`. Default: 0.
+   */
   periodId?: number;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
-   * URL yourself, send that as `%2B3.5`.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
+   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
    */
   line?: number | string;
   /**
-   * Consider alternate/extended lines when no exact line is specified; malformed values use false.
-   * Default: false.
+   * Set to `true` to look at alternate lines too. Has no effect when you send `line`. Default:
+   * false.
    */
   includeAlternates?: boolean;
   /**
-   * Positive affiliate IDs, intersected with the caller's allowed books. Invalid or blank list
-   * entries are ignored.
+   * IDs of the sportsbooks to use. Without it, you get every sportsbook in your plan. Entries that
+   * are empty or not a number are ignored.
    */
   affiliateIds?: IdList;
-  /** Method to remove sportsbook margin. Unsupported values return 400. Default: power. */
+  /**
+   * How to take the sportsbook's margin out of its prices. An unknown value returns `400`.
+   * Default: power.
+   */
   devig?: DevigMethod;
   /**
-   * Minimum independent books. Missing/invalid/below 3 uses 3; values above 20 are capped at 20.
-   * Default: 3.
+   * How many independent sportsbooks a consensus needs, 3 by default. A value above 20 counts as
+   * 20. A value below 3, or one that isn't a whole number, counts as 3.
    */
   minBooks?: number;
-  /** Include accepted book contributions and excluded-book reasons. Default: false. */
+  /**
+   * Whether to list the sportsbooks that the fair value uses, and why others were left out.
+   * Default: false.
+   */
   includeBooks?: boolean;
   /**
-   * Include exchange-price dislocation cross-checks; exchanges do not vote in the sportsbook core.
-   * Default: true.
+   * Whether to compare the prices of exchanges with the fair value too. The fair value itself
+   * never uses exchange prices. Default: true.
    */
   includeExchanges?: boolean;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   participantId?: number;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   participantType?: number;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   marketParticipantId?: number;
-  /**
-   * Parsed by the shared query helper but ignored for consensus; both opposing sides must be
-   * retained. Do not use this as a consensus selector.
-   */
+  /** Has no effect on this route. A consensus always compares all sides of the market. */
   side?: TotalSide;
   /**
-   * Raw candidate read cap. Missing/invalid/below 1 uses 10000; capped at 20000. Default: 10000.
+   * How many prices the route reads, 10000 by default. With a small number, rows can be missing. A
+   * value above 20000 counts as 20000. A value below 1, or one that isn't a whole number, counts
+   * as 10000.
    */
   sampleLimit?: number;
-  /** Maximum consensus rows. Missing/invalid/below 1 uses 250; capped at 1000. Default: 250. */
+  /**
+   * How many rows to return, 250 by default. A value above 1000 counts as 1000. A value below 1,
+   * or one that isn't a whole number, counts as 250.
+   */
   limit?: number;
 }
 
 /** Query parameters for `client.odds.dislocations()`. */
 export interface OddsDislocationsParams {
-  /** Required event identifier. */
+  /** The `event_id` of the game, from any list of events. Required. */
   eventId: string;
   /**
-   * Odds representation for REST prices (american, decimal, fractional, probability). Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes). `posted_price`
+   * always stays American. `posted_decimal` and `posted_implied_probability` give the same price
+   * in the other two forms.
    */
   oddsFormat?: OddsFormat;
   /**
-   * Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total,
-   * halves/quarters, team totals, player props, and 3-way); live markets are rejected with 400.
+   * A pre-match market. Without it, the route looks at all of them: moneyline, spread, total,
+   * halves, quarters, team totals, player props, and three-way. An in-play market returns `400`.
    */
   marketId?: number;
   /**
-   * Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
-   * are rejected with 400.
+   * The period of the market. `0` is the full game. Without it, the route looks at all pre-match
+   * periods. An in-play period returns `400`.
    */
   periodId?: number;
   /**
    * Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
-   * the other side has another line. Positive spreads need their plus sign, such as `+3.5`. If you
-   * write the URL yourself, send that as `%2B3.5`.
+   * the other side has another line. Positive spreads need their plus sign, such as `+3.5`, and a
+   * pick'em is `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
    */
   line?: number | string;
-  /** Consider alternate/extended lines when no exact line is specified. Default: false. */
+  /**
+   * Set to `true` to look at alternate lines too. Has no effect when you send `line`. Default:
+   * false.
+   */
   includeAlternates?: boolean;
   /**
-   * Positive affiliate IDs. Keeps only the rows of these venues. Fair value is still priced from
-   * every eligible sportsbook, so one exchange alone returns its rows.
+   * Sportsbook IDs. Keeps only the rows of these sportsbooks and exchanges. The fair value still
+   * comes from every eligible sportsbook, so you can ask for one exchange alone.
    */
   affiliateIds?: IdList;
-  /** Target venue class to score against sportsbook fair consensus. Defaults to exchange. */
+  /**
+   * Whose prices to compare with the fair value: `exchange` (default), `sportsbook`, or `all`. An
+   * unknown value returns `400`.
+   */
   venueType?: VenueType;
   /**
-   * Minimum positive probability dislocation in basis points (non-negative integer). Defaults to
-   * 50.
+   * The smallest difference in probability to list, in hundredths of a percentage point: `50`, the
+   * default, is half a percentage point. Takes whole numbers from 0; anything else returns `400`.
    */
   minEdgeBps?: number;
   /**
@@ -1466,18 +1447,25 @@ export interface OddsDislocationsParams {
    * get their rows. Sportsbook rows are not filtered. Defaults to 100.
    */
   minLiquidityUsd?: number;
-  /** Ranking order for returned dislocations. Defaults to edge (dislocation_bps descending). */
+  /**
+   * What comes first: the largest difference (`edge`, the default), the highest expected value
+   * (`ev`), or the highest estimated profit (`profit`). An unknown value returns `400`.
+   */
   sort?: DislocationSort;
-  /** Method to remove sportsbook margin. Unsupported values return 400. Default: power. */
+  /**
+   * How to take the sportsbook's margin out of its prices. An unknown value returns `400`.
+   * Default: power.
+   */
   devig?: DevigMethod;
   /**
-   * Minimum independent books required for consensus. Missing/invalid/below 3 uses 3; values above
-   * 20 are capped at 20. Default: 3.
+   * How many independent sportsbooks a consensus needs, 3 by default. A value above 20 counts as
+   * 20. A value below 3, or one that isn't a whole number, counts as 3.
    */
   minBooks?: number;
   /**
-   * Maximum dislocation rows to return. Missing/invalid/below 1 uses 250; capped at 1000.
-   * `meta.as_of` is the newest of all matching rows, also the ones past the limit. Default: 250.
+   * How many rows to return, 250 by default. A value above 1000 counts as 1000. A value below 1,
+   * or one that isn't a whole number, counts as 250. `meta.as_of` is the newest of all matching
+   * rows, also the ones past the limit.
    */
   limit?: number;
 }
@@ -1485,36 +1473,48 @@ export interface OddsDislocationsParams {
 /** Query parameters for `client.odds.dislocationsForEvent()`. */
 export interface OddsDislocationsForEventParams {
   /**
-   * Odds representation for REST prices (american, decimal, fractional, probability). Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes). `posted_price`
+   * always stays American. `posted_decimal` and `posted_implied_probability` give the same price
+   * in the other two forms.
    */
   oddsFormat?: OddsFormat;
   /**
-   * Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total,
-   * halves/quarters, team totals, player props, and 3-way); live markets return 400.
+   * A pre-match market. Without it, the route looks at all of them: moneyline, spread, total,
+   * halves, quarters, team totals, player props, and three-way. An in-play market returns `400`.
    */
   marketId?: number;
   /**
-   * Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
-   * return 400.
+   * The period of the market. `0` is the full game. Without it, the route looks at all pre-match
+   * periods. An in-play period returns `400`.
    */
   periodId?: number;
   /**
    * Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
-   * the other side has another line. Positive spreads need their plus sign, such as `+3.5`. If you
-   * write the URL yourself, send that as `%2B3.5`.
+   * the other side has another line. Positive spreads need their plus sign, such as `+3.5`, and a
+   * pick'em is `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
    */
   line?: number | string;
-  /** Consider alternate/extended lines when no exact line is specified. Default: false. */
+  /**
+   * Set to `true` to look at alternate lines too. Has no effect when you send `line`. Default:
+   * false.
+   */
   includeAlternates?: boolean;
   /**
-   * Positive affiliate IDs. Keeps only the rows of these venues. Fair value is still priced from
-   * every eligible sportsbook, so one exchange alone returns its rows.
+   * Sportsbook IDs. Keeps only the rows of these sportsbooks and exchanges. The fair value still
+   * comes from every eligible sportsbook, so you can ask for one exchange alone.
    */
   affiliateIds?: IdList;
-  /** Target venue class to score against sportsbook fair consensus. Defaults to exchange. */
+  /**
+   * Whose prices to compare with the fair value: `exchange` (default), `sportsbook`, or `all`. An
+   * unknown value returns `400`.
+   */
   venueType?: VenueType;
-  /** Minimum positive probability dislocation in basis points. Defaults to 50. */
+  /**
+   * The smallest difference in probability to list, in hundredths of a percentage point: `50`, the
+   * default, is half a percentage point. Takes whole numbers from 0; anything else returns `400`.
+   */
   minEdgeBps?: number;
   /**
    * Minimum `liquidity_usd` for exchange rows. With a value above `0`, exchange rows below it or
@@ -1522,15 +1522,25 @@ export interface OddsDislocationsForEventParams {
    * get their rows. Sportsbook rows are not filtered. Defaults to 100.
    */
   minLiquidityUsd?: number;
-  /** Ranking order for returned dislocations (edge, ev, profit). Defaults to edge. */
+  /**
+   * What comes first: the largest difference (`edge`, the default), the highest expected value
+   * (`ev`), or the highest estimated profit (`profit`). An unknown value returns `400`.
+   */
   sort?: DislocationSort;
-  /** Method to remove sportsbook margin. Default: power. */
+  /**
+   * How to take the sportsbook's margin out of its prices. An unknown value returns `400`.
+   * Default: power.
+   */
   devig?: DevigMethod;
-  /** Minimum independent books required for consensus (3..20). Defaults to 3. */
+  /**
+   * How many independent sportsbooks a consensus needs, 3 by default. A value above 20 counts as
+   * 20. A value below 3, or one that isn't a whole number, counts as 3.
+   */
   minBooks?: number;
   /**
-   * Maximum dislocation rows to return (1..1000). Defaults to 250. `meta.as_of` is the newest of
-   * all matching rows, also the ones past the limit.
+   * How many rows to return, 250 by default. A value above 1000 counts as 1000. A value below 1,
+   * or one that isn't a whole number, counts as 250. `meta.as_of` is the newest of all matching
+   * rows, also the ones past the limit.
    */
   limit?: number;
 }
@@ -1546,36 +1556,48 @@ export interface OddsDislocationsByDateParams {
    */
   offset?: number;
   /**
-   * Odds representation for REST prices (american, decimal, fractional, probability). Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes). `posted_price`
+   * always stays American. `posted_decimal` and `posted_implied_probability` give the same price
+   * in the other two forms.
    */
   oddsFormat?: OddsFormat;
   /**
-   * Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total,
-   * halves/quarters, team totals, player props, and 3-way); live markets return 400.
+   * A pre-match market. Without it, the route looks at all of them: moneyline, spread, total,
+   * halves, quarters, team totals, player props, and three-way. An in-play market returns `400`.
    */
   marketId?: number;
   /**
-   * Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods
-   * return 400.
+   * The period of the market. `0` is the full game. Without it, the route looks at all pre-match
+   * periods. An in-play period returns `400`.
    */
   periodId?: number;
   /**
    * Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
-   * the other side has another line. Positive spreads need their plus sign, such as `+3.5`. If you
-   * write the URL yourself, send that as `%2B3.5`.
+   * the other side has another line. Positive spreads need their plus sign, such as `+3.5`, and a
+   * pick'em is `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
    */
   line?: number | string;
-  /** Consider alternate/extended lines when no exact line is specified. Default: false. */
+  /**
+   * Set to `true` to look at alternate lines too. Has no effect when you send `line`. Default:
+   * false.
+   */
   includeAlternates?: boolean;
   /**
-   * Positive affiliate IDs. Keeps only the rows of these venues. Fair value is still priced from
-   * every eligible sportsbook, so one exchange alone returns its rows.
+   * Sportsbook IDs. Keeps only the rows of these sportsbooks and exchanges. The fair value still
+   * comes from every eligible sportsbook, so you can ask for one exchange alone.
    */
   affiliateIds?: IdList;
-  /** Target venue class to score against sportsbook fair consensus. Defaults to exchange. */
+  /**
+   * Whose prices to compare with the fair value: `exchange` (default), `sportsbook`, or `all`. An
+   * unknown value returns `400`.
+   */
   venueType?: VenueType;
-  /** Minimum positive probability dislocation in basis points. Defaults to 50. */
+  /**
+   * The smallest difference in probability to list, in hundredths of a percentage point: `50`, the
+   * default, is half a percentage point. Takes whole numbers from 0; anything else returns `400`.
+   */
   minEdgeBps?: number;
   /**
    * Minimum `liquidity_usd` for exchange rows. With a value above `0`, exchange rows below it or
@@ -1583,35 +1605,44 @@ export interface OddsDislocationsByDateParams {
    * get their rows. Sportsbook rows are not filtered. Defaults to 100.
    */
   minLiquidityUsd?: number;
-  /** Ranking order for returned dislocations (edge, ev, profit). Defaults to edge. */
+  /**
+   * What comes first: the largest difference (`edge`, the default), the highest expected value
+   * (`ev`), or the highest estimated profit (`profit`). An unknown value returns `400`.
+   */
   sort?: DislocationSort;
-  /** Method to remove sportsbook margin. Default: power. */
+  /**
+   * How to take the sportsbook's margin out of its prices. An unknown value returns `400`.
+   * Default: power.
+   */
   devig?: DevigMethod;
-  /** Minimum independent books required for consensus (3..20). Defaults to 3. */
+  /**
+   * How many independent sportsbooks a consensus needs, 3 by default. A value above 20 counts as
+   * 20. A value below 3, or one that isn't a whole number, counts as 3.
+   */
   minBooks?: number;
   /** Has no effect on this route. Use `limit` to cap the number of rows. */
   sampleLimit?: number;
   /**
-   * Maximum dislocation rows to return (1..1000). Defaults to 250. `meta.as_of` is the newest of
-   * all matching rows, also the ones past the limit.
+   * How many rows to return, 250 by default. A value above 1000 counts as 1000. A value below 1,
+   * or one that isn't a whole number, counts as 250. `meta.as_of` is the newest of all matching
+   * rows, also the ones past the limit.
    */
   limit?: number;
 }
 
 /** Query parameters for `client.odds.steamers()`. */
 export interface OddsSteamersParams {
-  /** Required positive sport or league ID. */
+  /** The sport ID. Required. */
   sportId: number;
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Event date as YYYY-MM-DD or Unix epoch timestamp. Omit for today, interpreted with offset.
+   * The day, as `YYYY-MM-DD`. Without it, you get today. `offset` sets when the day begins.
+   * Without `offset`, it begins at midnight UTC.
    */
   date?: string;
   /**
@@ -1623,18 +1654,18 @@ export interface OddsSteamersParams {
    */
   offset?: number;
   /**
-   * Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
-   * A busy sport reaches the limit of 5,000 prices sooner. Default: 5.
+   * How many minutes to look back, 5 by default. A value above 120 counts as 120. A value below 1,
+   * or one that isn't a whole number, counts as 5.
    */
   windowMinutes?: number;
   /**
-   * Positive affiliate IDs, intersected with the caller's allowed books. Invalid or blank list
-   * entries are ignored.
+   * IDs of the sportsbooks to use. Without it, you get every sportsbook in your plan. Entries that
+   * are empty or not a number are ignored.
    */
   affiliateIds?: IdList;
   /**
-   * Maximum returned rows. Omitted, malformed or below 1 uses 25; values above 100 are capped at
-   * 100. Default: 25.
+   * How many rows to return, 25 by default. A value above 100 counts as 100. A value below 1, or
+   * one that isn't a whole number, counts as 25.
    */
   limit?: number;
 }
@@ -1642,11 +1673,9 @@ export interface OddsSteamersParams {
 /** Query parameters for `client.odds.steamersByDate()`. */
 export interface OddsSteamersByDateParams {
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -1658,38 +1687,37 @@ export interface OddsSteamersByDateParams {
    */
   offset?: number;
   /**
-   * Lookback in minutes. Omitted, malformed or below 1 uses 5; values above 120 are capped at 120.
-   * A busy sport reaches the limit of 5,000 prices sooner. Default: 5.
+   * How many minutes to look back, 5 by default. A value above 120 counts as 120. A value below 1,
+   * or one that isn't a whole number, counts as 5.
    */
   windowMinutes?: number;
   /**
-   * Positive affiliate IDs, intersected with the caller's allowed books. Invalid or blank list
-   * entries are ignored.
+   * IDs of the sportsbooks to use. Without it, you get every sportsbook in your plan. Entries that
+   * are empty or not a number are ignored.
    */
   affiliateIds?: IdList;
   /**
-   * Maximum returned rows. Omitted, malformed or below 1 uses 25; values above 100 are capped at
-   * 100. Default: 25.
+   * How many rows to return, 25 by default. A value above 100 counts as 100. A value below 1, or
+   * one that isn't a whole number, counts as 25.
    */
   limit?: number;
 }
 
 /** Query parameters for `client.odds.outliers()`. */
 export interface OddsOutliersParams {
-  /** Required positive sport or league ID. */
+  /** The sport ID. Required. */
   sportId: number;
-  /** Required positive affiliate ID of the target book to compare with its peers. */
+  /** The sportsbook whose prices you want to compare with the others, by its ID. Required. */
   affiliateId: number;
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Event date as YYYY-MM-DD or Unix epoch timestamp. Omit for today, interpreted with offset.
+   * The day, as `YYYY-MM-DD`. Without it, you get today. `offset` sets when the day begins.
+   * Without `offset`, it begins at midnight UTC.
    */
   date?: string;
   /**
@@ -1701,71 +1729,75 @@ export interface OddsOutliersParams {
    */
   offset?: number;
   /**
-   * Optional positive market ID. When supplied, period/participant/line/side/include_alternates
-   * filters below apply.
+   * The market to look at, by its ID. Without it, the route looks at all markets, alternate lines
+   * included, and the filters for period, participant, and line have no effect.
    */
   marketId?: number;
   /**
-   * Period ID; omitted or malformed uses 0 (full game). Applied only when market_id is supplied.
-   * Default: 0.
+   * Period of the market, used only with `market_id`. Without it, or with an invalid value, the
+   * route uses the full game (`0`). A market on a part of the game needs its own period: for the
+   * first-half moneyline (`market_id=4`), send `1`. Default: 0.
    */
   periodId?: number;
   /**
-   * Optional exact participant ID. 0 or omission does not restrict participant. Applied only when
-   * market_id is supplied.
+   * Only this team, player, or result. `0` or no value means all. Works only with `market_id`.
    */
   participantId?: number;
   /**
-   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
-   * the type. Applied only when market_id is supplied.
+   * Only teams (`1`), players (`2`), or results (`3`). `0` or no value means all. Works only with
+   * `market_id`.
    */
   participantType?: number;
-  /** Optional exact market participant ID. Applied only when market_id is supplied. */
-  marketParticipantId?: number;
   /**
-   * Use over or under to rank total lines from the bettor's perspective; omit for price-only
-   * selection. Applied only when market_id is supplied.
+   * Only this side of the market in one game, by its `market_participant_id`. Works only with
+   * `market_id`.
    */
+  marketParticipantId?: number;
+  /** Has no effect on this route. */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
-   * URL yourself, send that as `%2B3.5`. Applied only when market_id is supplied.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
+   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Applied only when
+   * market_id is supplied.
    */
   line?: number | string;
   /**
-   * Consider alternate/extended lines when no exact line is specified; malformed values use false.
-   * Applied only when market_id is supplied. Default: false.
+   * Set to `true` to look at alternate lines too. Works only with `market_id`: without it, they
+   * are always included. Has no effect when you send `line`. Default: false.
    */
   includeAlternates?: boolean;
   /**
-   * Positive affiliate IDs, intersected with the caller's allowed books. Invalid or blank list
-   * entries are ignored.
+   * IDs of the sportsbooks to use. Without it, you get every sportsbook in your plan. Entries that
+   * are empty or not a number are ignored.
    */
   affiliateIds?: IdList;
-  /** Minimum eligible peer prices. Omitted, malformed or below 1 uses 2. Default: 2. */
+  /**
+   * How many other sportsbooks need a price, 2 by default. A value below 1, or one that isn't a
+   * whole number, counts as 2. With only two, one odd price moves the average a lot, and such rows
+   * often come first. Send 5 or more for a steadier comparison.
+   */
   minPeers?: number;
   /**
-   * Maximum target-book candidates read before ranking. Omitted, malformed or below 1 uses 1000;
-   * capped at 5000. Default: 1000.
+   * How many prices of the sportsbook the route reads before it ranks them, 1000 by default. With
+   * a small number, rows can be missing. A value above 5000 counts as 5000. A value below 1, or
+   * one that isn't a whole number, counts as 1000.
    */
   sampleLimit?: number;
   /**
-   * Maximum returned rows. Omitted, malformed or below 1 uses 25; values above 100 are capped at
-   * 100. Default: 25.
+   * How many rows to return, 25 by default. A value above 100 counts as 100. A value below 1, or
+   * one that isn't a whole number, counts as 25.
    */
   limit?: number;
 }
 
 /** Query parameters for `client.odds.outliersByDate()`. */
 export interface OddsOutliersByDateParams {
-  /** Required positive affiliate ID of the target book to compare with its peers. */
+  /** The sportsbook whose prices you want to compare with the others, by its ID. Required. */
   affiliateId: number;
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -1777,57 +1809,63 @@ export interface OddsOutliersByDateParams {
    */
   offset?: number;
   /**
-   * Optional positive market ID. When supplied, period/participant/line/side/include_alternates
-   * filters below apply.
+   * The market to look at, by its ID. Without it, the route looks at all markets, alternate lines
+   * included, and the filters for period, participant, and line have no effect.
    */
   marketId?: number;
   /**
-   * Period ID; omitted or malformed uses 0 (full game). Applied only when market_id is supplied.
-   * Default: 0.
+   * Period of the market, used only with `market_id`. Without it, or with an invalid value, the
+   * route uses the full game (`0`). A market on a part of the game needs its own period: for the
+   * first-half moneyline (`market_id=4`), send `1`. Default: 0.
    */
   periodId?: number;
   /**
-   * Optional exact participant ID. 0 or omission does not restrict participant. Applied only when
-   * market_id is supplied.
+   * Only this team, player, or result. `0` or no value means all. Works only with `market_id`.
    */
   participantId?: number;
   /**
-   * Numeric participant type: `1` team, `2` player, `3` result. `0` or omission does not restrict
-   * the type. Applied only when market_id is supplied.
+   * Only teams (`1`), players (`2`), or results (`3`). `0` or no value means all. Works only with
+   * `market_id`.
    */
   participantType?: number;
-  /** Optional exact market participant ID. Applied only when market_id is supplied. */
-  marketParticipantId?: number;
   /**
-   * Use over or under to rank total lines from the bettor's perspective; omit for price-only
-   * selection. Applied only when market_id is supplied.
+   * Only this side of the market in one game, by its `market_participant_id`. Works only with
+   * `market_id`.
    */
+  marketParticipantId?: number;
+  /** Has no effect on this route. */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`. If you write the
-   * URL yourself, send that as `%2B3.5`. Applied only when market_id is supplied.
+   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
+   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Applied only when
+   * market_id is supplied.
    */
   line?: number | string;
   /**
-   * Consider alternate/extended lines when no exact line is specified; malformed values use false.
-   * Applied only when market_id is supplied. Default: false.
+   * Set to `true` to look at alternate lines too. Works only with `market_id`: without it, they
+   * are always included. Has no effect when you send `line`. Default: false.
    */
   includeAlternates?: boolean;
   /**
-   * Positive affiliate IDs, intersected with the caller's allowed books. Invalid or blank list
-   * entries are ignored.
+   * IDs of the sportsbooks to use. Without it, you get every sportsbook in your plan. Entries that
+   * are empty or not a number are ignored.
    */
   affiliateIds?: IdList;
-  /** Minimum eligible peer prices. Omitted, malformed or below 1 uses 2. Default: 2. */
+  /**
+   * How many other sportsbooks need a price, 2 by default. A value below 1, or one that isn't a
+   * whole number, counts as 2. With only two, one odd price moves the average a lot, and such rows
+   * often come first. Send 5 or more for a steadier comparison.
+   */
   minPeers?: number;
   /**
-   * Maximum target-book candidates read before ranking. Omitted, malformed or below 1 uses 1000;
-   * capped at 5000. Default: 1000.
+   * How many prices of the sportsbook the route reads before it ranks them, 1000 by default. With
+   * a small number, rows can be missing. A value above 5000 counts as 5000. A value below 1, or
+   * one that isn't a whole number, counts as 1000.
    */
   sampleLimit?: number;
   /**
-   * Maximum returned rows. Omitted, malformed or below 1 uses 25; values above 100 are capped at
-   * 100. Default: 25.
+   * How many rows to return, 25 by default. A value above 100 counts as 100. A value below 1, or
+   * one that isn't a whole number, counts as 25.
    */
   limit?: number;
 }
@@ -1835,8 +1873,8 @@ export interface OddsOutliersByDateParams {
 /** Query parameters for `client.odds.parlayBook()`. */
 export interface OddsParlayBookParams {
   /**
-   * Additional comma-separated affiliate filter read by the shared access filter. Intersects body
-   * affiliate_ids and plan-allowed books; omit to use only body/plan filters.
+   * Sportsbook IDs. You rarely need it, because the request body has `affiliate_ids` too. If you
+   * send both, only sportsbooks in both lists count.
    */
   affiliateIds?: IdList;
 }
@@ -1844,8 +1882,8 @@ export interface OddsParlayBookParams {
 /** Query parameters for `client.odds.bestParlayBook()`. */
 export interface OddsBestParlayBookParams {
   /**
-   * Additional comma-separated affiliate filter read by the shared access filter. Intersects body
-   * affiliate_ids and plan-allowed books; omit to use only body/plan filters.
+   * Sportsbook IDs. You rarely need it, because the request body has `affiliate_ids` too. If you
+   * send both, only sportsbooks in both lists count.
    */
   affiliateIds?: IdList;
 }
@@ -1853,23 +1891,22 @@ export interface OddsBestParlayBookParams {
 /** Query parameters for `client.futures.list()`. */
 export interface FuturesListParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Start of the window. A competition is returned when its `settle_by` is at or after this, i.e.
-   * it has not finished yet. RFC3339 timestamp or `YYYY-MM-DD`; date-only values use the `offset`
-   * timezone.
+   * Start of the period, as a time such as `2026-12-20T18:00:00Z` or as `YYYY-MM-DD` (then
+   * `offset` sets when the day begins). You get the competitions whose `settle_by` is at or after
+   * it. The default is now. With `include_settled=true`, or with a `to` in the past, there is no
+   * start by default.
    */
   from?: string;
   /**
-   * End of the window. A competition is returned when its `event_date` (start) is at or before
-   * this. RFC3339 timestamp or `YYYY-MM-DD`, inclusive; date-only values use the `offset`
-   * timezone. Unbounded when omitted.
+   * End of the period, as a time or as `YYYY-MM-DD` (then the whole day counts, and `offset` sets
+   * when it begins). You get the competitions whose `event_date`, their start, is at or before it.
+   * Without it, there is no end.
    */
   to?: string;
   /**
@@ -1880,47 +1917,45 @@ export interface FuturesListParams {
    * UTC. Default: 0.
    */
   offset?: number;
-  /** Maximum events returned per page (values above 200 are clamped to 200). Default: 50. */
+  /**
+   * Futures on one page, 50 by default. A value above 200 counts as 200. `0`, a negative number,
+   * or a value that isn't a whole number returns `400`.
+   */
   limit?: number;
   /**
-   * Opaque keyset page token. Pass `meta.next_cursor` from the previous response verbatim; omit
-   * for the first page. Do not parse or construct the token.
+   * Page token. Leave it out for the first page. For the next one, send `meta.next_cursor` of the
+   * last answer unchanged.
    */
   cursor?: string;
   /**
-   * Set to `true` to include settled markets (with their graded `settlement` entries) and terminal
-   * (finished/canceled) competition events. Also lifts the default `from=now`, so settled history
-   * is reachable: add explicit `from`/`to` bounds to scope it.
+   * Set to `true`, in lower case, to get settled markets too, with the result in `settlement`, and
+   * competitions that are finished or canceled. The list then has no start by default, so limit it
+   * with `from` and `to`.
    */
   includeSettled?: boolean;
   /**
-   * Market IDs, intersected with the future-class market set (1141 = Tournament Winner on every
-   * futures sport). `GET /api/v2/markets?class=future` lists the whole set. When omitted, all
-   * future-class markets are returned. Game-market IDs match no markets here (events still return,
-   * with empty markets arrays).
+   * IDs of futures markets, for example `1141`, the tournament winner. `GET
+   * /api/v2/markets?class=future` lists them all. Without it, you get every futures market. With
+   * IDs of game markets, the competitions come back without markets.
    */
   marketIds?: IdList;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
-  /**
-   * all returns all matching lines. main filters to main lines, including closed main lines; the
-   * futures shared price loader applies this filter. Default: all.
-   */
+  /** `all` returns every line. `main` returns only main lines, closed ones too. Default: all. */
   lineScope?: LineScope;
   /**
-   * Only literal false disables automatic live-market twin expansion in the shared price loader.
-   * Futures definitions ordinarily have no such twin; explicit requested IDs and plan filters
-   * still apply. Default: true.
+   * Futures usually have no in-play version, so this rarely changes anything. `false`, in lower
+   * case, keeps the API from adding in-play market IDs. Default: true.
    */
   includeLive?: boolean;
   /**
-   * Set true to omit currently closed price cells from the returned futures market tree;
-   * settlement/event visibility is separately controlled by include_settled on the listing.
-   * Default: false.
+   * `true` leaves closed prices out. `false` or no value keeps them. Every other value, such as
+   * `0` or `no`, leaves them out too. Whether the list has settled futures is up to
+   * `include_settled`. Default: false.
    */
   hideClosed?: boolean;
 }
@@ -1928,39 +1963,30 @@ export interface FuturesListParams {
 /** Query parameters for `client.futures.get()`. */
 export interface FuturesGetParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
-  /**
-   * Market IDs, intersected with the future-class market set. When omitted, all future-class
-   * markets are returned.
-   */
+  /** IDs of futures markets. Without it, you get every futures market. */
   marketIds?: IdList;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
-  /**
-   * all returns all matching lines. main filters to main lines, including closed main lines; the
-   * futures shared price loader applies this filter. Default: all.
-   */
+  /** `all` returns every line. `main` returns only main lines, closed ones too. Default: all. */
   lineScope?: LineScope;
   /**
-   * Only literal false disables automatic live-market twin expansion in the shared price loader.
-   * Futures definitions ordinarily have no such twin; explicit requested IDs and plan filters
-   * still apply. Default: true.
+   * Futures usually have no in-play version, so this rarely changes anything. `false`, in lower
+   * case, keeps the API from adding in-play market IDs. Default: true.
    */
   includeLive?: boolean;
   /**
-   * Set true to omit currently closed price cells from the returned futures market tree;
-   * settlement/event visibility is separately controlled by include_settled on the listing.
-   * Default: false.
+   * `true` leaves closed prices out. `false` or no value keeps them. Every other value, such as
+   * `0` or `no`, leaves them out too. Whether the list has settled futures is up to
+   * `include_settled`. Default: false.
    */
   hideClosed?: boolean;
 }
@@ -1968,11 +1994,9 @@ export interface FuturesGetParams {
 /** Query parameters for `client.promotions.list()`. */
 export interface PromotionsListParams {
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /** Positive affiliate IDs, at most 100 entries. Duplicate IDs are deduplicated. */
@@ -1998,10 +2022,7 @@ export interface PromotionsListParams {
 
 /** Query parameters for `client.teams.stats()`. */
 export interface TeamsStatsParams {
-  /**
-   * Statistic definition IDs, in requested order; only the first 12 nonempty IDs are used. Takes
-   * precedence over the legacy stat_ids alias.
-   */
+  /** Stat IDs. Only the first 12 count. `GET /api/v2/stats` lists the IDs. */
   statsIds?: IdList;
   /**
    * Season year, such as `2027` for the 2026-27 NBA season. Send it with every request. Without
@@ -2015,20 +2036,17 @@ export interface TeamsStatsParams {
    * `1` for the career record of a UFC fighter.
    */
   seasonType?: number | string;
-  /** Legacy alias of stats_ids. Used only when stats_ids is absent; at most 12 nonempty IDs. */
+  /**
+   * Older name of `stats_ids`. Used only when `stats_ids` is missing. Only the first 12 IDs count.
+   */
   statIds?: IdList;
 }
 
 /** Query parameters for `client.teams.playerStats()`. */
 export interface TeamsPlayerStatsParams {
-  /**
-   * Statistic definition IDs, in requested order; only the first 12 nonempty IDs are used. Takes
-   * precedence over the legacy stat_ids alias.
-   */
+  /** Stat IDs. Only the first 12 count. `GET /api/v2/stats` lists the IDs. */
   statsIds?: IdList;
-  /**
-   * Player IDs. Only the first six nonempty IDs are used; omit to include all matching players.
-   */
+  /** Player IDs. Only the first 6 count. Without it, you get all players. */
   playerIds?: IdList;
   /**
    * Season year, such as `2027` for the 2026-27 NBA season. Send it with every request. Without
@@ -2043,7 +2061,9 @@ export interface TeamsPlayerStatsParams {
    * /api/v2/season_types`.
    */
   seasonType?: number | string;
-  /** Legacy alias of stats_ids. Used only when stats_ids is absent; at most 12 nonempty IDs. */
+  /**
+   * Older name of `stats_ids`. Used only when `stats_ids` is missing. Only the first 12 IDs count.
+   */
   statIds?: IdList;
 }
 
@@ -2057,44 +2077,41 @@ export interface StatsListParams {
 
 /** Query parameters for `client.stats.forEvent()`. */
 export interface StatsForEventParams {
-  /**
-   * Statistic definition IDs, in requested order; only the first 12 nonempty IDs are used. Takes
-   * precedence over the legacy stat_ids alias.
-   */
+  /** Stat IDs. Only the first 12 count. `GET /api/v2/stats` lists the IDs. */
   statsIds?: IdList;
   /** Filter by team ID. */
   teamId?: number;
-  /** Legacy alias of stats_ids. Used only when stats_ids is absent; at most 12 nonempty IDs. */
+  /**
+   * Older name of `stats_ids`. Used only when `stats_ids` is missing. Only the first 12 IDs count.
+   */
   statIds?: IdList;
 }
 
 /** Query parameters for `client.stats.playersForEvent()`. */
 export interface StatsPlayersForEventParams {
-  /**
-   * Statistic definition IDs, in requested order; only the first 12 nonempty IDs are used. Takes
-   * precedence over the legacy stat_ids alias.
-   */
+  /** Stat IDs. Only the first 12 count. `GET /api/v2/stats` lists the IDs. */
   statsIds?: IdList;
-  /**
-   * Player IDs. Only the first six nonempty IDs are used; omit to include all matching players.
-   */
+  /** Player IDs. Only the first 6 count. Without it, you get all players. */
   playerIds?: IdList;
-  /** Legacy alias of stats_ids. Used only when stats_ids is absent; at most 12 nonempty IDs. */
+  /**
+   * Older name of `stats_ids`. Used only when `stats_ids` is missing. Only the first 12 IDs count.
+   */
   statIds?: IdList;
 }
 
 /** Query parameters for `client.reference.affiliates()`. */
 export interface ReferenceAffiliatesParams {
   /**
-   * Optional affiliate expansions: regions and/or sports. Comma-separated values or repeated
-   * include parameters are accepted.
+   * `regions` adds the regions of each sportsbook, `sports` its status in each sport. For both,
+   * send `include=regions,sports`.
    */
   include?: AffiliateInclude | readonly AffiliateInclude[];
   /**
-   * One positive sport ID. Scopes each affiliate status to that sport and adds status_scope=sport.
-   * When a successful lookup has no stored row for the requested sport, its scoped status defaults
-   * to healthy, including for an unknown positive sport ID. This fallback does not prove sport
-   * coverage. No sport row is synthesized.
+   * One sport ID. `status` then tells how each sportsbook is doing in that sport, and each entry
+   * has `status_scope` set to `sport`. The list always has all sportsbooks. `healthy` doesn't mean
+   * that a sportsbook covers the sport: one without a status of its own there is `healthy` too,
+   * even for a sport ID that doesn't exist. An empty value, `0`, text, or more than one ID returns
+   * `400`.
    */
   sportId?: number;
 }
@@ -2102,15 +2119,16 @@ export interface ReferenceAffiliatesParams {
 /** Query parameters for `client.reference.sportsbooks()`. */
 export interface ReferenceSportsbooksParams {
   /**
-   * Optional affiliate expansions: regions and/or sports. Comma-separated values or repeated
-   * include parameters are accepted.
+   * `regions` adds the regions of each sportsbook, `sports` its status in each sport. For both,
+   * send `include=regions,sports`.
    */
   include?: AffiliateInclude | readonly AffiliateInclude[];
   /**
-   * One positive sport ID. Scopes each affiliate status to that sport and adds status_scope=sport.
-   * When a successful lookup has no stored row for the requested sport, its scoped status defaults
-   * to healthy, including for an unknown positive sport ID. This fallback does not prove sport
-   * coverage. No sport row is synthesized.
+   * One sport ID. `status` then tells how each sportsbook is doing in that sport, and each entry
+   * has `status_scope` set to `sport`. The list always has all sportsbooks. `healthy` doesn't mean
+   * that a sportsbook covers the sport: one without a status of its own there is `healthy` too,
+   * even for a sport ID that doesn't exist. An empty value, `0`, text, or more than one ID returns
+   * `400`.
    */
   sportId?: number;
 }
@@ -2118,11 +2136,9 @@ export interface ReferenceSportsbooksParams {
 /** Query parameters for `client.public.odds()`. */
 export interface PublicOddsParams {
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
 }
@@ -2130,11 +2146,8 @@ export interface PublicOddsParams {
 /** Query parameters for `client.public.schedule()`. */
 export interface PublicScheduleParams {
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * This route has no odds, so the format changes nothing. An unknown value returns `400`.
+   * Default: american.
    */
   oddsFormat?: OddsFormat;
 }
@@ -2142,11 +2155,9 @@ export interface PublicScheduleParams {
 /** Query parameters for `client.public.scheduleEvent()`. */
 export interface PublicScheduleEventParams {
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
 }
@@ -2154,11 +2165,8 @@ export interface PublicScheduleEventParams {
 /** Query parameters for `client.public.tournament()`. */
 export interface PublicTournamentParams {
   /**
-   * Odds representation for REST prices. Absent or american preserves the existing response.
-   * Fractional odds are reduced ratio strings; decimal and probability retain each source field's
-   * number/string type. Probability is a 0..1 fraction. Off-board placeholders (including 0 and
-   * 0.0001), nulls and nonnumeric sentinel strings stay unchanged. Numeric values with absolute
-   * value below 100 are not converted. Default: american.
+   * This route has no odds, so the format changes nothing. An unknown value returns `400`.
+   * Default: american.
    */
   oddsFormat?: OddsFormat;
 }
@@ -2189,60 +2197,46 @@ export interface V1SportsDatesParams {
 /** Query parameters for `client.v1.sports.schedule()`. */
 export interface V1SportsScheduleParams {
   /**
-   * Maximum schedule entries per page; defaults to 50. Values above 500 are clamped to 500;
-   * non-numeric or less-than-one values fall back to 50.
+   * How many games to return on one page, 50 by default. A value above 500 counts as 500. A value
+   * below 1, or one that isn't a whole number, counts as 50.
    */
   limit?: number;
   /**
-   * Optional season year stored on the event (which can differ from calendar year). Omit for all
-   * season years.
+   * Only games of this season, by its year. The season's year can differ from the calendar year.
    */
   seasonYear?: number;
-  /** Optional season type ID from /api/v1/season_types. Omit for all season types. */
+  /** Only games of this season type. `GET /api/v1/season_types` lists the IDs. */
   seasonTypeId?: number;
   /**
-   * Inclusive event-start bound in YYYY-MM-DD form when no cursor is supplied; defaults to current
-   * time. An invalid value falls back to current time. Ignored when last_event_uuid is supplied.
+   * The first day, as `YYYY-MM-DD`. Without it, or with a wrong value, the list begins now. Has no
+   * effect together with `last_event_uuid`.
    */
   from?: DateInput;
-  /** Optional normalized team ID; keeps events where this is either the away or home team. */
+  /** Only games of this team, at home or away. */
   teamId?: number;
   /**
-   * Exclusive UUID cursor from the last schedule row of the previous page. Use the same sort and
-   * filters on subsequent pages.
+   * For the next page, send the `event_uuid` of the last game on this page. Keep `sort` and the
+   * filters the same.
    */
   lastEventUuid?: string;
   /**
-   * Schedule order in event-UUID order. Use asc for later events or desc for earlier events.
-   * Omitted defaults to asc; only desc selects descending order.
+   * `asc`, the default, goes forward in time, `desc` goes back. Any other value counts as `asc`.
    */
   sort?: SortOrder;
-  /**
-   * Filter events where either normalized team belongs to this conference ID. Omit for all
-   * conferences.
-   */
+  /** Only games with at least one team from this conference. */
   conferenceId?: number;
-  /**
-   * Filter events where either normalized team belongs to this division ID. Omit for all
-   * divisions.
-   */
+  /** Only games with at least one team from this division. */
   divisionId?: number;
-  /**
-   * Optional expansions. Repeat `include` for combinations (for example
-   * `include=teams&include=all_periods`); comma-separated combinations are not parsed by this
-   * legacy handler. Adds away_team_detail and home_team_detail for normalized teams.
-   */
+  /** `teams` adds `away_team_detail` and `home_team_detail`. */
   include?: ScheduleInclude | readonly ScheduleInclude[];
 }
 
 /** Query parameters for `client.v1.events.list()`. */
 export interface V1EventsListParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -2253,20 +2247,14 @@ export interface V1EventsListParams {
    * UTC. Default: 0.
    */
   offset?: number;
-  /**
-   * Filter events where either normalized team belongs to this conference ID. Omit for all
-   * conferences.
-   */
+  /** Only games with at least one team from this conference. */
   conferenceId?: number;
-  /**
-   * Filter events where either normalized team belongs to this division ID. Omit for all
-   * divisions.
-   */
+  /** Only games with at least one team from this division. */
   divisionId?: number;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
@@ -2274,20 +2262,19 @@ export interface V1EventsListParams {
    * `exclude_status`.
    */
   eventStatus?: StringList;
-  /** Event status values to exclude after the inclusion filter. Omit to exclude no statuses. */
+  /** Statuses to leave out, for example `STATUS_CANCELED`. Applied after `event_status`. */
   excludeStatus?: StringList;
   /**
-   * Optional expansions. Repeat `include` for combinations (for example
-   * `include=teams&include=all_periods`); comma-separated combinations are not parsed by this
-   * legacy handler. Scores are always attached here. `teams` expands team metadata; `all_periods`
-   * requires live-odds access on this V1 event view.
+   * To send more than one, repeat the parameter: `include=teams&include=all_periods`. A
+   * comma-separated list has no effect. `all_periods` returns `line_periods` instead of `lines`,
+   * with every period and the in-play lines; it needs a plan with live odds. `teams` adds the
+   * teams to every line. The score is always there, so `scores` changes nothing.
    */
   include?: V1EventsInclude | readonly V1EventsInclude[];
   /**
-   * Optional comma-separated market IDs used by subscription filtering to scope V1 periods and
-   * live lines. Core IDs 1,2,3,563 select full-game lines. This is a period/live-access scope, not
-   * a V2 market projection: V1 still returns its composite moneyline/spread/total line objects.
-   * Unavailable market classes are removed according to the plan.
+   * Decides only which periods `include=all_periods` returns. With `1`, `2`, `3`, and `563` alone,
+   * you get only full-game lines from before the game; with any other ID, every period in your
+   * plan. V1 always returns moneyline, spread, and total together. To pick single markets, use V2.
    */
   marketIds?: IdList;
 }
@@ -2295,27 +2282,24 @@ export interface V1EventsListParams {
 /** Query parameters for `client.v1.events.get()`. */
 export interface V1EventsGetParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /** Affiliate IDs. */
   affiliateIds?: IdList;
   /**
-   * Optional expansions. Repeat `include` for combinations (for example
-   * `include=teams&include=all_periods`); comma-separated combinations are not parsed by this
-   * legacy handler. `all_periods` is honored only with live-odds access on event snapshots;
-   * `teams` expands team metadata; `scores`/`score` requests score details.
+   * To send more than one, repeat the parameter: `include=teams&include=all_periods`. A
+   * comma-separated list has no effect. `all_periods` returns `line_periods` instead of `lines`,
+   * with every period and the in-play lines; it needs a plan with live odds. `teams` adds the
+   * teams to every line. The score is always there, so `scores` changes nothing.
    */
   include?: V1EventInclude | readonly V1EventInclude[];
   /**
-   * Optional comma-separated market IDs used by subscription filtering to scope V1 periods and
-   * live lines. Core IDs 1,2,3,563 select full-game lines. This is a period/live-access scope, not
-   * a V2 market projection: V1 still returns its composite moneyline/spread/total line objects.
-   * Unavailable market classes are removed according to the plan.
+   * Decides only which periods `include=all_periods` returns. With `1`, `2`, `3`, and `563` alone,
+   * you get only full-game lines from before the game; with any other ID, every period in your
+   * plan. V1 always returns moneyline, spread, and total together. To pick single markets, use V2.
    */
   marketIds?: IdList;
 }
@@ -2323,25 +2307,22 @@ export interface V1EventsGetParams {
 /** Query parameters for `client.v1.events.getByLine()`. */
 export interface V1EventsGetByLineParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * Optional expansions. Repeat `include` for combinations (for example
-   * `include=teams&include=all_periods`); comma-separated combinations are not parsed by this
-   * legacy handler. `all_periods` is honored only with live-odds access; `teams` requests team
-   * metadata in the underlying line read; `scores`/`score` requests score details.
+   * To send more than one, repeat the parameter: `include=teams&include=all_periods`. A
+   * comma-separated list has no effect. `all_periods` returns `line_periods` instead of `lines`,
+   * with every period and the in-play lines; it needs a plan with live odds. `teams` adds the
+   * teams to every line. The score is always there, so `scores` changes nothing.
    */
   include?: V1EventInclude | readonly V1EventInclude[];
   /**
-   * Optional comma-separated market IDs used by subscription filtering to scope V1 periods and
-   * live lines. Core IDs 1,2,3,563 select full-game lines. This is a period/live-access scope, not
-   * a V2 market projection: V1 still returns its composite moneyline/spread/total line objects.
-   * Unavailable market classes are removed according to the plan.
+   * Decides only which periods `include=all_periods` returns. With `1`, `2`, `3`, and `563` alone,
+   * you get only full-game lines from before the game; with any other ID, every period in your
+   * plan. V1 always returns moneyline, spread, and total together. To pick single markets, use V2.
    */
   marketIds?: IdList;
 }
@@ -2349,11 +2330,9 @@ export interface V1EventsGetByLineParams {
 /** Query parameters for `client.v1.events.openers()`. */
 export interface V1EventsOpenersParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -2364,20 +2343,14 @@ export interface V1EventsOpenersParams {
    * UTC. Default: 0.
    */
   offset?: number;
-  /**
-   * Filter events where either normalized team belongs to this conference ID. Omit for all
-   * conferences.
-   */
+  /** Only games with at least one team from this conference. */
   conferenceId?: number;
-  /**
-   * Filter events where either normalized team belongs to this division ID. Omit for all
-   * divisions.
-   */
+  /** Only games with at least one team from this division. */
   divisionId?: number;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
@@ -2385,20 +2358,19 @@ export interface V1EventsOpenersParams {
    * `exclude_status`.
    */
   eventStatus?: StringList;
-  /** Event status values to exclude after the inclusion filter. Omit to exclude no statuses. */
+  /** Statuses to leave out, for example `STATUS_CANCELED`. Applied after `event_status`. */
   excludeStatus?: StringList;
   /**
-   * Optional expansions. Repeat `include` for combinations (for example
-   * `include=teams&include=all_periods`); comma-separated combinations are not parsed by this
-   * legacy handler. Scores are always attached here. `teams` expands team metadata; `all_periods`
-   * requires live-odds access on this V1 event view.
+   * To send more than one, repeat the parameter: `include=teams&include=all_periods`. A
+   * comma-separated list has no effect. `all_periods` returns `line_periods` instead of `lines`,
+   * with every period and the in-play lines; it needs a plan with live odds. `teams` adds the
+   * teams to every line. The score is always there, so `scores` changes nothing.
    */
   include?: V1EventsInclude | readonly V1EventsInclude[];
   /**
-   * Optional comma-separated market IDs used by subscription filtering to scope V1 periods and
-   * live lines. Core IDs 1,2,3,563 select full-game lines. This is a period/live-access scope, not
-   * a V2 market projection: V1 still returns its composite moneyline/spread/total line objects.
-   * Unavailable market classes are removed according to the plan.
+   * Decides only which periods `include=all_periods` returns. With `1`, `2`, `3`, and `563` alone,
+   * you get only full-game lines from before the game; with any other ID, every period in your
+   * plan. V1 always returns moneyline, spread, and total together. To pick single markets, use V2.
    */
   marketIds?: IdList;
 }
@@ -2406,11 +2378,9 @@ export interface V1EventsOpenersParams {
 /** Query parameters for `client.v1.events.closing()`. */
 export interface V1EventsClosingParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -2421,20 +2391,14 @@ export interface V1EventsClosingParams {
    * UTC. Default: 0.
    */
   offset?: number;
-  /**
-   * Filter events where either normalized team belongs to this conference ID. Omit for all
-   * conferences.
-   */
+  /** Only games with at least one team from this conference. */
   conferenceId?: number;
-  /**
-   * Filter events where either normalized team belongs to this division ID. Omit for all
-   * divisions.
-   */
+  /** Only games with at least one team from this division. */
   divisionId?: number;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
@@ -2442,20 +2406,19 @@ export interface V1EventsClosingParams {
    * `exclude_status`.
    */
   eventStatus?: StringList;
-  /** Event status values to exclude after the inclusion filter. Omit to exclude no statuses. */
+  /** Statuses to leave out, for example `STATUS_CANCELED`. Applied after `event_status`. */
   excludeStatus?: StringList;
   /**
-   * Optional expansions. Repeat `include` for combinations (for example
-   * `include=teams&include=all_periods`); comma-separated combinations are not parsed by this
-   * legacy handler. Scores are always attached here. `teams` expands team metadata; `all_periods`
-   * requires live-odds access on this V1 event view.
+   * To send more than one, repeat the parameter: `include=teams&include=all_periods`. A
+   * comma-separated list has no effect. `all_periods` returns `line_periods` instead of `lines`,
+   * with every period and the in-play lines; it needs a plan with live odds. `teams` adds the
+   * teams to every line. The score is always there, so `scores` changes nothing.
    */
   include?: V1EventsInclude | readonly V1EventsInclude[];
   /**
-   * Optional comma-separated market IDs used by subscription filtering to scope V1 periods and
-   * live lines. Core IDs 1,2,3,563 select full-game lines. This is a period/live-access scope, not
-   * a V2 market projection: V1 still returns its composite moneyline/spread/total line objects.
-   * Unavailable market classes are removed according to the plan.
+   * Decides only which periods `include=all_periods` returns. With `1`, `2`, `3`, and `563` alone,
+   * you get only full-game lines from before the game; with any other ID, every period in your
+   * plan. V1 always returns moneyline, spread, and total together. To pick single markets, use V2.
    */
   marketIds?: IdList;
 }
@@ -2470,26 +2433,24 @@ export interface V1EventsDeltaParams {
    */
   lastId: string;
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
-  /** Optional exact sport ID. Omit to receive changes for all eligible sports. */
+  /** One sport ID. Without it, you get the changes of all sports. */
   sportId?: number;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
-   * Optional expansions. Repeat `include` for combinations (for example
-   * `include=teams&include=all_periods`); comma-separated combinations are not parsed by this
-   * legacy handler. `all_periods` is honored only with live-odds access on event snapshots;
-   * `teams` expands team metadata; `scores`/`score` requests score details.
+   * To send more than one, repeat the parameter: `include=teams&include=all_periods`. A
+   * comma-separated list has no effect. `all_periods` returns `line_periods` instead of `lines`,
+   * with every period and the in-play lines; it needs a plan with live odds. `teams` adds the
+   * teams to every line. The score is always there, so `scores` changes nothing.
    */
   include?: V1EventInclude | readonly V1EventInclude[];
   /**
@@ -2509,19 +2470,17 @@ export interface V1EventsDeltaV2Params {
    */
   lastId: string;
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
-  /** Optional exact sport ID. Omit to receive changes for all eligible sports. */
+  /** One sport ID. Without it, you get the changes of all sports. */
   sportId?: number;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
   /**
@@ -2535,27 +2494,24 @@ export interface V1EventsDeltaV2Params {
 
 /** Query parameters for `client.v1.lines.best()`. */
 export interface V1LinesBestParams {
-  /**
-   * Required comma-separated event IDs. At most 50 entries per request; omission or an empty value
-   * returns 400.
-   */
+  /** Comma-separated `event_id` values, at most 50. Required: without it, the answer is `400`. */
   eventIds: StringList;
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
-   * V1 period to compare. Unknown values fall back to period_full_game. Default: period_full_game.
+   * The period to compare, for example `period_first_half`. An unknown name counts as
+   * `period_full_game`. For a game in progress, send a live period such as
+   * `period_live_full_game`. Default: period_full_game.
    */
   period?: Period;
   /**
-   * Sportsbook/affiliate IDs to filter. Common values include DraftKings (19), FanDuel (23),
-   * BetMGM (22), BookMaker (7), BetCRIS (9), Pinnacle (3), Polymarket US (31), Circa Sports (32),
-   * Bet105 (33), and Heritage Sports (34). Availability varies by sport and market.
+   * Comma-separated [sportsbook IDs](https://docs.therundown.io/reference/sportsbooks), for
+   * example `19,23` for DraftKings and FanDuel. In V2 lists of events, single events, and their
+   * opening and closing lines, `0` returns games and scores without prices.
    */
   affiliateIds?: IdList;
 }
@@ -2563,11 +2519,9 @@ export interface V1LinesBestParams {
 /** Query parameters for `client.v1.lines.moneyline()`. */
 export interface V1LinesMoneylineParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -2590,9 +2544,8 @@ export interface V1LinesMoneylineParams {
    */
   cursor?: string;
   /**
-   * Optional comma-separated sportsbook IDs, intersected with the plan's allowed books. Since a
-   * line belongs to one sportsbook, excluding that book yields no eligible prices. Omit for the
-   * plan's eligible sportsbooks.
+   * Sportsbook IDs. A line belongs to one sportsbook, so you rarely need this. If you leave that
+   * sportsbook out, the answer has no prices.
    */
   affiliateIds?: IdList;
 }
@@ -2600,11 +2553,9 @@ export interface V1LinesMoneylineParams {
 /** Query parameters for `client.v1.lines.spread()`. */
 export interface V1LinesSpreadParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -2627,9 +2578,8 @@ export interface V1LinesSpreadParams {
    */
   cursor?: string;
   /**
-   * Optional comma-separated sportsbook IDs, intersected with the plan's allowed books. Since a
-   * line belongs to one sportsbook, excluding that book yields no eligible prices. Omit for the
-   * plan's eligible sportsbooks.
+   * Sportsbook IDs. A line belongs to one sportsbook, so you rarely need this. If you leave that
+   * sportsbook out, the answer has no prices.
    */
   affiliateIds?: IdList;
 }
@@ -2637,11 +2587,9 @@ export interface V1LinesSpreadParams {
 /** Query parameters for `client.v1.lines.total()`. */
 export interface V1LinesTotalParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -2664,9 +2612,8 @@ export interface V1LinesTotalParams {
    */
   cursor?: string;
   /**
-   * Optional comma-separated sportsbook IDs, intersected with the plan's allowed books. Since a
-   * line belongs to one sportsbook, excluding that book yields no eligible prices. Omit for the
-   * plan's eligible sportsbooks.
+   * Sportsbook IDs. A line belongs to one sportsbook, so you rarely need this. If you leave that
+   * sportsbook out, the answer has no prices.
    */
   affiliateIds?: IdList;
 }
@@ -2674,11 +2621,9 @@ export interface V1LinesTotalParams {
 /** Query parameters for `client.v1.lines.teamTotal()`. */
 export interface V1LinesTeamTotalParams {
   /**
-   * Odds representation for supported REST prices. Omit the parameter or use `american` to
-   * preserve the existing American format. Supported values are `american`, `decimal`,
-   * `fractional`, and `probability` (a 0..1 fraction). Fractional odds are reduced ratio strings.
-   * Decimal and probability values preserve the source number or numeric-string type. Default:
-   * american.
+   * The format of the odds: `american` (default), `decimal`, `fractional` (for example `10/11`),
+   * or `probability` (from 0 to 1). An empty, repeated, or unknown value returns `400`. See [which
+   * fields change](https://docs.therundown.io/guides/odds-formats#what-changes).
    */
   oddsFormat?: OddsFormat;
   /**
@@ -2688,9 +2633,8 @@ export interface V1LinesTeamTotalParams {
    */
   include?: LineInclude;
   /**
-   * Optional comma-separated sportsbook IDs, intersected with the plan's allowed books. Since a
-   * line belongs to one sportsbook, excluding that book yields no eligible prices. Omit for the
-   * plan's eligible sportsbooks.
+   * Sportsbook IDs. A line belongs to one sportsbook, so you rarely need this. If you leave that
+   * sportsbook out, the answer has no prices.
    */
   affiliateIds?: IdList;
 }
@@ -2698,19 +2642,33 @@ export interface V1LinesTeamTotalParams {
 /** Query parameters for `client.v1.reference.affiliates()`. */
 export interface V1ReferenceAffiliatesParams {
   /**
-   * Optional regions and/or sports; combine as include=regions,sports or repeat the parameter.
+   * `regions` adds the regions of each sportsbook, `sports` its status in each sport. For both,
+   * send `include=regions,sports`.
    */
   include?: AffiliateInclude | readonly AffiliateInclude[];
-  /** Optional exact sport ID. Omit to receive changes for all eligible sports. */
+  /**
+   * One sport ID. `status` then tells how each sportsbook is doing in that sport, and each entry
+   * has `status_scope` set to `sport`. The list always has all sportsbooks. `healthy` doesn't mean
+   * that a sportsbook covers the sport: one without a status of its own there is `healthy` too,
+   * even for a sport ID that doesn't exist. An empty value, `0`, text, or more than one ID returns
+   * `400`.
+   */
   sportId?: number;
 }
 
 /** Query parameters for `client.v1.reference.sportsbooks()`. */
 export interface V1ReferenceSportsbooksParams {
   /**
-   * Optional regions and/or sports; combine as include=regions,sports or repeat the parameter.
+   * `regions` adds the regions of each sportsbook, `sports` its status in each sport. For both,
+   * send `include=regions,sports`.
    */
   include?: AffiliateInclude | readonly AffiliateInclude[];
-  /** Optional exact sport ID. Omit to receive changes for all eligible sports. */
+  /**
+   * One sport ID. `status` then tells how each sportsbook is doing in that sport, and each entry
+   * has `status_scope` set to `sport`. The list always has all sportsbooks. `healthy` doesn't mean
+   * that a sportsbook covers the sport: one without a status of its own there is `healthy` too,
+   * even for a sport ID that doesn't exist. An empty value, `0`, text, or more than one ID returns
+   * `400`.
+   */
   sportId?: number;
 }

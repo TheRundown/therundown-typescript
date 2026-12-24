@@ -36,8 +36,8 @@ export class Events extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param date - Caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter
-   *   sets the day boundary.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -86,8 +86,8 @@ export class Events extends APIResource {
    *
    * `GET /api/v2/sports/events/{date}`
    *
-   * @param date - Caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter
-   *   sets the day boundary.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -135,7 +135,7 @@ export class Events extends APIResource {
    *
    * `GET /api/v2/events/{eventID}`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -180,8 +180,8 @@ export class Events extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param date - Caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter
-   *   sets the day boundary.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -226,8 +226,8 @@ export class Events extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param date - Caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter
-   *   sets the day boundary.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -269,7 +269,7 @@ export class Events extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/openers`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -308,7 +308,7 @@ export class Events extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/closing`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -340,13 +340,14 @@ export class Events extends APIResource {
    *
    * Returns the best available legacy moneyline, spread and total prices for one event across the
    * selected enabled sportsbooks and period. Use this one-event comparison when you do not need
-   * the broader odds-analysis filters. Authenticate server-side using X-TheRundown-Key, or the
-   * legacy key query parameter. Availability, bookmaker/period filters, history depth and data
-   * delay follow the API key's plan. Best-line access requires Starter or higher.
+   * the broader odds-analysis filters. A market is left out when no selected sportsbook has an
+   * open line for it. Once a game has started, its pre-match lines are closed and the default
+   * period usually returns only `event_id`; while the game is in play, send a live period such as
+   * `period_live_full_game`.
    *
    * `GET /api/v2/events/{eventID}/best-line`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -382,7 +383,7 @@ export class Events extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/plays`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,

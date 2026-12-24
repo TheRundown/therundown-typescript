@@ -24,7 +24,7 @@ All notable changes to this package are recorded in this file. The format follow
 - `meta` of `client.markets.history` has no `market_id`. The API never sent it.
 - `OperationSpec`, the argument of `client.request`, has no `operationId`. Nothing read it.
 - `moneyline` and `spread` of `V1Line` are typed `V1Moneyline | null` and `V1Spread | null`. The API sends `null` when it can't confirm which team a price belongs to, which can happen in college basketball games at a neutral site. The types did not say so.
-- The API description is the published one at docs `ff7be73`. About 210 descriptions change. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more.
+- The API description is the published one at docs `b64f1aa`. About 210 descriptions changed up to docs `ff7be73`, and about 240 more since. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more. The texts of `side_a_dislocation_bps` and `side_b_dislocation_bps` on a consensus exchange were the wrong way round: the fields are the fair probability minus the probability of the exchange's price, so above zero the exchange pays more than the fair price. The text of `client.markets.delta` now says to read on while `meta.has_more` is true, even after an empty answer.
 - `previous_price` on price history and market delta rows is `string`, no longer `string | null`. The API leaves it out on `open` rows and does not send null.
 
 ### Fixed

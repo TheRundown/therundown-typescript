@@ -23,7 +23,7 @@ export class Teams extends APIResource {
    *
    * `GET /api/v2/teams/{teamID}/`
    *
-   * @param teamId - Normalized team ID.
+   * @param teamId - The team's ID, from a list of teams.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
    *   usage).
@@ -47,7 +47,7 @@ export class Teams extends APIResource {
    *
    * `GET /api/v2/teams/{teamID}/players`
    *
-   * @param teamId - Normalized team ID.
+   * @param teamId - The team's ID, from a list of teams.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
    *   usage).
@@ -70,7 +70,7 @@ export class Teams extends APIResource {
    *
    * `GET /api/v2/teams/{teamID}/stats`
    *
-   * @param teamId - Canonical normalized team ID from a teams response.
+   * @param teamId - The team's ID, from a list of teams.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -108,7 +108,7 @@ export class Teams extends APIResource {
    *
    * `GET /api/v2/teams/{teamID}/players/stats`
    *
-   * @param teamId - Canonical normalized team ID from a teams response.
+   * @param teamId - The team's ID, from a list of teams.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
