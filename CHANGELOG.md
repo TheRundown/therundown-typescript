@@ -37,6 +37,7 @@ All notable changes to this package are recorded in this file. The format follow
 - A subscribe that the server answers with `unsubscribed` fails at once. Before, it failed after `subscribeTimeoutMs`.
 - The error for a key from the `RUNDOWN_KEY` environment variable that cannot be used names that variable. Before, it named `THERUNDOWN_API_KEY`.
 - `client.stream.markets` and `client.stream.v1` refuse options that are `null` with an `InvalidArgumentError`. Before, this was a `TypeError`.
+- The stream samples and the polling sample in the README and in the JSDoc comments print `closed` for a line with `closed_at`. A closed line keeps its last price, and the samples printed it as if the line were open. If you copied one, check `closed_at` before you use the price.
 
 ## 1.0.0 - 2026-12-06
 
