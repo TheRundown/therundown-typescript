@@ -74,10 +74,12 @@ test("where the pages end", async () => {
     [[page("ab", "c2"), page("c", "c3"), page("d")], "abcd", [null, "c2", "c3"]],
     [[page("a", ""), page("x")], "a", [null]],
     [[page("a", null), page("x")], "a", [null]],
-    [[[200, { meta: { next_cursor: "c2" } }], page("x")], "", [null]],
-    [[page("a", "c2"), page("", "c3"), page("x")], "a", [null, "c2"]],
+    // A page without items, or without its list, does not end the walk.
+    [[page("a", "c2"), page("", "c3"), page("x")], "ax", [null, "c2", "c3"]],
+    [[[200, { meta: { next_cursor: "c2" } }], page("x")], "x", [null, "c2"]],
     // A cursor that comes back would go round for ever.
     [[page("a", "c2"), page("b", "c2"), page("x")], "ab", [null, "c2"]],
+    [[page("a", "c2"), page("", "c2"), page("x")], "a", [null, "c2"]],
     [[page("a", "c2"), page("b", "c3"), page("c", "c2"), page("x")], "abc", [null, "c2", "c3"]],
   ]) {
     const { client, calls } = api(pages);
@@ -86,9 +88,36 @@ test("where the pages end", async () => {
     const sent = calls.map(({ url }) => new URL(url).searchParams.get("cursor"));
     assert.deepEqual(sent, cursors);
   }
-  const { client, calls } = api([[200, {}]]);
-  assert.deepEqual(await collect(client.v1.sports.scheduleAll(4)), []);
+  for (const body of [{}, { schedules: [] }]) {
+    const { client, calls } = api([[200, body]]);
+    assert.deepEqual(await collect(client.v1.sports.scheduleAll(4)), []);
+    assert.equal(calls.length, 1);
+  }
+});
+
+test("the cursor it started from ends the pages", async () => {
+  const { client, calls } = api([page("a", "c1"), page("x")]);
+  const found = await collect(client.futures.listAll(4, { cursor: "c1" }));
+  assert.equal(found.map((item) => item.event_id).join(""), "a");
   assert.equal(calls.length, 1);
+});
+
+// A page is empty when the plan may see none of its rows. Older rows still follow.
+test("markets.historyAll reads past an empty page to the older rows", async () => {
+  const { client, calls } = api(
+    [
+      { meta: { has_more: true, next_cursor: "c2" }, history: [{ id: 3 }] },
+      { meta: { has_more: true, next_cursor: "c3" }, history: [] },
+      { meta: { has_more: false }, history: [{ id: 1 }] },
+    ].map((body) => [200, body]),
+  );
+  const items = await collect(client.markets.historyAll("e1", { limit: 2 }));
+  assert.deepEqual(items, [{ id: 3 }, { id: 1 }]);
+  assert.deepEqual(paths(calls), [
+    "v2/events/e1/markets/history?limit=2",
+    "v2/events/e1/markets/history?limit=2&cursor=c2",
+    "v2/events/e1/markets/history?limit=2&cursor=c3",
+  ]);
 });
 
 test("a page is read when the loop gets there", async () => {
