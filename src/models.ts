@@ -290,7 +290,11 @@ export interface MarketLinePriceResponse {
    * before the close.
    */
   price?: number | string;
-  /** Change from previous price */
+  /**
+   * The last change of the price: the new American number minus the old one. A move from `+100` to
+   * `-110` is `-210`. Left out when the price has never changed, and sometimes after the line was
+   * closed or opened again.
+   */
   price_delta?: number | null;
   /** Whether this is the primary/main line */
   is_main_line?: boolean;
@@ -333,9 +337,12 @@ export interface MarketLinesResponse {
    * the participant usually carries the selection.
    */
   value?: string;
-  /** Display label identifying the selected outcome on this line. */
+  /**
+   * Not sent today. The side is in the participant's `name`, or in `value`, for example `Over
+   * 14.5`.
+   */
   selection?: string;
-  /** Handicap or threshold attached to the selection. */
+  /** Not sent today. The number is in `value`. */
   handicap?: string;
   /** Prices keyed by affiliate ID */
   prices?: Record<string, MarketLinePriceResponse>;
@@ -371,7 +378,10 @@ export interface MarketResponse {
   id?: number;
   /** Market definition identifier returned by the markets directory. */
   market_id?: number;
-  /** Id sportsbook lines; omitted when that segment has no data. */
+  /**
+   * The part of the game that this market is for: `0` is the full game, `7` the full game in play.
+   * See all [period IDs](https://docs.therundown.io/reference/periods).
+   */
   period_id?: number;
   /** Market display name. */
   name?: string;
@@ -497,13 +507,19 @@ export interface LiveGameStateFootball {
 export interface LiveGameStateBasketball {
   /** Team identifier currently recorded in possession. */
   possession_team_id?: number;
-  /** Remaining home-team timeouts. Not sent yet. */
+  /** Remaining home-team timeouts. Sent for some college games. */
   home_timeouts?: number;
-  /** Remaining away-team timeouts. Not sent yet. */
+  /** Remaining away-team timeouts. Sent for some college games. */
   away_timeouts?: number;
-  /** Whether the home team is currently in the bonus. Not sent yet. */
+  /**
+   * Whether the home team is currently in the bonus. Sent for the NBA and for some college games.
+   * In college games, use it only if `home_timeouts` is there too.
+   */
   home_in_bonus?: boolean;
-  /** Whether the away team is currently in the bonus. Not sent yet. */
+  /**
+   * Whether the away team is currently in the bonus. Sent for the NBA and for some college games.
+   * In college games, use it only if `home_timeouts` is there too.
+   */
   away_in_bonus?: boolean;
 }
 
@@ -511,9 +527,13 @@ export interface LiveGameStateBasketball {
 export interface LiveGameStateHockey {
   /** Team identifier currently recorded in possession. */
   possession_team_id?: number;
-  /** Skater strength situation (e.g. even strength, power play). Not sent yet. */
+  /**
+   * Skaters of both teams, larger number first: `5v5`, `5v4`, `5v3`, `4v4`, `4v3` or `3v3`. Sent
+   * while the game is in play. Right after a penalty, while the clock is stopped, it can briefly
+   * say `5v3` instead of `5v4`.
+   */
   strength?: string;
-  /** Team identifier currently on a power play, when applicable. Not sent yet. */
+  /** Identifier of the team on the power play. Omitted when neither team has one. */
   power_play_team_id?: number;
   /** Recorded home shots on goal. */
   home_shots_on_goal?: number;
@@ -601,13 +621,19 @@ export interface LiveGameState {
   period?: number;
   /** `top` or `bot` in baseball, and `half` at halftime in basketball. Omitted otherwise. */
   half_indicator?: string;
-  /** Clock display string. Omitted when inapplicable or not yet known. */
+  /**
+   * Clock display string, for example `12:00`. The last minute of an NBA quarter shows tenths
+   * instead, for example `5.3`. Omitted when inapplicable or not yet known.
+   */
   display_clock?: string;
-  /** The same clock in seconds. Omitted when inapplicable or not yet known. */
+  /**
+   * The same clock in whole seconds, rounded down. Omitted when inapplicable or not yet known.
+   */
   clock_seconds?: number;
   /**
-   * Whether the clock has been observed running. Sent for football and soccer. Basketball and
-   * hockey games usually omit it until the game is over, when it is `false`.
+   * Whether the clock has been observed running. Sent for football, soccer, the NBA, and many
+   * college basketball games. In the NBA it is `false` during a stoppage. In college games it can
+   * still be `true` then. Hockey games omit it until the game is over, when it is `false`.
    */
   clock_running?: boolean;
   /**
@@ -775,7 +801,7 @@ export interface BestLineResponse {
   spread?: BestSpread;
   /** Total quotes for this period. */
   total?: BestTotal;
-  /** Period-specific best lines keyed by period name */
+  /** Not returned today. To compare another period, send `period`. */
   periods?: Record<string, BestLinePeriod>;
 }
 
@@ -933,9 +959,9 @@ export interface DeltaMeta {
    */
   reset_required?: boolean;
   /**
-   * Sent only by the event delta endpoints. `true` when the response reached its limit and more
-   * changes are waiting after `delta_last_id`: send the next request right away. `false` when you
-   * are caught up.
+   * `true` when the response reached its limit and more changes are waiting after `delta_last_id`:
+   * send the next request right away. `false` when you are caught up. Event lists do not send this
+   * field.
    */
   has_more?: boolean;
 }
@@ -1238,7 +1264,12 @@ export interface OpeningPricesMarket {
   market_id?: number;
   /** Display name of the market. */
   market_name?: string;
-  /** Keyed by participant_id:line composite key */
+  /**
+   * The opening prices of each side and line. The key has two parts, such as `26999903:+1.5` or
+   * `45046225:Over 14.5`. The second part is the line, and only the key has it. On a moneyline, it
+   * is the name. The first part is the market participant ID, not the `participant_id`: that one
+   * is in the entry.
+   */
   lines?: Record<string, OpeningPricesLine>;
 }
 
@@ -1329,7 +1360,11 @@ export interface MarketDeltaMeta {
   delta_last_id?: number | string;
   /** Number of records reported for this response. */
   count?: number;
-  /** If true, there are more results: poll again immediately with the returned delta_last_id */
+  /**
+   * `true` when there is more to read after `delta_last_id`: send the next request right away. Go
+   * by this, not by the number of changes. One request looks through at most 1,000,000 IDs of the
+   * feed, so with narrow filters a response can be empty and still say `true`.
+   */
   has_more?: boolean;
   /**
    * Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
@@ -1417,14 +1452,11 @@ export interface OddsDiscoveryMeta {
   /** Lookback window used for steamer detection. */
   window_minutes?: number;
   /**
-   * True when the newest included price update is more than 15 minutes old; quiet books can still
-   * have valid unchanged prices.
+   * `true` when the newest price change in the answer is more than 15 minutes old. Left out
+   * otherwise. A sportsbook that rarely changes its prices can still be right.
    */
   stale?: boolean;
-  /**
-   * Diagnostic notices about fallback reads, unavailable data or the age of the returned prices.
-   * Empty results may be accompanied by a warning.
-   */
+  /** Notes on the answer, for example that its prices are old. Left out when there are none. */
   warnings?: string[];
 }
 
@@ -1470,7 +1502,10 @@ export interface OddsPrice {
   previous_price?: string;
   /** Raw implied win probability calculated from the price, as a fraction from 0 to 1. */
   implied_probability?: number;
-  /** Absolute implied-probability movement in basis points. */
+  /**
+   * How far the last change moved the implied probability, in basis points (100 is 1 percentage
+   * point). Never below zero. Left out when it is `0`.
+   */
   move_bps?: number;
   /** Whether this is the source book's current main line for the selection. */
   is_main_line?: boolean;
@@ -1575,29 +1610,39 @@ export interface ConsensusContribution {
   /** Display name of the sportsbook or exchange. */
   affiliate_name?: string;
   /**
-   * Independent-pricing cluster key; sister books sharing a pricing feed count as one independent
-   * vote.
+   * The group in which this sportsbook counts. Sportsbooks that share a price feed are in one
+   * group, such as `bovada_bodog`, and only one of them counts. A sportsbook with its own feed is
+   * a group by itself, such as `affiliate_19`.
    */
   cluster?: string;
   /**
-   * Source American-odds string for the first opposing side. This diagnostic field is not
-   * converted by odds_format.
+   * The price for the first entry of `sides`, always in American odds, whatever you send as
+   * `odds_format`.
    */
   side_a_price?: string;
   /**
-   * Source American-odds string for the second opposing side. This diagnostic field is not
-   * converted by odds_format.
+   * The price for the second entry of `sides`, always in American odds, whatever you send as
+   * `odds_format`.
    */
   side_b_price?: string;
-  /** De-vigged probability assigned by this book to the first side. */
+  /**
+   * This sportsbook's probability for the first entry of `sides`, without its margin, from 0 to 1.
+   */
   side_a_fair_probability?: number;
-  /** De-vigged probability assigned by this book to the second side. */
+  /**
+   * This sportsbook's probability for the second entry of `sides`, without its margin, from 0 to
+   * 1.
+   */
   side_b_fair_probability?: number;
-  /** This book's two-way margin in basis points. */
+  /**
+   * This sportsbook's margin in basis points: 1 minus 1 divided by the sum of both implied
+   * probabilities. With `-110` on both sides, it is `455`, or 4.55%.
+   */
   hold_bps?: number;
   /**
-   * Signed difference between this book's first-side fair probability and the peer mean, in
-   * probability basis points (100 bps = 1 percentage point).
+   * `side_a_fair_probability` minus the `fair_probability` of the first entry of `sides`, in basis
+   * points (100 is 1 percentage point). Below zero when this sportsbook thinks the first side less
+   * likely than the consensus does.
    */
   deviation_bps?: number;
   /** UTC timestamp of the source price update. */
@@ -1610,13 +1655,22 @@ export interface ConsensusExcludedBook {
   affiliate_id?: number;
   /** Display name of the sportsbook or exchange. */
   affiliate_name?: string;
-  /** Machine-readable reason the book was excluded. */
+  /**
+   * Why it doesn't count: `exchange` (exchanges never do), `sister_book` (another sportsbook with
+   * the same price feed counts), `incomplete_pair` (one side has no price), `invalid_price`,
+   * `invalid_overround` (the prices have no margin), `excessive_hold` (the margin is too high),
+   * `devig_failed` (the margin can't be taken out), or `outlier` (too far from the others).
+   */
   reason?: string;
-  /** Optional human-readable detail about the exclusion. */
+  /**
+   * The numbers or the group behind the reason, as text. Sent with `sister_book`,
+   * `excessive_hold`, and `outlier`.
+   */
   detail?: string;
   /**
-   * Absolute difference from peer consensus, in probability basis points (100 bps = 1 percentage
-   * point).
+   * Sent with `outlier` only: this sportsbook's fair probability for the first entry of `sides`
+   * minus the median of the sportsbooks, in basis points (100 is 1 percentage point). Below zero
+   * when it is lower.
    */
   deviation_bps?: number;
 }
@@ -1628,31 +1682,43 @@ export interface ConsensusExchange {
   /** Display name of the sportsbook or exchange. */
   affiliate_name?: string;
   /**
-   * Source American-odds string for the first opposing side. This diagnostic field is not
-   * converted by odds_format.
+   * The price for the first entry of `sides`, always in American odds, whatever you send as
+   * `odds_format`.
    */
   side_a_price?: string;
   /**
-   * Source American-odds string for the second opposing side. This diagnostic field is not
-   * converted by odds_format.
+   * The price for the second entry of `sides`, always in American odds, whatever you send as
+   * `odds_format`.
    */
   side_b_price?: string;
-  /** Raw implied probability of the exchange's first-side quote. */
+  /** The win probability that `side_a_price` implies, from 0 to 1. */
   side_a_implied_probability?: number;
-  /** Raw implied probability of the exchange's second-side quote. */
+  /** The win probability that `side_b_price` implies, from 0 to 1. */
   side_b_implied_probability?: number;
-  /** Approximate USD resting-order depth reported for the first exchange side, when available. */
+  /**
+   * USD size that the exchange reports for `side_a_price`. What it measures depends on the
+   * exchange, as listed in [Liquidity and max
+   * stake](https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake). Left
+   * out when there is no reading.
+   */
   side_a_liquidity_usd?: number;
   /**
-   * Approximate USD resting-order depth reported for the second exchange side, when available.
+   * USD size that the exchange reports for `side_b_price`. What it measures depends on the
+   * exchange, as listed in [Liquidity and max
+   * stake](https://docs.therundown.io/api-reference/v2/websocket#liquidity-and-max-stake). Left
+   * out when there is no reading.
    */
   side_b_liquidity_usd?: number;
   /**
-   * Exchange first-side implied probability minus fair sportsbook probability, in basis points.
+   * The `fair_probability` of the first entry of `sides` minus `side_a_implied_probability`, in
+   * basis points (100 is 1 percentage point). Above zero, the exchange pays more than the fair
+   * price. Below zero, it pays less. Left out when there is no fair price.
    */
   side_a_dislocation_bps?: number;
   /**
-   * Exchange second-side implied probability minus fair sportsbook probability, in basis points.
+   * The `fair_probability` of the second entry of `sides` minus `side_b_implied_probability`, in
+   * basis points (100 is 1 percentage point). Above zero, the exchange pays more than the fair
+   * price. Below zero, it pays less. Left out when there is no fair price.
    */
   side_b_dislocation_bps?: number;
   /** UTC timestamp of the source price update. */
@@ -1676,43 +1742,50 @@ export interface ConsensusMarket {
   line?: string;
   /** Method used to remove sportsbook margin: power, multiplicative, shin or curve. */
   devig_method?: string;
-  /** Number of distinct contributing sportsbook affiliates for this row. */
+  /** How many sportsbooks count. Of those that share a price feed, only one does. */
   book_count?: number;
-  /**
-   * Number of independent pricing clusters contributing after related books sharing a feed are
-   * collapsed.
-   */
+  /** The same number as `book_count`, because only one sportsbook of each price feed counts. */
   independent_book_count?: number;
-  /** Number of sportsbook quotes evaluated before exclusions. */
+  /** How many sportsbooks and exchanges have a price for this bet, whether they count or not. */
   total_books_evaluated?: number;
-  /** Median two-way sportsbook margin among accepted contributions, in basis points. */
+  /** The median margin (`hold_bps`) of the sportsbooks that count, in basis points. */
   median_hold_bps?: number;
-  /** Range of accepted fair probabilities, in basis points. */
+  /**
+   * The distance between the highest and the lowest fair probability of the sportsbooks that
+   * count, in basis points.
+   */
   spread_bps?: number;
-  /** Standard deviation of accepted fair probabilities, in basis points. */
+  /**
+   * The standard deviation of the fair probabilities of the sportsbooks that count, in basis
+   * points.
+   */
   std_dev_bps?: number;
   /** UTC timestamp of the source price update. */
   updated_at?: string;
   /**
-   * Consensus availability: ok, insufficient independent books, beyond the post-start cutoff, or a
-   * non-two-way market.
+   * `ok`: there is a fair price. `insufficient_books`: not enough sportsbooks count.
+   * `past_prematch_cutoff`: the scheduled start was more than 10 minutes ago. `non_two_way`: the
+   * market doesn't have exactly two sides.
    */
   status?: "ok" | "insufficient_books" | "past_prematch_cutoff" | "non_two_way" | (string & {});
   /**
-   * Opposing selections in this prematch two-way market; fair values are present when status is
-   * ok.
+   * The two sides of the bet. Fields that begin with `side_a` belong to the first entry, those
+   * with `side_b` to the second. The order doesn't tell you who plays at home. The fair values are
+   * there only when `status` is `ok`.
    */
   sides?: ConsensusSide[];
-  /** Accepted book contributions, included when include_books=true. */
+  /**
+   * The sportsbooks that count. For one game, they are left out with `include_books=false`. For a
+   * whole day, they are sent only with `include_books=true`.
+   */
   contributing_books?: ConsensusContribution[];
   /**
-   * Books rejected from the consensus and their rejection reasons, included when
-   * include_books=true.
+   * The sportsbooks and exchanges that don't count, and why. Sent when `contributing_books` is.
    */
   excluded_books?: ConsensusExcludedBook[];
   /**
-   * Exchange prices compared with the fair sportsbook consensus; exchanges do not vote in the
-   * sportsbook consensus core.
+   * The prices of exchanges next to the fair price. They have no influence on it. Left out with
+   * `include_exchanges=false`.
    */
   exchanges?: ConsensusExchange[];
 }
@@ -1750,7 +1823,12 @@ export interface DislocationRow {
   period_id?: number;
   /** Stored line value or selection label when present. */
   line?: string;
-  /** Matched side within the two-way proposition (side_a or side_b). */
+  /**
+   * Which side of the bet the price is for: `over` or `under`, `yes` or `no`, or a letter (`a`,
+   * `b`, and `c` in a three-way market). On game totals such as market `3`, `a` is Over and `b` is
+   * Under. On moneylines and spreads, the letter doesn't tell you the team. Read `participant_id`
+   * for that.
+   */
   side?: string;
   /** Participant identifier for the dislocated side. */
   participant_id?: number;
@@ -1767,7 +1845,11 @@ export interface DislocationRow {
   affiliate_name?: string;
   /** Venue classification (exchange or sportsbook). */
   venue_type?: "exchange" | "sportsbook" | (string & {});
-  /** Quoted price at the venue. */
+  /**
+   * The price at this sportsbook or exchange, always in American odds, whatever you send as
+   * `odds_format`. `posted_decimal` and `posted_implied_probability` give the same price in the
+   * other two forms.
+   */
   posted_price?: string;
   /** Decimal payout multiplier of the quoted price. */
   posted_decimal?: number;
@@ -1777,7 +1859,10 @@ export interface DislocationRow {
   fair_probability?: number;
   /** Fair decimal odds (1 / fair_probability). */
   fair_decimal?: number;
-  /** Fair American price corresponding to fair_probability. */
+  /**
+   * The fair price that belongs to `fair_probability`, in American odds or in the format you send
+   * as `odds_format`.
+   */
   fair_price?: number;
   /** Positive probability edge in basis points. */
   dislocation_bps?: number;
@@ -1915,7 +2000,10 @@ export interface OutlierPrice {
   previous_price?: string;
   /** Raw implied win probability calculated from the price, as a fraction from 0 to 1. */
   implied_probability?: number;
-  /** Absolute implied-probability movement in basis points. */
+  /**
+   * How far the last change moved the implied probability, in basis points (100 is 1 percentage
+   * point). Never below zero. Left out when it is `0`.
+   */
   move_bps?: number;
   /** Whether this is the source book's current main line for the selection. */
   is_main_line?: boolean;
@@ -1938,8 +2026,8 @@ export interface OutlierPrice {
    */
   consensus_probability?: number;
   /**
-   * Absolute difference from peer consensus, in probability basis points (100 bps = 1 percentage
-   * point).
+   * How far this price is from the others: the difference between `implied_probability` and
+   * `consensus_probability`, in basis points (100 is 1 percentage point). Never below zero.
    */
   deviation_bps?: number;
   /** Number of matching peer prices used in the outlier calculation. */
@@ -2613,11 +2701,10 @@ export interface StatsSampleResponse {
 export interface AffiliateSportStatus {
   /** Sport identifier. */
   sport_id?: number;
-  /** Sport health / rollout status; treat unrecognized values as unknown. */
+  /** `healthy`, `unhealthy`, or `beta` in this sport. Treat any other value as unknown. */
   status?: string;
   /**
-   * UTC timestamp of the effective status change; null when unavailable. During an explicit
-   * unhealthy whole-book restriction on BetMGM (22), this is the whole-book status-change time.
+   * When the status last changed, in UTC. `null` when that isn't known. An ISO 8601 timestamp.
    */
   since?: string | null;
 }
@@ -2639,17 +2726,16 @@ export interface Affiliate {
   /** Public website URL for the sportsbook or exchange. */
   affiliate_url?: string;
   /**
-   * Overall book health unless status_scope is sport. Current values are healthy, unhealthy and
-   * beta; treat unknown values as unknown.
+   * `healthy`, `unhealthy`, or `beta`, for the sportsbook as a whole. With `sport_id`, it is the
+   * status in that sport. Treat any other value as unknown.
    */
   status?: string;
   /** Present only when sport_id scopes status to one sport. */
   status_scope?: "sport" | (string & {});
   /**
-   * Stored per-sport health rows, present only with include=sports. An empty array means no stored
-   * sport proof, not healthy coverage. Held books (19, 22, 23) remain healthy except when an
-   * explicit unhealthy whole-book restriction applies to BetMGM (22). Beta integrations remain
-   * beta.
+   * The status of this sportsbook in each sport. Sent with `include=sports`. An empty list means
+   * that no status is stored, not that everything works. See [how to read the
+   * status](https://docs.therundown.io/reference/sportsbooks#current-integration-status).
    */
   sports?: AffiliateSportStatus[];
   /** Jurisdictions in which this sportsbook is available, when supplied. */
@@ -2838,7 +2924,7 @@ export interface PublicOddsEvent {
    * opening anchor rather than the opening of today's main line.
    */
   opening_markets?: PublicOddsOpeningMarket[];
-  /** Whether this event belongs to the limited delayed in-play selection. */
+  /** `true` for a game in `meta.in_play_event_ids`. Left out otherwise. */
   in_play?: boolean;
   /** TheRundown event identifier. */
   event_id?: string;
@@ -2856,7 +2942,11 @@ export interface PublicOddsEvent {
   teams_normalized?: TeamNormalized[];
   /** Season and fixture metadata. */
   schedule?: Schedule;
-  /** Matching consensus market rows; an event response may have more than one line. */
+  /**
+   * The main lines of the sportsbooks in `meta.books`, at least 10 minutes old: pregame markets
+   * for games that haven't started, and in-play markets for games in `meta.in_play_event_ids`. The
+   * list is empty for all other games, and while none of these sportsbooks has a price.
+   */
   markets?: PublicOddsMarket[];
 }
 
@@ -3349,9 +3439,12 @@ export interface V1Line {
   affiliate?: Affiliate;
   /** Teams or individual competitors associated with the event or line. */
   teams?: V1LineTeam[];
-  /** Id sportsbook lines; omitted when that segment has no data. */
+  /**
+   * The part of the game, as a [period ID](https://docs.therundown.io/reference/periods). Sent
+   * with `include=all_periods`, but not for the full game (`0`).
+   */
   period_id?: number;
-  /** Description sportsbook lines; omitted when that segment has no data. */
+  /** The name of the period, such as `PERIOD_FIRST_HALF`. Sent with `include=all_periods`. */
   period_description?: string;
 }
 

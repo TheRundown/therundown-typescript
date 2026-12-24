@@ -86,8 +86,8 @@ export class Markets extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param date - Caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter
-   *   sets the day boundary.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -128,8 +128,8 @@ export class Markets extends APIResource {
    *
    * `GET /api/v2/sports/markets/{date}`
    *
-   * @param date - Caller-local calendar date, formatted YYYY-MM-DD. The offset query parameter
-   *   sets the day boundary.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -170,7 +170,7 @@ export class Markets extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/markets`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -212,7 +212,7 @@ export class Markets extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/markets/history`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -250,7 +250,7 @@ export class Markets extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/markets/history`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns An async iterator over every item, fetching pages as needed.
@@ -271,15 +271,16 @@ export class Markets extends APIResource {
   /**
    * Get opening prices for an event's markets.
    *
-   * Get opening prices for an event's markets Authenticate server-side using X-TheRundown-Key, or
-   * the legacy key query parameter. Availability, bookmaker/period filters, history depth and data
-   * delay follow the API key's plan. Historical data requires Starter or higher and is constrained
-   * by the plan's history window. Returned events, score/state objects and odds cells are metered;
-   * use X-Datapoints and X-Datapoints-Breakdown for the actual response total.
+   * Returns the first recorded price of every line of an event, alternate lines included, but not
+   * which one was the main line. The spread of one NBA game at one sportsbook alone can have
+   * nearly 100 prices. For the moneyline, spread and total that a sportsbook opened with, use
+   * [`GET
+   * /api/v1/sports/{sportID}/openers/{date}`](https://docs.therundown.io/guides/historical-odds#the-opening-and-closing-spread-and-total).
+   * Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
    *
    * `GET /api/v2/events/{eventID}/markets/opening`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -315,7 +316,7 @@ export class Markets extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/markets/{marketID}/history`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param marketId - Market ID.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.

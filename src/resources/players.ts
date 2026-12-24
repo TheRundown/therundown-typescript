@@ -22,7 +22,7 @@ export class Players extends APIResource {
    *
    * `GET /api/v2/players/{playerID}`
    *
-   * @param playerId - Canonical normalized player ID from a players response.
+   * @param playerId - The player's ID, from a list of players.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
    *   usage).

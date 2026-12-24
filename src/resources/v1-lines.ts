@@ -29,9 +29,10 @@ export class V1Lines extends APIResource {
    *
    * Compares the eligible sportsbooks and returns the best moneyline, spread and total for each
    * requested event and period. Results are keyed by event ID; events without any qualifying
-   * priced market are omitted. Requires Starter or higher for best-lines access; a refusal returns
-   * `{"error":"Best lines require Starter plan or higher","upgrade_url":"/pricing/api"}`.
-   * Authenticate with `X-TheRundown-Key` (recommended) or the `key` query parameter.
+   * priced market are omitted. Once a game has started, its pre-match lines are closed; while the
+   * game is in play, send a live period such as `period_live_full_game`. Requires Starter or
+   * higher for best-lines access; a refusal returns `{"error":"Best lines require Starter plan or
+   * higher","upgrade_url":"/pricing/api"}`.
    *
    * `GET /api/v1/lines/best`
    *

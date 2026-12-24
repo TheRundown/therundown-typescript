@@ -88,7 +88,7 @@ export class Stats extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/stats`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -117,15 +117,14 @@ export class Stats extends APIResource {
    * Get player game stats for an event.
    *
    * Returns player game statistics grouped by player for one event. Each group carries the player
-   * identity once and event-specific completion metadata; use this for an event box score.
+   * identity once and event-specific completion metadata; use this for an event box score. Only
+   * players who have stats in the game are listed: see [Players missing from the box
+   * score](https://docs.therundown.io/guides/scores-and-results#players-missing-from-the-box-score).
    * Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
-   * Availability, bookmaker/period filters, history depth and data delay follow the API key's
-   * plan. Production statistics use the key's game, season, history and live-stat capabilities;
-   * see [Stats Access](https://docs.therundown.io/guides/stats-access).
    *
    * `GET /api/v2/events/{eventID}/players/stats`
    *
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,

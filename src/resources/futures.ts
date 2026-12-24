@@ -99,7 +99,7 @@ export class Futures extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param eventId - Canonical V2 event ID from the `event_id` field returned by event endpoints.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,

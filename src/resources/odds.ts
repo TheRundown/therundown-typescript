@@ -98,7 +98,7 @@ export class Odds extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/odds/best-line`
    *
-   * @param eventId - The unique event ID.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Query parameters. Required: `marketId`.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -146,7 +146,8 @@ export class Odds extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param date - Event date in YYYY-MM-DD format or Unix epoch timestamp.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Query parameters. Required: `marketId`.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -243,7 +244,7 @@ export class Odds extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/odds/consensus`
    *
-   * @param eventId - Event identifier.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -293,7 +294,8 @@ export class Odds extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param date - Event date as YYYY-MM-DD or Unix epoch timestamp.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -391,7 +393,7 @@ export class Odds extends APIResource {
    *
    * `GET /api/v2/events/{eventID}/odds/dislocations`
    *
-   * @param eventId - Canonical V2 event identifier.
+   * @param eventId - The `event_id` of the game, from any list of events.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -440,7 +442,8 @@ export class Odds extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param date - Target slate date in YYYY-MM-DD format.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -552,7 +555,8 @@ export class Odds extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param date - Event date as YYYY-MM-DD or Unix epoch timestamp.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -641,7 +645,8 @@ export class Odds extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param date - Event date as YYYY-MM-DD or Unix epoch timestamp.
+   * @param date - The day, as `YYYY-MM-DD`. `offset` sets when it begins. Without `offset`, it
+   *   begins at midnight UTC.
    * @param params - Query parameters. Required: `affiliateId`.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,

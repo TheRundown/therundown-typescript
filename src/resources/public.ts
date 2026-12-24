@@ -104,8 +104,8 @@ export class Public extends APIResource {
    *
    * @param sportId - Sport ID, such as 2 for NFL, 4 for NBA or 6 for NHL. The sports list returns
    *   every ID.
-   * @param eventId - Event ID present in the cached public schedule; letters, numbers, underscore
-   *   or hyphen,1 to 64 characters.
+   * @param eventId - The `event_id` of a game in the public schedule. Letters, numbers, `_`, and
+   *   `-`, 64 characters at most.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
@@ -140,7 +140,7 @@ export class Public extends APIResource {
    *
    * `GET /api/v2/public/tournament/{tournament}` This call needs no API key.
    *
-   * @param tournament - Allowlisted tournament slug; currently only fifa.
+   * @param tournament - The name of the tournament. Only `fifa` is available.
    * @param params - Optional query parameters.
    * @param options - Per-call options: `signal`, `timeoutMs`, `maxRetries`, `headers`.
    * @returns `{ data, response }`: the parsed body and the response details (status, headers,
