@@ -3,7 +3,9 @@ import type { APIResult } from "./types.js";
 /**
  * Walks a cursor-paged endpoint and yields every item.
  *
- * It stops when a page has no next cursor, has no items, or repeats a cursor it already used.
+ * It stops when a page has no next cursor, or gives a cursor it already used: the one it started
+ * from counts. A page without items does not stop it, because the API can leave a page empty while
+ * more items follow.
  */
 export async function* paginate<Page, Item>(
   fetchPage: (cursor: string | undefined) => Promise<APIResult<Page>>,
@@ -11,7 +13,7 @@ export async function* paginate<Page, Item>(
   next: (page: APIResult<Page>) => string | null | undefined,
   start?: string,
 ): AsyncIterableIterator<Item> {
-  const seen = new Set<string>();
+  const seen = new Set<string>(start ? [start] : []);
   let cursor = start;
   for (;;) {
     const page = await fetchPage(cursor);
@@ -24,7 +26,6 @@ export async function* paginate<Page, Item>(
       nextCursor === undefined ||
       nextCursor === null ||
       nextCursor === "" ||
-      batch.length === 0 ||
       seen.has(nextCursor)
     ) {
       return;

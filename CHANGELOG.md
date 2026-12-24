@@ -38,6 +38,7 @@ All notable changes to this package are recorded in this file. The format follow
 - The error for a key from the `RUNDOWN_KEY` environment variable that cannot be used names that variable. Before, it named `THERUNDOWN_API_KEY`.
 - `client.stream.markets` and `client.stream.v1` refuse options that are `null` with an `InvalidArgumentError`. Before, this was a `TypeError`.
 - The stream samples and the polling sample in the README and in the JSDoc comments print `closed` for a line with `closed_at`. A closed line keeps its last price, and the samples printed it as if the line were open. If you copied one, check `closed_at` before you use the price.
+- `client.markets.historyAll`, `client.futures.listAll` and `client.promotions.listAll` read on after an empty page that gives a next cursor. The API can leave a page of an event's price history empty while older rows follow, when your key may see none of that page's rows. The loop ended there and left the older rows out, without an error. It now ends when a page gives no next cursor, or a cursor it already used. The cursor you start from counts as used: before, a page that gave it back was read a second time.
 
 ## 1.0.0 - 2026-12-06
 
