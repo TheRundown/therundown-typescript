@@ -2,7 +2,30 @@
 
 All notable changes to this package are recorded in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 2.0.0 - 2026-12-24
+
+The number is 2 because some types changed. Methods and parameters of 1.0.0 work as before. If you use a `plays` subscription on the multiplexed stream, please upgrade: 1.0.0 can ask for a failed replay again and again, without end (see Fixed).
+
+### Upgrade from 1.0.0
+
+These changes are in the types only. TypeScript reports the places in your code:
+
+- Public odds, schedule and tournament events use the shared types. Every field is still there under the same name, but `ranking`, `conference_competition` and `league_name` can be `null`.
+
+  | 1.0.0 | 2.0.0 |
+  |---|---|
+  | `PublicOddsScore`, `PublicTournamentScore`, `PublicScheduleEventScore`, `PublicScheduleFinalEventScore`, `PublicScheduleUpcomingEventScore` | `Score` |
+  | `PublicOddsSchedule`, `PublicTournamentSchedule`, `PublicScheduleEventSchedule`, `PublicScheduleFinalEventSchedule`, `PublicScheduleUpcomingEventSchedule` | `Schedule` |
+  | `PublicOddsTeam`, `PublicOddsNormalizedTeam`, `PublicTournamentTeam`, `PublicTournamentNormalizedTeam`, `PublicScheduleNormalizedTeam`, `PublicScheduleEventNormalizedTeam` | `TeamNormalized` |
+  | `PublicOddsConference`, `PublicScheduleConference`, `PublicScheduleEventConference` | `Conference` |
+  | `PublicOddsDivision`, `PublicScheduleDivision`, `PublicScheduleEventDivision` | `Division` |
+
+- `moneyline` and `spread` of `V1Line` can be `null`. The API sends `null` when it can't confirm which team a price belongs to, which can happen in college basketball games at a neutral site.
+- `consensus` of `BulkConsensusResponse` can be `null`, when no market matches.
+- `previous_price` on price history and market delta rows is `string`, no longer `string | null`. The API leaves it out on `open` rows and does not send null.
+- `meta` of `client.markets.history` has no `market_id`. The API never sent it.
+- `OperationSpec`, the argument of `client.request`, has no `operationId`. Nothing read it.
+- The message types of both streams have a new member, `resync_hint`. A `switch` that must handle every type needs a case for it.
 
 ### Added
 
@@ -20,12 +43,7 @@ All notable changes to this package are recorded in this file. The format follow
 - Streams on the `ws` package no longer ask for compressed messages. Node.js unpacks them slowly, so on a large stream the updates could come later and later, without an error. The network now carries about eight times as many bytes. To keep compression, pass the `WebSocket` class of the `ws` package in the stream options. The WebSocket built into Node.js always asks for compression, so install `ws` on Node.js 22 and later too. See [Check That You Keep Up](https://docs.therundown.io/guides/websocket-streaming#check-that-you-keep-up).
 - The docs of `lastDeltaId` and of `delta_last_id` on deltas and snapshots no longer suggest resuming `markets.delta()` from a socket cursor. Keep your own checkpoint, as in [Catch up on every change](https://docs.therundown.io/api-reference/v2/websocket#catch-up-on-every-change).
 - The descriptions of `offset` say which way it counts: minutes behind UTC, so 300 for US Eastern standard time.
-- Public odds, schedule and tournament events use the shared `Score`, `Schedule` and `TeamNormalized` types. Their shorter copies, such as `PublicOddsScore` and `PublicScheduleEventSchedule`, are gone.
-- `meta` of `client.markets.history` has no `market_id`. The API never sent it.
-- `OperationSpec`, the argument of `client.request`, has no `operationId`. Nothing read it.
-- `moneyline` and `spread` of `V1Line` are typed `V1Moneyline | null` and `V1Spread | null`. The API sends `null` when it can't confirm which team a price belongs to, which can happen in college basketball games at a neutral site. The types did not say so.
-- The API description is the published one at docs `b64f1aa`. About 210 descriptions changed up to docs `ff7be73`, and about 240 more since. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more. The texts of `side_a_dislocation_bps` and `side_b_dislocation_bps` on a consensus exchange were the wrong way round: the fields are the fair probability minus the probability of the exchange's price, so above zero the exchange pays more than the fair price. The text of `client.markets.delta` now says to read on while `meta.has_more` is true, even after an empty answer.
-- `previous_price` on price history and market delta rows is `string`, no longer `string | null`. The API leaves it out on `open` rows and does not send null.
+- About 450 descriptions of fields and parameters changed. They are the published ones at docs `b64f1aa`. Among them: `line_scope=main` has spreads and totals only for games from September 8, 2026 on, responses that use no data points have no `X-Datapoints` header, and a V1 line history page can hold fewer rows than the limit and still have more. The texts of `side_a_dislocation_bps` and `side_b_dislocation_bps` on a consensus exchange were the wrong way round: the fields are the fair probability minus the probability of the exchange's price, so above zero the exchange pays more than the fair price. The text of `client.markets.delta` now says to read on while `meta.has_more` is true, even after an empty answer.
 
 ### Fixed
 

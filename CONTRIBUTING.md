@@ -72,4 +72,4 @@ When the API returns a field the OpenAPI description lacks, add it to `codegen/p
 
 ## Releases
 
-Maintainers release by updating the version in `package.json` and `CHANGELOG.md`, tagging `vX.Y.Z` and publishing a GitHub release. The `Publish` workflow builds, tests and publishes the package to npm with provenance.
+Maintainers release by updating the version in `package.json`, `package-lock.json`, `src/version.ts`, `CHANGELOG.md` and the install command in the README, tagging `vX.Y.Z` and publishing a GitHub release. The `Publish` workflow builds, tests and publishes the package to npm with provenance.
