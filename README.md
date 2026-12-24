@@ -387,7 +387,7 @@ A program that reads too slowly gets its updates late, without an error. To chec
 
 ## More examples
 
-Best available moneyline price for an upcoming game, across sportsbooks:
+Best available moneyline price on the home team of an upcoming game, across sportsbooks:
 
 ```ts
 import { TheRundown } from "therundown";
@@ -404,9 +404,14 @@ const { data: schedule } = await client.events.list(4, today, {
   eventStatus: "STATUS_SCHEDULED",
 });
 const event = schedule.events?.[0];
-if (event?.event_id) {
-  const { data } = await client.odds.bestLineForEvent(event.event_id, { marketId: 1 });
-  console.log("best:", data.best?.price, "at", data.best?.affiliate_name);
+const home = event?.teams?.find((team) => team.is_home);
+if (event?.event_id && home?.team_id) {
+  // Without participantId both teams are ranked together.
+  const { data } = await client.odds.bestLineForEvent(event.event_id, {
+    marketId: 1,
+    participantId: home.team_id,
+  });
+  console.log("best on", home.name, data.best?.price, "at", data.best?.affiliate_name);
   for (const price of data.all ?? []) {
     console.log(price.affiliate_name, price.price, price.updated_at);
   }
