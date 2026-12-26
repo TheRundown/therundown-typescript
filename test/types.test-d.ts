@@ -10,6 +10,7 @@ import {
   type ParlayBookRequest,
   type ParlayLegRequest,
   type Play,
+  type PlayerGameStatResponse,
   type RequestOptions,
   type ResponseInfo,
   type ResumeFailure,
@@ -295,3 +296,10 @@ function v1Messages(message: V1StreamMessage): void {
   }
 }
 void v1Messages;
+
+function playerGameStats(row: PlayerGameStatResponse): void {
+  type _DidNotPlay = Expect<Equal<typeof row.did_not_play, boolean | undefined>>;
+  type _DnpReason = Expect<Equal<typeof row.dnp_reason, string | undefined>>;
+  void [row.did_not_play, row.dnp_reason];
+}
+void playerGameStats;

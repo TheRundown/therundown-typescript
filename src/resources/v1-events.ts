@@ -24,11 +24,12 @@ export class V1Events extends APIResource {
   /**
    * Get events with lines for a sport and date.
    *
-   * Returns scheduled events and eligible V1 sportsbook lines for the requested caller-local day.
-   * Scores are included in this dated response. Use `offset` to select a day boundary outside UTC.
-   * Empty or unmatched sport/date filters return an empty events list. Authenticate with
-   * `X-TheRundown-Key` (recommended) or the `key` query parameter. Available to API plans within
-   * their allowed sportsbooks, periods, live-odds access and data-delay settings.
+   * Returns the events of one day with scores and V1 lines. V1 has fewer sportsbooks than V2,
+   * above all while a game is in play. Days are UTC days unless you send `offset`. If nothing
+   * matches, the `events` list is empty. Send your key in the `X-TheRundown-Key` header
+   * (recommended) or as the `key` query parameter. Your plan decides which sportsbooks and periods
+   * you get, whether in-play odds are included, and how much the data is delayed. The
+   * `X-Datapoints` header has the number of data points that the response used.
    *
    * `GET /api/v1/sports/{sportID}/events/{date}`
    *
@@ -70,11 +71,12 @@ export class V1Events extends APIResource {
   /**
    * Get a single event with lines.
    *
-   * Returns one event with its V1 composite sportsbook lines, score and navigation identifiers.
-   * Use this when the event ID is already known; use the dated events listing to discover IDs. An
-   * `event_uuid` is a different identifier and is not accepted as `eventId`. Authenticate with
-   * `X-TheRundown-Key` (recommended) or the `key` query parameter. Available to API plans within
-   * their allowed sportsbooks, periods, live-odds access and data-delay settings.
+   * Returns one event with its score and V1 lines. You find the event ID in the list of events for
+   * a date. An `event_uuid` is a different identifier and is not accepted as `eventId`. Send your
+   * key in the `X-TheRundown-Key` header (recommended) or as the `key` query parameter. Your plan
+   * decides which sportsbooks and periods you get, whether in-play odds are included, and how much
+   * the data is delayed. The `X-Datapoints` header has the number of data points that the response
+   * used.
    *
    * `GET /api/v1/events/{eventId}`
    *
@@ -109,9 +111,10 @@ export class V1Events extends APIResource {
    *
    * Returns the V1 event view restricted to one sportsbook line. Both the event ID and the line ID
    * must refer to that same event; a line ID is a sportsbook-specific numeric identifier, not an
-   * event UUID. Authenticate with `X-TheRundown-Key` (recommended) or the `key` query parameter.
-   * Available to API plans within their allowed sportsbooks, periods, live-odds access and
-   * data-delay settings.
+   * event UUID. Send your key in the `X-TheRundown-Key` header (recommended) or as the `key` query
+   * parameter. Your plan decides which sportsbooks and periods you get, whether in-play odds are
+   * included, and how much the data is delayed. The `X-Datapoints` header has the number of data
+   * points that the response used.
    *
    * `GET /api/v1/events/{eventId}/lines/{lineId}`
    *
@@ -145,12 +148,12 @@ export class V1Events extends APIResource {
   /**
    * Get opening lines for a sport and date.
    *
-   * Returns the recorded opening V1 lines for events on the requested caller-local day. The
-   * opening snapshot is distinct from current lines; empty or unmatched filters return an empty
-   * events list. Requires Starter or higher for history access; a refusal returns
-   * `{"error":"Historical data requires a Starter plan or higher","upgrade_url":"/pricing/api"}`.
-   * The event date must also be within the plan history window. Authenticate with
-   * `X-TheRundown-Key` (recommended) or the `key` query parameter.
+   * Returns the opening V1 lines for the events of one day, not the current ones. `offset` sets
+   * the time zone of the day. If nothing matches, the `events` list is empty. You need the Starter
+   * plan or higher. Other keys get `403`: `{"error":"Historical data requires a Starter plan or
+   * higher","upgrade_url":"/pricing/api"}`. The date must also be within your plan's history
+   * window. Send your key in the `X-TheRundown-Key` header (recommended) or as the `key` query
+   * parameter.
    *
    * `GET /api/v1/sports/{sportID}/openers/{date}`
    *
@@ -192,12 +195,12 @@ export class V1Events extends APIResource {
   /**
    * Get closing lines for a sport and date.
    *
-   * Returns the recorded closing V1 lines for events on the requested caller-local day. These are
-   * the last prices of the pre-match lines. If `date_updated` is more than 15 minutes after
-   * `event_date`, the line can be far from the last one before the start. That is common from
-   * April 2025 to June 2026: see [how to get the line before the
+   * Returns the closing V1 lines for the events of one day. `offset` sets the time zone of the
+   * day. These are the last prices of the pre-match lines. If `date_updated` is more than 15
+   * minutes after `event_date`, the line can be far from the last one before the start. That is
+   * common from April 2025 to June 2026: see [how to get the line before the
    * start](https://docs.therundown.io/guides/historical-odds#the-opening-and-closing-spread-and-total).
-   * Empty or unmatched filters return an empty events list.
+   * If nothing matches, the `events` list is empty.
    *
    * `GET /api/v1/sports/{sportID}/closing/{date}`
    *
@@ -239,12 +242,13 @@ export class V1Events extends APIResource {
   /**
    * Get event deltas (V1 format).
    *
-   * Returns current V1 event snapshots for events whose data changed after the supplied
-   * event-delta cursor. Use it to keep a retained V1 event view current. Games without a V1 line
-   * are left out. With `affiliate_ids`, so are games without a line from those sportsbooks, even
-   * if their score changed. The cursor must be known and newer than 30 minutes; the all-zero
-   * bootstrap cursor is not accepted here. Bootstrap with `/api/v1/deltaV2`, then pass each
-   * response's `meta.delta_last_id`.
+   * Returns the V1 events that changed after your cursor, each with its current data. Use it to
+   * keep the events you hold up to date. For odds, use it only without a data delay, as on Ultra
+   * and above. With a delay, [load lists
+   * instead](https://docs.therundown.io/guides/efficient-polling#1-fetch-the-full-snapshot). Games
+   * without a V1 line are left out. With `affiliate_ids`, so are games without a line from those
+   * sportsbooks, even if their score changed. The cursor must be one of ours and not older than 30
+   * minutes.
    *
    * `GET /api/v1/delta`
    *
@@ -277,12 +281,12 @@ export class V1Events extends APIResource {
   /**
    * Get event deltas (V2 format via V1 path).
    *
-   * Returns the same entries as `/api/v2/delta` through the V1 path, one per change. `meta.type`
-   * names what changed: a line (`moneyline`, `spread` or `total`, with live and period variants
-   * such as `moneyline_live` or `spread_first_half`), a `score`, or an `event` (a game's start
-   * time or teams changed). This is an event-delta stream, not the integer-cursor market price
-   * delta feed. `affiliate_ids` filters the line entries only: `score` and `event` entries always
-   * come.
+   * Returns the same entries as `/api/v2/delta` through the V1 path, one per change. For odds, use
+   * it only without a data delay, as on Ultra and above. With a delay, [load lists
+   * instead](https://docs.therundown.io/guides/efficient-polling#1-fetch-the-full-snapshot).
+   * `meta.type` names what changed: a line (`moneyline`, `spread` or `total`, with live and period
+   * variants such as `moneyline_live` or `spread_first_half`), a `score`, or an `event` (a game's
+   * start time or teams changed).
    *
    * `GET /api/v1/deltaV2`
    *

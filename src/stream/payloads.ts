@@ -85,7 +85,7 @@ export interface ScoreTransition {
  * `live_game_state`; the `scores` channel leaves it out.
  */
 export interface ScoreUpdate {
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /**
    * Event status. Common values: STATUS_SCHEDULED, STATUS_IN_PROGRESS, STATUS_FINAL,
@@ -136,10 +136,10 @@ export interface ScoreUpdate {
   event_status_detail?: string;
   /** Timestamp of the most recent update to this record, in UTC. */
   updated_at?: string;
-  /** Home side's score for each innings. Cricket only. */
-  cricket_score_home_by_period?: CricketInningsScore[];
-  /** Away side's score for each innings. Cricket only. */
-  cricket_score_away_by_period?: CricketInningsScore[];
+  /** Home side's score for each innings. Cricket only; `null` until the home side has batted. */
+  cricket_score_home_by_period?: CricketInningsScore[] | null;
+  /** Away side's score for each innings. Cricket only; `null` until the away side has batted. */
+  cricket_score_away_by_period?: CricketInningsScore[] | null;
   /** Runs scored by the home side. Cricket only; omitted when zero. */
   cricket_runs_home?: number;
   /** Runs scored by the away side. Cricket only; omitted when zero. */
@@ -314,17 +314,17 @@ export interface StreamHeartbeat {
 export interface V1LineUpdate {
   /** Line identifier, as used by the V1 line routes. */
   line_id?: number;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
   /** Sportsbook or exchange identifier returned by the affiliates directory. */
   affiliate_id?: number;
-  /** Away team moneyline. 0.0001 = off the board. */
+  /** The away team's price. `0.0001` means that it is closed. */
   moneyline_away?: number | string;
   /** Signed change in away-side moneyline odds from the preceding stored update. */
   moneyline_away_delta?: number;
-  /** Home-side moneyline odds; 0.0001 indicates off board. */
+  /** The home team's price. `0.0001` means that it is closed. */
   moneyline_home?: number | string;
   /** Signed change in home-side moneyline odds from the preceding stored update. */
   moneyline_home_delta?: number;
@@ -353,11 +353,17 @@ export interface V1LineUpdate {
   point_spread_home?: number;
   /** Signed change in home-side spread handicap from the preceding stored update. */
   point_spread_home_delta?: number;
-  /** Odds offered on the away-side spread. */
+  /**
+   * The price of the away team's spread. `0.0001` means that it is closed, even if the spread
+   * still shows a number.
+   */
   point_spread_away_money?: number | string;
   /** Signed change in odds offered on the away-side spread from the preceding stored update. */
   point_spread_away_money_delta?: number;
-  /** Odds offered on the home-side spread. */
+  /**
+   * The price of the home team's spread. `0.0001` means that it is closed, even if the spread
+   * still shows a number.
+   */
   point_spread_home_money?: number | string;
   /** Signed change in odds offered on the home-side spread from the preceding stored update. */
   point_spread_home_money_delta?: number;
@@ -373,11 +379,17 @@ export interface V1LineUpdate {
   total_under?: number;
   /** Signed change in under-side total threshold from the preceding stored update. */
   total_under_delta?: number;
-  /** Odds offered on the over side. */
+  /**
+   * The price of the over. `0.0001` means that it is closed, even if the total still shows a
+   * number.
+   */
   total_over_money?: number | string;
   /** Signed change in odds offered on the over side from the preceding stored update. */
   total_over_money_delta?: number;
-  /** Odds offered on the under side. */
+  /**
+   * The price of the under. `0.0001` means that it is closed, even if the total still shows a
+   * number.
+   */
   total_under_money?: number | string;
   /** Signed change in odds offered on the under side from the preceding stored update. */
   total_under_money_delta?: number;

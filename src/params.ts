@@ -541,7 +541,7 @@ export interface EventsBestLineParams {
   /**
    * The period to compare, for example `period_first_half`. An unknown name counts as
    * `period_full_game`. For a game in progress, send a live period such as
-   * `period_live_full_game`. Default: period_full_game.
+   * `period_live_full_game`. Don't send one for a game that has ended. Default: period_full_game.
    */
   period?: Period;
   /**
@@ -579,8 +579,9 @@ export interface EventsPlaysParams {
 /** Query parameters for `client.events.delta()`. */
 export interface EventsDeltaParams {
   /**
-   * Delta cursor (36-character UUID). Use `00000000-0000-0000-0000-000000000000` for initial
-   * fetch, then pass the `delta_last_id` from the previous response.
+   * Your cursor, 36 characters long. With `00000000-0000-0000-0000-000000000000`, you get the
+   * current cursor and no changes. After that, always send the `meta.delta_last_id` of the last
+   * response.
    */
   lastId: string;
   /** Filter by sport ID. */
@@ -835,7 +836,9 @@ export interface MarketsLineHistoryParams {
   oddsFormat?: OddsFormat;
   /**
    * Only this participant, by its `participant_id` from `GET /api/v2/markets/participants`, not by
-   * the `id` there. For a total (market `3`), it is the ID of Over or of Under.
+   * the `id` there. For a total (market `3`), it is the ID of Over or of Under. On a player prop
+   * or a team total, one ID has both sides: pick one with `line`, or split the points by the first
+   * word of `l`.
    */
   participantId?: number;
   /**
@@ -845,8 +848,10 @@ export interface MarketsLineHistoryParams {
    */
   affiliateIds?: IdList;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
-   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
+   * Exact line to match. On a player prop or a team total, the line names the side too: `Over
+   * 25.5`, `Under 25.5`, `Yes`, or `No`. The number alone finds nothing there. Positive spreads
+   * need their plus sign, such as `+3.5`, and a pick'em is `+0`. If you write the URL yourself,
+   * send `Over%2025.5`, `%2B3.5`, or `%2B0`.
    */
   line?: number | string;
   /**
@@ -1004,26 +1009,30 @@ export interface OddsBestLineParams {
   periodId?: number;
   /**
    * Only this team, player, or result. Without it, all are ranked together, and `best` can be
-   * either side. On a moneyline that is usually the underdog.
+   * either side. On a moneyline that is usually the underdog. On a player prop or a team total,
+   * one ID has both the over and the under: pick one with `line`.
    */
   participantId?: number;
   /** Only teams (`1`), players (`2`), or results (`3`). `0` or no value means all. */
   participantType?: number;
   /**
-   * Only this side of the market in this game, by the `market_participant_id` that each price in
-   * the answer has.
+   * Only the prices with this `market_participant_id`. Every sportsbook has its own numbers, so
+   * you get only one sportsbook. To compare sportsbooks, use `participant_id`.
    */
   marketParticipantId?: number;
   /**
    * Which number comes first on a total. Without it, or with `under`, the highest does. With
    * `over`, the lowest does, so send it when you look for an Over. Between equal numbers, the
-   * better price comes first. It does not filter: prices for both sides come back.
+   * better price comes first. It does not filter: prices for both sides come back. On a player
+   * prop or a team total, `best` can still be the other side, so pick the side with `line`
+   * instead.
    */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
-   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Omit to allow main-line
-   * ranking.
+   * Exact line to match. On a player prop or a team total, the line names the side too: `Over
+   * 25.5`, `Under 25.5`, `Yes`, or `No`. The number alone finds nothing there. Positive spreads
+   * need their plus sign, such as `+3.5`, and a pick'em is `+0`. If you write the URL yourself,
+   * send `Over%2025.5`, `%2B3.5`, or `%2B0`. Without it, the main lines are ranked.
    */
   line?: number | string;
   /** Set to `true` to compare alternate lines too. Default: false. */
@@ -1032,8 +1041,9 @@ export interface OddsBestLineParams {
   affiliateIds?: IdList;
   /**
    * How many ranked prices to return, 25 by default. Every side of the market counts, so 25 can
-   * leave out sportsbooks. To rank one side, add `participant_id`. A value above 100 counts as
-   * 100. A value below 1, or one that isn't a whole number, counts as 25.
+   * leave out sportsbooks. To rank one side, add `participant_id`, and on a player prop or a team
+   * total `line` too. A value above 100 counts as 100. A value below 1, or one that isn't a whole
+   * number, counts as 25.
    */
   limit?: number;
   /**
@@ -1066,26 +1076,30 @@ export interface OddsBestLineForEventParams {
   periodId?: number;
   /**
    * Only this team, player, or result. Without it, all are ranked together, and `best` can be
-   * either side. On a moneyline that is usually the underdog.
+   * either side. On a moneyline that is usually the underdog. On a player prop or a team total,
+   * one ID has both the over and the under: pick one with `line`.
    */
   participantId?: number;
   /** Only teams (`1`), players (`2`), or results (`3`). `0` or no value means all. */
   participantType?: number;
   /**
-   * Only this side of the market in this game, by the `market_participant_id` that each price in
-   * the answer has.
+   * Only the prices with this `market_participant_id`. Every sportsbook has its own numbers, so
+   * you get only one sportsbook. To compare sportsbooks, use `participant_id`.
    */
   marketParticipantId?: number;
   /**
    * Which number comes first on a total. Without it, or with `under`, the highest does. With
    * `over`, the lowest does, so send it when you look for an Over. Between equal numbers, the
-   * better price comes first. It does not filter: prices for both sides come back.
+   * better price comes first. It does not filter: prices for both sides come back. On a player
+   * prop or a team total, `best` can still be the other side, so pick the side with `line`
+   * instead.
    */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
-   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Omit to allow main-line
-   * ranking.
+   * Exact line to match. On a player prop or a team total, the line names the side too: `Over
+   * 25.5`, `Under 25.5`, `Yes`, or `No`. The number alone finds nothing there. Positive spreads
+   * need their plus sign, such as `+3.5`, and a pick'em is `+0`. If you write the URL yourself,
+   * send `Over%2025.5`, `%2B3.5`, or `%2B0`. Without it, the main lines are ranked.
    */
   line?: number | string;
   /** Set to `true` to compare alternate lines too. Default: false. */
@@ -1094,8 +1108,9 @@ export interface OddsBestLineForEventParams {
   affiliateIds?: IdList;
   /**
    * How many ranked prices to return, 25 by default. Every side of the market counts, so 25 can
-   * leave out sportsbooks. To rank one side, add `participant_id`. A value above 100 counts as
-   * 100. A value below 1, or one that isn't a whole number, counts as 25.
+   * leave out sportsbooks. To rank one side, add `participant_id`, and on a player prop or a team
+   * total `line` too. A value above 100 counts as 100. A value below 1, or one that isn't a whole
+   * number, counts as 25.
    */
   limit?: number;
   /**
@@ -1124,25 +1139,32 @@ export interface OddsBestLinesParams {
    * ask for the in-play market with its period, for example `market_id=41` and `period_id=7`.
    */
   periodId?: number;
-  /** Only this team, player, or result, in every game of the day. */
+  /**
+   * Only this team, player, or result, in every game of the day. On a player prop or a team total,
+   * one ID has both the over and the under: pick one with `line`.
+   */
   participantId?: number;
   /** Only teams (`1`), players (`2`), or results (`3`). `0` or no value means all. */
   participantType?: number;
   /**
-   * Only this side of the market in this game, by the `market_participant_id` that each price in
-   * the answer has.
+   * Only the prices with this `market_participant_id`. Every sportsbook has its own numbers, so
+   * you get only one sportsbook. To compare sportsbooks, use `participant_id`.
    */
   marketParticipantId?: number;
   /**
    * Which number comes first on a total. Without it, or with `under`, the highest does. With
    * `over`, the lowest does, so send it when you look for an Over. Between equal numbers, the
-   * better price comes first. It does not filter: prices for both sides come back.
+   * better price comes first. It does not filter: prices for both sides come back. On a player
+   * prop or a team total, the over and the under share one row, and `best` can be either, so pick
+   * the side with `line` instead.
    */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
-   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Omit to rank main lines
-   * by bettor-favorable line, then price.
+   * Exact line to match. On a player prop or a team total, the line names the side too: `Over
+   * 25.5`, `Under 25.5`, `Yes`, or `No`. The number alone finds nothing there. Positive spreads
+   * need their plus sign, such as `+3.5`, and a pick'em is `+0`. If you write the URL yourself,
+   * send `Over%2025.5`, `%2B3.5`, or `%2B0`. Without it, the main lines are ranked, by the better
+   * number first, then by price.
    */
   line?: number | string;
   /** Set to `true` to compare alternate lines too. Default: false. */
@@ -1160,9 +1182,11 @@ export interface OddsBestLinesParams {
    */
   allLimit?: number;
   /**
-   * How many prices the route reads before it looks for the best ones, 10000 by default. With a
-   * small number, rows and better prices can be missing. A value above 20000 counts as 20000. A
-   * value below 1, or one that isn't a whole number, counts as 10000.
+   * How many prices the route reads before it looks for the best ones, 10000 by default. It starts
+   * with the earliest games. If the number is too small, the latest games are missing, without a
+   * warning, and the last game can have a wrong best price. So send 20000 with
+   * `include_alternates=true`. A value above 20000 counts as 20000. A value below 1, or one that
+   * isn't a whole number, counts as 10000.
    */
   sampleLimit?: number;
   /**
@@ -1202,8 +1226,9 @@ export interface OddsConsensusParams {
    */
   periodId?: number;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
-   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
+   * Exact line to match, such as `214.5` for a total. Leave it out on a spread: the two teams have
+   * different lines, such as `+4.5` and `-4.5`, so one of them is missing and there is no fair
+   * value. To get every number of a spread, send `include_alternates=true`.
    */
   line?: number | string;
   /**
@@ -1266,8 +1291,9 @@ export interface OddsConsensusForEventParams {
    */
   periodId?: number;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
-   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
+   * Exact line to match, such as `214.5` for a total. Leave it out on a spread: the two teams have
+   * different lines, such as `+4.5` and `-4.5`, so one of them is missing and there is no fair
+   * value. To get every number of a spread, send `include_alternates=true`.
    */
   line?: number | string;
   /**
@@ -1338,8 +1364,9 @@ export interface OddsConsensusByDateParams {
    */
   periodId?: number;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
-   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
+   * Exact line to match, such as `214.5` for a total. Leave it out on a spread: the two teams have
+   * different lines, such as `+4.5` and `-4.5`, so one of them is missing and there is no fair
+   * value. To get every number of a spread, send `include_alternates=true`.
    */
   line?: number | string;
   /**
@@ -1381,9 +1408,10 @@ export interface OddsConsensusByDateParams {
   /** Has no effect on this route. A consensus always compares all sides of the market. */
   side?: TotalSide;
   /**
-   * How many prices the route reads, 10000 by default. With a small number, rows can be missing. A
-   * value above 20000 counts as 20000. A value below 1, or one that isn't a whole number, counts
-   * as 10000.
+   * How many prices the route reads, 10000 by default. It starts with the earliest games. If the
+   * number is too small, the latest games are missing, without a warning. So send 20000 with
+   * `include_alternates=true`. A value above 20000 counts as 20000. A value below 1, or one that
+   * isn't a whole number, counts as 10000.
    */
   sampleLimit?: number;
   /**
@@ -1418,7 +1446,9 @@ export interface OddsDislocationsParams {
   /**
    * Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
    * the other side has another line. Positive spreads need their plus sign, such as `+3.5`, and a
-   * pick'em is `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
+   * pick'em is `+0`. On a player prop or a team total, the line names the side too: `Over 25.5`,
+   * `Under 25.5`, `Yes`, or `No`. The number alone finds nothing there. If you write the URL
+   * yourself, send `Over%2025.5`, `%2B3.5`, or `%2B0`.
    */
   line?: number | string;
   /**
@@ -1493,7 +1523,9 @@ export interface OddsDislocationsForEventParams {
   /**
    * Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
    * the other side has another line. Positive spreads need their plus sign, such as `+3.5`, and a
-   * pick'em is `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
+   * pick'em is `+0`. On a player prop or a team total, the line names the side too: `Over 25.5`,
+   * `Under 25.5`, `Yes`, or `No`. The number alone finds nothing there. If you write the URL
+   * yourself, send `Over%2025.5`, `%2B3.5`, or `%2B0`.
    */
   line?: number | string;
   /**
@@ -1576,7 +1608,9 @@ export interface OddsDislocationsByDateParams {
   /**
    * Exact line to match. Keeps only the rows at this line; both sides are still priced, also when
    * the other side has another line. Positive spreads need their plus sign, such as `+3.5`, and a
-   * pick'em is `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`.
+   * pick'em is `+0`. On a player prop or a team total, the line names the side too: `Over 25.5`,
+   * `Under 25.5`, `Yes`, or `No`. The number alone finds nothing there. If you write the URL
+   * yourself, send `Over%2025.5`, `%2B3.5`, or `%2B0`.
    */
   line?: number | string;
   /**
@@ -1749,16 +1783,17 @@ export interface OddsOutliersParams {
    */
   participantType?: number;
   /**
-   * Only this side of the market in one game, by its `market_participant_id`. Works only with
-   * `market_id`.
+   * Only this team, player, or result in one game, by the `market_participant_id` it has at this
+   * sportsbook. Works only with `market_id`.
    */
   marketParticipantId?: number;
   /** Has no effect on this route. */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
-   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Applied only when
-   * market_id is supplied.
+   * Exact line to match. On a player prop or a team total, the line names the side too: `Over
+   * 25.5`, `Under 25.5`, `Yes`, or `No`. The number alone finds nothing there. Positive spreads
+   * need their plus sign, such as `+3.5`, and a pick'em is `+0`. If you write the URL yourself,
+   * send `Over%2025.5`, `%2B3.5`, or `%2B0`. Works only with `market_id`.
    */
   line?: number | string;
   /**
@@ -1829,16 +1864,17 @@ export interface OddsOutliersByDateParams {
    */
   participantType?: number;
   /**
-   * Only this side of the market in one game, by its `market_participant_id`. Works only with
-   * `market_id`.
+   * Only this team, player, or result in one game, by the `market_participant_id` it has at this
+   * sportsbook. Works only with `market_id`.
    */
   marketParticipantId?: number;
   /** Has no effect on this route. */
   side?: TotalSide;
   /**
-   * Exact line to match. Positive spreads need their plus sign, such as `+3.5`, and a pick'em is
-   * `+0`. If you write the URL yourself, send that as `%2B3.5` or `%2B0`. Applied only when
-   * market_id is supplied.
+   * Exact line to match. On a player prop or a team total, the line names the side too: `Over
+   * 25.5`, `Under 25.5`, `Yes`, or `No`. The number alone finds nothing there. Positive spreads
+   * need their plus sign, such as `+3.5`, and a pick'em is `+0`. If you write the URL yourself,
+   * send `Over%2025.5`, `%2B3.5`, or `%2B0`. Works only with `market_id`.
    */
   line?: number | string;
   /**
@@ -2016,7 +2052,7 @@ export interface PromotionsListParams {
   date?: DateInput;
   /** Page size; 1 to 500, default 100. Values outside the range return 400. */
   limit?: number;
-  /** Opaque next_cursor from the previous page. */
+  /** The `next_cursor` from the previous page. */
   cursor?: string;
 }
 
@@ -2426,10 +2462,10 @@ export interface V1EventsClosingParams {
 /** Query parameters for `client.v1.events.delta()`. */
 export interface V1EventsDeltaParams {
   /**
-   * Event-delta cursor (36 characters). This route rejects the all-zero bootstrap cursor with HTTP
-   * 400. Start from the `meta.delta_last_id` of a V1 events response, or from the cursor that
-   * `/api/v1/deltaV2` returns for `last_id=00000000-0000-0000-0000-000000000000`, then pass the
-   * `meta.delta_last_id` from each response.
+   * Your cursor, 36 characters long. The first one comes from `meta.delta_last_id` in a V1 list of
+   * events. After that, always send the `meta.delta_last_id` of the last response. This route
+   * refuses a cursor of only zeros with a `400`, but `/api/v1/deltaV2` takes it and gives you the
+   * current cursor.
    */
   lastId: string;
   /**
@@ -2465,8 +2501,9 @@ export interface V1EventsDeltaParams {
 /** Query parameters for `client.v1.events.deltaV2()`. */
 export interface V1EventsDeltaV2Params {
   /**
-   * Event-delta cursor (36 characters). Use `00000000-0000-0000-0000-000000000000` to get the
-   * current cursor with no deltas, then pass the `meta.delta_last_id` from each response.
+   * Your cursor, 36 characters long. With `00000000-0000-0000-0000-000000000000`, you get the
+   * current cursor and no changes. After that, always send the `meta.delta_last_id` of the last
+   * response.
    */
   lastId: string;
   /**
@@ -2505,7 +2542,7 @@ export interface V1LinesBestParams {
   /**
    * The period to compare, for example `period_first_half`. An unknown name counts as
    * `period_full_game`. For a game in progress, send a live period such as
-   * `period_live_full_game`. Default: period_full_game.
+   * `period_live_full_game`. Don't send one for a game that has ended. Default: period_full_game.
    */
   period?: Period;
   /**
