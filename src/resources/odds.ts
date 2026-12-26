@@ -44,12 +44,11 @@ export class Odds extends APIResource {
   /**
    * Get best price.
    *
-   * Find the best currently open price and ranked matching prices for one event market.
-   * Authenticate with X-TheRundown-Key (recommended) or key=. Returned books, player props, live
-   * periods and data delay respect the subscription. API Starter+ best-lines access is required;
-   * an ineligible plan receives {"error":"Best lines require Starter plan or
-   * higher","upgrade_url":"/pricing/api"}. Each entry in all costs one data point; best is not
-   * charged a second time.
+   * Returns the best open price for one market of one game, and in `all` every matching price,
+   * best first. Send your key in the `X-TheRundown-Key` header (recommended) or as the `key` query
+   * parameter. Your plan decides which sportsbooks, player props, and in-play periods you get, and
+   * how much the data is delayed. You need the Starter plan or higher. Other keys get `403`:
+   * `{"error":"Best lines require Starter plan or higher","upgrade_url":"/pricing/api"}`.
    *
    * `GET /api/v2/odds/best-line`
    *
@@ -89,12 +88,11 @@ export class Odds extends APIResource {
   /**
    * Get best price for an event.
    *
-   * Find the best currently open price and ranked matching prices for one event market.
-   * Authenticate with X-TheRundown-Key (recommended) or key=. Returned books, player props, live
-   * periods and data delay respect the subscription. API Starter+ best-lines access is required;
-   * an ineligible plan receives {"error":"Best lines require Starter plan or
-   * higher","upgrade_url":"/pricing/api"}. Each entry in all costs one data point; best is not
-   * charged a second time.
+   * Returns the best open price for one market of one game, and in `all` every matching price,
+   * best first. Send your key in the `X-TheRundown-Key` header (recommended) or as the `key` query
+   * parameter. Your plan decides which sportsbooks, player props, and in-play periods you get, and
+   * how much the data is delayed. You need the Starter plan or higher. Other keys get `403`:
+   * `{"error":"Best lines require Starter plan or higher","upgrade_url":"/pricing/api"}`.
    *
    * `GET /api/v2/events/{eventID}/odds/best-line`
    *
@@ -135,12 +133,12 @@ export class Odds extends APIResource {
   /**
    * Get best prices by sport and date.
    *
-   * Get one best open price per event/market/period/participant group on a sport date, with
-   * optional ranked alternatives. Authenticate with X-TheRundown-Key (recommended) or key=.
-   * Returned books, player props, live periods and data delay respect the subscription. API
-   * Starter+ best-lines access is required; history-window restrictions also apply to dated reads.
-   * X-Datapoints is the number of returned result rows; repeated prices nested within a bulk
-   * best-line row are not counted again.
+   * Returns the best open price of every team, player, or result in one market, for all games of a
+   * sport on one day. On a player prop or a team total, the over and the under of a player or team
+   * share one row. With `include_all=true`, each row lists the next best prices too. Send your key
+   * in the `X-TheRundown-Key` header (recommended) or as the `key` query parameter. Your plan
+   * decides which sportsbooks, player props, and in-play periods you get, and how much the data is
+   * delayed.
    *
    * `GET /api/v2/sports/{sportID}/odds/best-lines/{date}`
    *
@@ -188,12 +186,11 @@ export class Odds extends APIResource {
   /**
    * Get fair-value consensus.
    *
-   * Get de-vigged fair-value sportsbook consensus and exchange-price cross-checks for prematch
-   * two-way markets. Authenticate with X-TheRundown-Key (recommended) or key=. Returned books,
-   * player props, live periods and data delay respect the subscription. Requires Ultra+ API access
-   * (Ultra, Super, Mega, Max or Enterprise); the web product separately requires Pro+. API denial
-   * is {"error":"Fair-value consensus requires Ultra plan or
-   * higher","upgrade_url":"/pricing/api"}; web denial uses Pro and /pricing/plans.
+   * Returns the fair value of markets with two sides, before the start of a game: each side's
+   * chance of winning without the sportsbooks' margin, and the price that fits it. It's the
+   * average of several sportsbooks. Exchanges don't count, but the answer shows how their prices
+   * compare with it. Use it for moneylines, spreads, and totals, not for player props or team
+   * totals. A sportsbook counts only if it has a price on both sides and a margin of at most 15%.
    *
    * `GET /api/v2/odds/consensus`
    *
@@ -235,12 +232,11 @@ export class Odds extends APIResource {
   /**
    * Get event fair-value consensus.
    *
-   * Get de-vigged fair-value sportsbook consensus and exchange-price cross-checks for prematch
-   * two-way markets. Authenticate with X-TheRundown-Key (recommended) or key=. Returned books,
-   * player props, live periods and data delay respect the subscription. Requires Ultra+ API access
-   * (Ultra, Super, Mega, Max or Enterprise); the web product separately requires Pro+. API denial
-   * is {"error":"Fair-value consensus requires Ultra plan or
-   * higher","upgrade_url":"/pricing/api"}; web denial uses Pro and /pricing/plans.
+   * Returns the fair value of markets with two sides, before the start of a game: each side's
+   * chance of winning without the sportsbooks' margin, and the price that fits it. It's the
+   * average of several sportsbooks. Exchanges don't count, but the answer shows how their prices
+   * compare with it. Use it for moneylines, spreads, and totals, not for player props or team
+   * totals. A sportsbook counts only if it has a price on both sides and a margin of at most 15%.
    *
    * `GET /api/v2/events/{eventID}/odds/consensus`
    *
@@ -283,12 +279,11 @@ export class Odds extends APIResource {
   /**
    * Get fair-value consensus by sport and date.
    *
-   * Get de-vigged fair-value sportsbook consensus and exchange-price cross-checks for prematch
-   * two-way markets. Authenticate with X-TheRundown-Key (recommended) or key=. Returned books,
-   * player props, live periods and data delay respect the subscription. Requires Ultra+ API access
-   * (Ultra, Super, Mega, Max or Enterprise); the web product separately requires Pro+. API denial
-   * is {"error":"Fair-value consensus requires Ultra plan or
-   * higher","upgrade_url":"/pricing/api"}; web denial uses Pro and /pricing/plans.
+   * Returns the fair value of markets with two sides, before the start of a game: each side's
+   * chance of winning without the sportsbooks' margin, and the price that fits it. It's the
+   * average of several sportsbooks. Exchanges don't count, but the answer shows how their prices
+   * compare with it. Use it for moneylines, spreads, and totals, not for player props or team
+   * totals. A sportsbook counts only if it has a price on both sides and a margin of at most 15%.
    *
    * `GET /api/v2/sports/{sportID}/odds/consensus/{date}`
    *
@@ -338,12 +333,11 @@ export class Odds extends APIResource {
   /**
    * Get cross-venue dislocations.
    *
-   * Scan a single event for ranked positive-edge dislocations where prediction exchanges (such as
-   * Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook, and Onyx Odds) or
-   * retail sportsbooks quote a price richer than the de-vigged fair-value sportsbook consensus
-   * across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player
-   * props, and 3-way markets). Served from an event-driven in-memory engine (meta.source=memory).
-   * Authenticate with X-TheRundown-Key (recommended) or key=.
+   * Finds prices of one game that pay more than the fair value, before the start. It looks at
+   * exchanges such as Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Fanatics
+   * Markets, Matchbook, and Onyx Odds, or at sportsbooks if you set `venue_type`. The [fair
+   * value](https://docs.therundown.io/guides/fair-value-consensus) is the average of several
+   * sportsbooks without their margin. The largest difference comes first.
    *
    * `GET /api/v2/odds/dislocations`
    *
@@ -384,12 +378,11 @@ export class Odds extends APIResource {
   /**
    * Get event cross-venue dislocations.
    *
-   * Path-parameter equivalent of GET /api/v2/odds/dislocations. Scans a single event for ranked
-   * positive-edge dislocations across prediction exchanges (such as Kalshi, Polymarket, Polymarket
-   * US, Novig, ProphetX, Gemini, Matchbook, and Onyx Odds) and/or retail sportsbooks versus
-   * de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread,
-   * total, halves/quarters, team totals, player props, and 3-way). Served from an event-driven
-   * in-memory engine (meta.source=memory).
+   * Finds prices of one game that pay more than the fair value, before the start. It looks at
+   * exchanges such as Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Fanatics
+   * Markets, Matchbook, and Onyx Odds, or at sportsbooks if you set `venue_type`. The [fair
+   * value](https://docs.therundown.io/guides/fair-value-consensus) is the average of several
+   * sportsbooks without their margin. The largest difference comes first.
    *
    * `GET /api/v2/events/{eventID}/odds/dislocations`
    *
@@ -431,12 +424,11 @@ export class Odds extends APIResource {
   /**
    * Get cross-venue dislocations by sport and date.
    *
-   * Scan an entire prematch sport/date slate for ranked positive-edge dislocations across
-   * prediction exchanges (such as Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini,
-   * Matchbook, and Onyx Odds) and/or retail sportsbooks versus de-vigged fair-value sportsbook
-   * consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals,
-   * player props, and 3-way). Served from an event-driven in-memory engine (meta.source=memory).
-   * Authenticate with X-TheRundown-Key (recommended) or key=.
+   * Finds prices that pay more than the fair value, in all games of a sport on one day, before
+   * their start. It looks at exchanges such as Kalshi, Polymarket, Polymarket US, Novig, ProphetX,
+   * Gemini, Fanatics Markets, Matchbook, and Onyx Odds, or at sportsbooks if you set `venue_type`.
+   * The [fair value](https://docs.therundown.io/guides/fair-value-consensus) is the average of
+   * several sportsbooks without their margin.
    *
    * `GET /api/v2/sports/{sportID}/odds/dislocations/{date}`
    *
@@ -484,10 +476,10 @@ export class Odds extends APIResource {
   /**
    * Get a fixed V2 odds showcase sample.
    *
-   * Returns a fixed, marked single-event V2 odds showcase for schema and coverage evaluation.
-   * Authenticate with X-TheRundown-Key (recommended) or key=. Consumes zero data points, so the
-   * response has no X-Datapoints header. Accessible even after a Free API key reaches its daily or
-   * monthly data-point cap.
+   * Returns a fixed sample: the odds of one game in the V2 format, so you can see what the API
+   * has. You need a valid key (`X-TheRundown-Key` header, or the older `key` query parameter). The
+   * request uses no data points, so the response has no `X-Datapoints` header. A Free key can load
+   * it even after it has used up its data points for the day or the month.
    *
    * `GET /api/v2/odds/sample`
    *
@@ -505,12 +497,12 @@ export class Odds extends APIResource {
   /**
    * Get steamers.
    *
-   * Find open prices with the largest absolute implied-probability movements in a bounded recent
-   * window. Authenticate with X-TheRundown-Key (recommended) or key=. Returned books, player
-   * props, live periods and data delay respect the subscription. No extra product-tier gate
-   * applies beyond the subscription's allowed data. X-Datapoints is the number of returned result
-   * rows; repeated prices nested within a bulk best-line row are not counted again. Results are
-   * ordered by move_bps descending, then updated_at descending.
+   * Returns the open prices that moved most in the last `window_minutes`. A move is the change in
+   * the chance of winning that the price stands for. Send your key in the `X-TheRundown-Key`
+   * header (recommended) or as the `key` query parameter. Your plan decides which sportsbooks,
+   * player props, and in-play periods you get, and how much the data is delayed. Every plan can
+   * use this route. Each row costs one data point. The biggest move (`move_bps`) comes first, and
+   * between equal moves the newest.
    *
    * `GET /api/v2/odds/steamers`
    *
@@ -544,12 +536,12 @@ export class Odds extends APIResource {
   /**
    * Get steamers by sport and date.
    *
-   * Find open prices with the largest absolute implied-probability movements in a bounded recent
-   * window. Authenticate with X-TheRundown-Key (recommended) or key=. Returned books, player
-   * props, live periods and data delay respect the subscription. No extra product-tier gate
-   * applies beyond the subscription's allowed data. X-Datapoints is the number of returned result
-   * rows; repeated prices nested within a bulk best-line row are not counted again. Results are
-   * ordered by move_bps descending, then updated_at descending.
+   * Returns the open prices that moved most in the last `window_minutes`. A move is the change in
+   * the chance of winning that the price stands for. Send your key in the `X-TheRundown-Key`
+   * header (recommended) or as the `key` query parameter. Your plan decides which sportsbooks,
+   * player props, and in-play periods you get, and how much the data is delayed. Every plan can
+   * use this route. Each row costs one data point. The biggest move (`move_bps`) comes first, and
+   * between equal moves the newest.
    *
    * `GET /api/v2/sports/{sportID}/odds/steamers/{date}`
    *
@@ -587,11 +579,12 @@ export class Odds extends APIResource {
   /**
    * Get outliers.
    *
-   * Compare one book's open prices against matching prices at other eligible books. Authenticate
-   * with X-TheRundown-Key (recommended) or key=. Returned books, player props, live periods and
-   * data delay respect the subscription. No extra product-tier gate applies beyond the
-   * subscription's allowed data and date window. X-Datapoints is the number of returned result
-   * rows; repeated prices nested within a bulk best-line row are not counted again.
+   * Shows where the open prices of one sportsbook differ from the average of the other
+   * sportsbooks. Send your key in the `X-TheRundown-Key` header (recommended) or as the `key`
+   * query parameter. Your plan decides which sportsbooks, player props, and in-play periods you
+   * get, and how much the data is delayed. Every plan can use this route, within its history
+   * window. Each row costs one data point. The average is taken from the prices as they are, with
+   * the sportsbooks' margin in them.
    *
    * `GET /api/v2/odds/outliers`
    *
@@ -635,11 +628,12 @@ export class Odds extends APIResource {
   /**
    * Get outliers by sport and date.
    *
-   * Compare one book's open prices against matching prices at other eligible books. Authenticate
-   * with X-TheRundown-Key (recommended) or key=. Returned books, player props, live periods and
-   * data delay respect the subscription. No extra product-tier gate applies beyond the
-   * subscription's allowed data and date window. X-Datapoints is the number of returned result
-   * rows; repeated prices nested within a bulk best-line row are not counted again.
+   * Shows where the open prices of one sportsbook differ from the average of the other
+   * sportsbooks. Send your key in the `X-TheRundown-Key` header (recommended) or as the `key`
+   * query parameter. Your plan decides which sportsbooks, player props, and in-play periods you
+   * get, and how much the data is delayed. Every plan can use this route, within its history
+   * window. Each row costs one data point. The average is taken from the prices as they are, with
+   * the sportsbooks' margin in them.
    *
    * `GET /api/v2/sports/{sportID}/odds/outliers/{date}`
    *
@@ -687,12 +681,12 @@ export class Odds extends APIResource {
   /**
    * Find a same-book parlay price.
    *
-   * Compare the mathematical combined price across books that currently have every requested leg
-   * open. This is a read-only calculation and does not place a bet. Authenticate with
-   * X-TheRundown-Key (recommended) or key=. Returned books, player props, live periods and data
-   * delay respect the subscription. No separate Pro gate applies; ordinary plan data/period/prop
-   * restrictions still apply. A request needs 2 to 25 legs. Each returned book costs one data
-   * point. The two routes are aliases of the same handler.
+   * Returns the combined price of a parlay at each sportsbook that has all of its legs open. It's
+   * the product of the single prices. The API places no bet, and the sportsbook may not accept
+   * this parlay. Send your key in the `X-TheRundown-Key` header (recommended) or as the `key`
+   * query parameter. Your plan decides which sportsbooks, player props, and in-play periods you
+   * get, and how much the data is delayed. Every plan can use this route. A request needs 2 to 25
+   * legs. Each sportsbook in the answer costs one data point.
    *
    * `POST /api/v2/odds/parlay-book`
    *
@@ -721,12 +715,12 @@ export class Odds extends APIResource {
   /**
    * Find a same-book parlay price (alias).
    *
-   * Compare the mathematical combined price across books that currently have every requested leg
-   * open. This is a read-only calculation and does not place a bet. Authenticate with
-   * X-TheRundown-Key (recommended) or key=. Returned books, player props, live periods and data
-   * delay respect the subscription. No separate Pro gate applies; ordinary plan data/period/prop
-   * restrictions still apply. A request needs 2 to 25 legs. Each returned book costs one data
-   * point. The two routes are aliases of the same handler.
+   * Returns the combined price of a parlay at each sportsbook that has all of its legs open. It's
+   * the product of the single prices. The API places no bet, and the sportsbook may not accept
+   * this parlay. Send your key in the `X-TheRundown-Key` header (recommended) or as the `key`
+   * query parameter. Your plan decides which sportsbooks, player props, and in-play periods you
+   * get, and how much the data is delayed. Every plan can use this route. A request needs 2 to 25
+   * legs. Each sportsbook in the answer costs one data point.
    *
    * `POST /api/v2/parlays/best-book`
    *

@@ -25,10 +25,9 @@ export class Stats extends APIResource {
    * List all stat definitions.
    *
    * Lists statistic definitions, optionally filtered by one stat ID and sport ID. Use the returned
-   * definition IDs in stats_ids on game and season-stat endpoints. Authenticate server-side using
-   * X-TheRundown-Key, or the legacy key query parameter. Availability, bookmaker/period filters,
-   * history depth and data delay follow the API key's plan. This endpoint consumes zero data
-   * points.
+   * definition IDs in stats_ids on game and season-stat endpoints. Call the API from your server,
+   * with your key in the `X-TheRundown-Key` header. The older `key` query parameter works too.
+   * This request uses no data points.
    *
    * `GET /api/v2/stats`
    *
@@ -57,11 +56,10 @@ export class Stats extends APIResource {
   /**
    * Get a fixed complete-game stats sample.
    *
-   * Returns a fixed, marked complete-game statistics fixture for schema and parser evaluation. It
-   * is not live data, grants no production-data entitlement, and should not be polled.
-   * Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
-   * Availability, bookmaker/period filters, history depth and data delay follow the API key's
-   * plan. This endpoint consumes zero data points.
+   * Returns the box score of one finished MLB game, always the same one. It works on every plan
+   * and uses no data points. Build and test your parser with it. Call the API from your server,
+   * with your key in the `X-TheRundown-Key` header. The older `key` query parameter works too.
+   * This request uses no data points.
    *
    * `GET /api/v2/stats/sample`
    *
@@ -79,12 +77,12 @@ export class Stats extends APIResource {
   /**
    * Get team game stats for an event.
    *
-   * Returns team game statistics grouped by team for one event. The completion metadata identifies
-   * a fully processed game box; empty matching data remains an empty list. Authenticate
-   * server-side using X-TheRundown-Key, or the legacy key query parameter. Availability,
-   * bookmaker/period filters, history depth and data delay follow the API key's plan. Production
-   * statistics use the key's game, season, history and live-stat capabilities; see [Stats
-   * Access](https://docs.therundown.io/guides/stats-access).
+   * Returns the statistics of one game, grouped by team. `meta.complete` is `true` when the game
+   * is over and its box score is complete. If nothing matches, the list is empty. Call the API
+   * from your server, with your key in the `X-TheRundown-Key` header. The older `key` query
+   * parameter works too. Your plan decides which statistics you get: see [Stats
+   * Access](https://docs.therundown.io/guides/stats-access). If your plan doesn't include them,
+   * you get `403`. A `503` means that we couldn't check your access at that moment.
    *
    * `GET /api/v2/events/{eventID}/stats`
    *
@@ -116,11 +114,12 @@ export class Stats extends APIResource {
   /**
    * Get player game stats for an event.
    *
-   * Returns player game statistics grouped by player for one event. Each group carries the player
-   * identity once and event-specific completion metadata; use this for an event box score. Only
-   * players who have stats in the game are listed: see [Players missing from the box
+   * Returns the statistics of one game, grouped by player: the box score. `meta.complete` is
+   * `true` when the game is over and its box score is complete. Players who didn't play are
+   * missing or have `did_not_play` set to `true`: see [Players missing from the box
    * score](https://docs.therundown.io/guides/scores-and-results#players-missing-from-the-box-score).
-   * Authenticate server-side using X-TheRundown-Key, or the legacy key query parameter.
+   * Call the API from your server, with your key in the `X-TheRundown-Key` header. The older `key`
+   * query parameter works too.
    *
    * `GET /api/v2/events/{eventID}/players/stats`
    *

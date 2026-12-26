@@ -21,8 +21,8 @@ export interface SportsResponse {
 /** The dates on which one sport has events. */
 export interface SportDates {
   /**
-   * One entry per caller-local day with events, in ascending order. Lists today and later days,
-   * plus the previous day while one of its events is still unfinished.
+   * One entry per day with events, the earliest first. `offset` sets your time zone. The list has
+   * today and later days, and the day before while one of its events isn't finished.
    */
   dates?: (number | string)[];
 }
@@ -105,15 +105,18 @@ export interface EventsSnapshotMeta {
    */
   delta_last_id?: number | string;
   /**
-   * Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
-   * requests as affiliate_visibility_token; a changed token requires replacing retained state.
+   * Stands for the set of sportsbooks that were available when this response was built. Send it as
+   * `affiliate_visibility_token` with every request for changes. When it is out of date, you get
+   * `409`: load your data again.
    */
   affiliate_visibility_token?: string;
 }
 
 /** One side's score in one innings of a cricket match. */
 export interface CricketInningsScore {
-  /** Innings number, starting at 1. */
+  /**
+   * Innings of the match, starting at 1: the side that batted first has `1`, the other side `2`.
+   */
   inning?: number;
   /** Runs scored in the innings. */
   runs?: number;
@@ -125,7 +128,7 @@ export interface CricketInningsScore {
 
 /** Event score, status and clock information. */
 export interface Score {
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /**
    * Event status. Common values: STATUS_SCHEDULED, STATUS_IN_PROGRESS, STATUS_FINAL,
@@ -176,10 +179,10 @@ export interface Score {
   event_status_detail?: string;
   /** Timestamp of the most recent update to this record, in UTC. */
   updated_at?: string;
-  /** Home side's score for each innings. Cricket only. */
-  cricket_score_home_by_period?: CricketInningsScore[];
-  /** Away side's score for each innings. Cricket only. */
-  cricket_score_away_by_period?: CricketInningsScore[];
+  /** Home side's score for each innings. Cricket only; `null` until the home side has batted. */
+  cricket_score_home_by_period?: CricketInningsScore[] | null;
+  /** Away side's score for each innings. Cricket only; `null` until the away side has batted. */
+  cricket_score_away_by_period?: CricketInningsScore[] | null;
   /** Runs scored by the home side. Cricket only; omitted when zero. */
   cricket_runs_home?: number;
   /** Runs scored by the away side. Cricket only; omitted when zero. */
@@ -200,7 +203,7 @@ export interface Score {
   cricket_overs_away?: number;
 }
 
-/** Normalized team or competitor profile used across sportsbooks. */
+/** A team or competitor. Its ID is the same for every sportsbook. */
 export interface TeamNormalized {
   /** Conference ID for the team, when it belongs to one. Omitted otherwise. */
   conference_id?: number;
@@ -393,7 +396,7 @@ export interface MarketResponse {
 
 /** Player or team that took part in the play. */
 export interface PlayParticipant {
-  /** Normalized player ID: joins to the players endpoints */
+  /** The player's ID, as on the player routes */
   player_id?: number;
   /** Display name of the play participant. */
   name?: string;
@@ -442,7 +445,7 @@ export interface LastPlayRef {
 
 /** Compact player profile attached to a play. */
 export interface PlayPlayerSummary {
-  /** Normalized player identifier returned by roster or player endpoints. */
+  /** The player's ID, as on the team and player routes. */
   player_id?: number;
   /** Player display name. */
   name?: string;
@@ -513,12 +516,10 @@ export interface LiveGameStateBasketball {
   away_timeouts?: number;
   /**
    * Whether the home team is currently in the bonus. Sent for the NBA and for some college games.
-   * In college games, use it only if `home_timeouts` is there too.
    */
   home_in_bonus?: boolean;
   /**
    * Whether the away team is currently in the bonus. Sent for the NBA and for some college games.
-   * In college games, use it only if `home_timeouts` is there too.
    */
   away_in_bonus?: boolean;
 }
@@ -608,7 +609,7 @@ export interface LiveGameStateTennis {
  * relevant sport.
  */
 export interface LiveGameState {
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
@@ -659,13 +660,14 @@ export interface LiveGameState {
   tennis?: LiveGameStateTennis;
 }
 
-/** Canonical event with teams, score and market-based odds. */
+/** An event with teams, score, and markets. */
 export interface Event {
-  /** Canonical event identifier string used by V2 endpoints, filters, and delta feeds. */
-  event_id?: string;
   /**
-   * Compatibility identifier retained for older integrations. Do not assume it matches `event_id`.
+   * The event's ID. Send it unchanged in requests and filters, and use it to match updates to the
+   * event.
    */
+  event_id?: string;
+  /** An older ID of the event. Don't use it in requests: send `event_id`. */
   event_uuid?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
@@ -793,7 +795,7 @@ export interface BestLinePeriod {
 
 /** Best available main-market prices for one event. */
 export interface BestLineResponse {
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Moneyline quotes for this period. */
   moneyline?: BestMoneyline;
@@ -922,7 +924,7 @@ export interface Play {
 
 /** Event play-by-play response. */
 export interface PlaysResponse {
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
@@ -940,7 +942,7 @@ export interface PlaysResponse {
   latest_play_id?: number;
 }
 
-/** Legacy delta continuation metadata. */
+/** The cursor for your next request for changes, and what goes with it. */
 export interface DeltaMeta {
   /**
    * Continuation cursor identifying the last delta included; persist it for the next delta
@@ -948,8 +950,9 @@ export interface DeltaMeta {
    */
   delta_last_id?: string;
   /**
-   * Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
-   * requests as affiliate_visibility_token; a changed token requires replacing retained state.
+   * Stands for the set of sportsbooks that were available when this response was built. Send it as
+   * `affiliate_visibility_token` with every request for changes. When it is out of date, you get
+   * `409`: load your data again.
    */
   affiliate_visibility_token?: string;
   /**
@@ -1147,7 +1150,7 @@ export interface EventMarket {
 
 /** Response metadata, including continuation or snapshot information when available. */
 export interface MarketHistoryMeta {
-  /** Canonical event identifier. Sent on event history only. */
+  /** The event's ID. Sent on event history only. */
   event_id?: string;
   /** Number of records reported for this response. */
   count?: number;
@@ -1157,8 +1160,8 @@ export interface MarketHistoryMeta {
    */
   has_more?: boolean;
   /**
-   * Opaque token for the next page of event history. Present only when `has_more` is `true`. Pass
-   * it back unchanged as `cursor`.
+   * The token for the next page of event history. Sent only when `has_more` is `true`. Send it
+   * back unchanged as `cursor`.
    */
   next_cursor?: string;
 }
@@ -1175,13 +1178,13 @@ export interface MarketLinePriceHistory {
   id?: number;
   /** Identifier of the current book price whose stored history is returned. */
   market_line_price_id?: number;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
   /** Sportsbook or exchange identifier returned by the affiliates directory. */
   affiliate_id?: number;
-  /** Identifier of the participant association within the event market. */
+  /** The participant in this market at this sportsbook. Every sportsbook has its own number. */
   market_participant_id?: number;
   /** Market definition identifier returned by the markets directory. */
   market_id?: number;
@@ -1211,7 +1214,7 @@ export interface MarketLinePriceHistory {
   /**
    * Whether this line was the sportsbook's main line when the row was written. Always present. To
    * reconstruct main-line moves, keep rows with `is_main_line` = true (or pass `main_line=true`),
-   * sort by `updated_at`, and each change of `line` for a participant is a main-line move at that
+   * sort by `id`, and each change of `line` for a participant is a main-line move at that
    * timestamp.
    */
   is_main_line?: boolean;
@@ -1229,7 +1232,7 @@ export interface MarketHistoryResponse {
 
 /** Response metadata, including continuation or snapshot information when available. */
 export interface OpeningPricesMeta {
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Number of records reported for this response. */
   count?: number;
@@ -1283,7 +1286,7 @@ export interface OpeningPricesResponse {
 
 /** Response metadata, including continuation or snapshot information when available. */
 export interface ChartMeta {
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Market definition identifier returned by the markets directory. */
   market_id?: number;
@@ -1367,8 +1370,9 @@ export interface MarketDeltaMeta {
    */
   has_more?: boolean;
   /**
-   * Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
-   * requests as affiliate_visibility_token; a changed token requires replacing retained state.
+   * Stands for the set of sportsbooks that were available when this response was built. Send it as
+   * `affiliate_visibility_token` with every request for changes. When it is out of date, you get
+   * `409`: load your data again.
    */
   affiliate_visibility_token?: string;
   /**
@@ -1383,7 +1387,7 @@ export interface MarketDeltaMeta {
 export interface MarketDeltaEntry {
   /** Identifier of this market delta entry record. */
   id?: number;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
@@ -1393,7 +1397,7 @@ export interface MarketDeltaEntry {
   market_id?: number;
   /** Display name of the market. */
   market_name?: string;
-  /** Normalized participant ID (team_id, player_id, or result_id) */
+  /** The participant's ID: the ID of a team, a player, or a result */
   participant_id?: number;
   /** Participant category used to interpret participant_id, such as team or player. */
   participant_type?: "TYPE_TEAM" | "TYPE_PLAYER" | "TYPE_RESULT" | (string & {});
@@ -1449,7 +1453,7 @@ export interface OddsDiscoveryMeta {
   date_from?: string;
   /** UTC upper bound used for the event date scope. An ISO 8601 timestamp. */
   date_to?: string;
-  /** Lookback window used for steamer detection. */
+  /** How many minutes back we looked for moves (steamers only). */
   window_minutes?: number;
   /**
    * `true` when the newest price change in the answer is more than 15 minutes old. Left out
@@ -1477,7 +1481,7 @@ export interface OddsPrice {
   affiliate_name?: string;
   /** TheRundown market-definition identifier. */
   market_id?: number;
-  /** Identifier of the event-market participant row. */
+  /** The participant in this market at this sportsbook. Every sportsbook has its own number. */
   market_participant_id?: number;
   /** Identifier of the team, player or other selection participant. */
   participant_id?: number;
@@ -1489,8 +1493,8 @@ export interface OddsPrice {
   /** Market period identifier; 0 is full game. */
   period_id?: number;
   /**
-   * Stored line value or selection label. Exact-line filters compare this string after trimming
-   * surrounding whitespace.
+   * The selection. On a spread or a total, the number: `+3.5` or `224.5`. On a player prop or a
+   * team total, the number with its side: `Over 25.5`. On a moneyline, the team's name.
    */
   line?: string;
   /**
@@ -1545,7 +1549,7 @@ export interface BestPricesRow {
   sport_id?: number;
   /** TheRundown market-definition identifier. */
   market_id?: number;
-  /** Identifier of the event-market participant row. */
+  /** The participant in this market at this sportsbook. Every sportsbook has its own number. */
   market_participant_id?: number;
   /** Identifier of the team, player or other selection participant. */
   participant_id?: number;
@@ -1556,7 +1560,10 @@ export interface BestPricesRow {
   participant_type?: number;
   /** Market period identifier; 0 is full game. */
   period_id?: number;
-  /** Best selected line for this event/market/participant selection. */
+  /**
+   * The line of the best price. On a spread or a total, the number: `+3.5` or `224.5`. On a player
+   * prop or a team total, the number with its side: `Over 25.5`. On a moneyline, the team's name.
+   */
   line?: string;
   /** Highest-ranked matching open price; omitted when no eligible price is available. */
   best?: OddsPrice;
@@ -1585,11 +1592,11 @@ export interface ConsensusSide {
    * Under).
    */
   participant_type?: number;
-  /** Identifier of the event-market participant row. */
+  /** The participant in this market at this sportsbook. Every sportsbook has its own number. */
   market_participant_id?: number;
   /**
-   * Stored line value or selection label. Exact-line filters compare this string after trimming
-   * surrounding whitespace.
+   * The selection. On a spread or a total, the number: `+3.5` or `224.5`. On a player prop or a
+   * team total, the number with its side: `Over 25.5`. On a moneyline, the team's name.
    */
   line?: string;
   /** De-vigged consensus probability for this selection, as a fraction from 0 to 1. */
@@ -1736,8 +1743,8 @@ export interface ConsensusMarket {
   /** Market period identifier; 0 is full game. */
   period_id?: number;
   /**
-   * Stored line value or selection label. Exact-line filters compare this string after trimming
-   * surrounding whitespace.
+   * The number of the first entry in `sides`, without a plus sign: `4.5` means that the first side
+   * has `+4.5`. Missing on a moneyline.
    */
   line?: string;
   /** Method used to remove sportsbook margin: power, multiplicative, shin or curve. */
@@ -1821,7 +1828,10 @@ export interface DislocationRow {
   market_id?: number;
   /** Market period identifier; 0 is full game. */
   period_id?: number;
-  /** Stored line value or selection label when present. */
+  /**
+   * The selection. On a spread or a total, the number: `+3.5` or `224.5`. On a player prop or a
+   * team total, the number with its side: `Over 25.5`. On a moneyline, the team's name.
+   */
   line?: string;
   /**
    * Which side of the bet the price is for: `over` or `under`, `yes` or `no`, or a letter (`a`,
@@ -1837,7 +1847,7 @@ export interface DislocationRow {
    * Under).
    */
   participant_type?: number;
-  /** Market participant identifier when present. */
+  /** The participant in this market at this sportsbook. Every sportsbook has its own number. */
   market_participant_id?: number;
   /** Venue affiliate identifier. */
   affiliate_id?: number;
@@ -1975,7 +1985,7 @@ export interface OutlierPrice {
   affiliate_name?: string;
   /** TheRundown market-definition identifier. */
   market_id?: number;
-  /** Identifier of the event-market participant row. */
+  /** The participant in this market at this sportsbook. Every sportsbook has its own number. */
   market_participant_id?: number;
   /** Identifier of the team, player or other selection participant. */
   participant_id?: number;
@@ -1987,8 +1997,8 @@ export interface OutlierPrice {
   /** Market period identifier; 0 is full game. */
   period_id?: number;
   /**
-   * Stored line value or selection label. Exact-line filters compare this string after trimming
-   * surrounding whitespace.
+   * The selection. On a spread or a total, the number: `+3.5` or `224.5`. On a player prop or a
+   * team total, the number with its side: `Over 25.5`. On a moneyline, the team's name.
    */
   line?: string;
   /**
@@ -2094,7 +2104,10 @@ export interface ParlayLegRequest {
    * Under).
    */
   participant_type?: number;
-  /** Identifier of the event-market participant row. */
+  /**
+   * The participant in this market at one sportsbook. Every sportsbook has its own number, so use
+   * `participant_id` to compare sportsbooks.
+   */
   market_participant_id?: number;
   /**
    * Ranking hint for total-style markets (over ranks the lowest line first, under ranks the
@@ -2103,8 +2116,8 @@ export interface ParlayLegRequest {
    */
   side?: "over" | "under" | (string & {});
   /**
-   * Stored line value or selection label. Exact-line filters compare this string after trimming
-   * surrounding whitespace.
+   * The line of the selection, exactly as the event list has it. On a player prop or a team total,
+   * with its side: `Over 25.5`.
    */
   line?: string;
   /** Whether alternate/extended lines may be considered when an exact line is not supplied. */
@@ -2135,8 +2148,7 @@ export interface FuturesMeta {
    */
   delta_last_id?: number | string;
   /**
-   * Opaque keyset token for the next page. Present only while more rows exist; absent on the last
-   * page. Pass back verbatim as `cursor`.
+   * The token for the next page. Missing on the last page. Send it back unchanged as `cursor`.
    */
   next_cursor?: string;
   /** Number of events on this page (the length of `events`). Always present. */
@@ -2147,14 +2159,14 @@ export interface FuturesMeta {
    */
   has_more?: boolean;
   /**
-   * Number of events matching your filters across ALL pages, so you can size a listing without
-   * walking every page. Counts events, not markets; the keyset cursor does not affect it. Always
-   * present.
+   * Number of events that match your filters, on all pages together. It counts events, not
+   * markets, and is the same on every page.
    */
   total?: number;
   /**
-   * Opaque enabled-sportsbook visibility token. Retain it with the snapshot and pass it to polling
-   * requests as affiliate_visibility_token; a changed token requires replacing retained state.
+   * Stands for the set of sportsbooks that were available when this response was built. Send it as
+   * `affiliate_visibility_token` with every request for changes. When it is out of date, you get
+   * `409`: load your data again.
    */
   affiliate_visibility_token?: string;
 }
@@ -2169,9 +2181,8 @@ export interface FuturesSettlement {
    */
   status?: string;
   /**
-   * Canonical name of the winning participant. Present once settled, for winner-shaped markets
-   * only: entry markets (Top 10, Make The Cut) grade per participant and settle without a single
-   * winner.
+   * Name of the winning participant, once the market is settled. Only markets with one winner have
+   * it: markets such as Top 10 or Make The Cut are graded per participant.
    */
   winning_line?: string;
   /**
@@ -2199,8 +2210,8 @@ export interface FuturesSchedule {
  */
 export interface FuturesEvent {
   /**
-   * Opaque hash identifying the competition. Stable for the life of the competition: the public
-   * handle across snapshots and the delta feed.
+   * The competition's ID. It stays the same until the competition is over, in lists and in
+   * updates.
    */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
@@ -2305,9 +2316,9 @@ export interface FuturesProgress {
 /** One ranked participant within a curated stat. */
 export interface FuturesLeaderEntry {
   /**
-   * In `leaders`, the same team participant ID space `markets[].participants[].id` and
-   * `progress.entries[]` use. In `player_leaders`, the normalized player ID space player-prop
-   * market participants use, a different space from the team IDs.
+   * In `leaders`, a team ID, as in `markets[].participants[].id` and `progress.entries[]`. In
+   * `player_leaders`, a player ID, as in the participants of player prop markets. A team and a
+   * player can have the same number.
    */
   participant_id?: number;
   /** Display name of the ranked entrant. */
@@ -2335,8 +2346,8 @@ export interface FuturesLeaderStat {
 /** Detailed futures event including progress and leaders. */
 export interface FuturesEventDetail {
   /**
-   * Opaque hash identifying the competition. Stable for the life of the competition: the public
-   * handle across snapshots and the delta feed.
+   * The competition's ID. It stays the same until the competition is over, in lists and in
+   * updates.
    */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
@@ -2429,13 +2440,13 @@ export interface Promotion {
 export interface PromotionsResponse {
   /** Returned promotions; an empty result is an empty array. */
   promotions?: Promotion[];
-  /** Opaque continuation cursor; null when no further page exists. */
+  /** The token for the next page. `null` on the last page. */
   next_cursor?: string | null;
 }
 
-/** Normalized player profile and roster metadata. */
+/** A player with team, position, and personal data. */
 export interface PlayerNormalized {
-  /** Normalized player identifier. */
+  /** The player's ID. */
   id?: number;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
@@ -2549,7 +2560,7 @@ export interface TeamStats {
 
 /** One player statistic for the requested season and phase. */
 export interface PlayerStats {
-  /** Normalized player identifier returned by roster or player endpoints. */
+  /** The player's ID, as on the team and player routes. */
   player_id?: number | null;
   /** Player profile associated with these statistics. */
   player?: PlayerNormalized;
@@ -2592,7 +2603,7 @@ export interface PlayerStatResponse {
 
 /** Historical event represented by this sample. */
 export interface StatsSampleEvent {
-  /** Canonical V2 event identifier. */
+  /** The event's ID. */
   event_id?: string;
   /** Sport identifier; the supplied fixed sample is MLB (3). */
   sport_id?: number;
@@ -2608,7 +2619,7 @@ export interface StatsSampleEvent {
 export interface StatsMeta {
   /** Whether the available event statistics are marked complete. */
   complete?: boolean;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
 }
 
@@ -2622,7 +2633,7 @@ export interface TeamGameStats {
   stat_id?: number | null;
   /** Definition and display metadata for this statistical value. */
   stat?: StatDefinition;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /**
    * Recorded value for the statistic identified by stat/stat_id; interpret its unit using that
@@ -2678,6 +2689,13 @@ export interface PlayerGameStatResponse {
   meta?: StatsMeta;
   /** Statistical values for the requested team, player or event. */
   stats?: PlayerGameStats[];
+  /**
+   * true if the player dressed but didn't enter the game. Without this field, the API doesn't say
+   * whether the player took part. false may be added later, so check for true.
+   */
+  did_not_play?: boolean;
+  /** The reason, if it's known. Only present together with did_not_play. */
+  dnp_reason?: string;
 }
 
 /**
@@ -2813,7 +2831,7 @@ export interface PublicOddsOpeningMarketPrice {
 
 /** One item of `lines` in `PublicOddsOpeningMarketParticipant`. */
 export interface PublicOddsOpeningMarketLine {
-  /** Canonical market-line identifier for this participant's quoted line. */
+  /** The line's ID. */
   id?: string;
   /** Prices keyed by sportsbook affiliate ID. */
   prices?: Record<string, PublicOddsOpeningMarketPrice>;
@@ -2826,13 +2844,13 @@ export interface PublicOddsOpeningMarketLine {
 
 /** One item of `participants` in `PublicOddsOpeningMarket`. */
 export interface PublicOddsOpeningMarketParticipant {
-  /** Normalized participant identifier, interpreted together with type. */
+  /** The participant's ID: the ID of a team, a player, or a result, as `type` says. */
   id?: number;
   /** Participant-kind label, such as TYPE_TEAM or TYPE_PLAYER. */
   type?: string;
   /** Display name of the team, competition, book or market represented by this object. */
   name?: string;
-  /** Canonical lines offered for this participant. */
+  /** The participant's lines. */
   lines?: PublicOddsOpeningMarketLine[];
 }
 
@@ -2876,7 +2894,7 @@ export interface PublicOddsMarketPrice {
 
 /** One item of `lines` in `PublicOddsMarketParticipant`. */
 export interface PublicOddsMarketLine {
-  /** Canonical market-line identifier for this participant's quoted line. */
+  /** The line's ID. */
   id?: string;
   /** Prices keyed by sportsbook affiliate ID. */
   prices?: Record<string, PublicOddsMarketPrice>;
@@ -2889,13 +2907,13 @@ export interface PublicOddsMarketLine {
 
 /** One item of `participants` in `PublicOddsMarket`. */
 export interface PublicOddsMarketParticipant {
-  /** Normalized participant identifier, interpreted together with type. */
+  /** The participant's ID: the ID of a team, a player, or a result, as `type` says. */
   id?: number;
   /** Participant-kind label, such as TYPE_TEAM or TYPE_PLAYER. */
   type?: string;
   /** Display name of the team, competition, book or market represented by this object. */
   name?: string;
-  /** Canonical lines offered for this participant. */
+  /** The participant's lines. */
   lines?: PublicOddsMarketLine[];
 }
 
@@ -2928,7 +2946,7 @@ export interface PublicOddsEvent {
   in_play?: boolean;
   /** TheRundown event identifier. */
   event_id?: string;
-  /** Legacy compatibility identifier. Do not derive it by reformatting event_id. */
+  /** An older ID of the event. Don't use it in requests: send `event_id`. */
   event_uuid?: string;
   /** TheRundown sport or league identifier; see the Sports reference. */
   sport_id?: number;
@@ -2938,7 +2956,7 @@ export interface PublicOddsEvent {
   score?: Score;
   /** Teams or individual competitors associated with the event. */
   teams?: TeamNormalized[];
-  /** Normalized teams or competitors for the event. */
+  /** The event's teams or competitors. Their IDs are the same for every sportsbook. */
   teams_normalized?: TeamNormalized[];
   /** Season and fixture metadata. */
   schedule?: Schedule;
@@ -2991,7 +3009,7 @@ export interface PublicScheduleUpcomingEvent {
   neutral_site?: boolean;
   /** Event status, scores and venue/broadcast metadata available for this snapshot. */
   score?: Score;
-  /** Normalized teams or competitors for the event. */
+  /** The event's teams or competitors. Their IDs are the same for every sportsbook. */
   teams_normalized?: TeamNormalized[];
   /** Season and fixture metadata. */
   schedule?: Schedule;
@@ -3009,7 +3027,7 @@ export interface PublicScheduleFinalEvent {
   neutral_site?: boolean;
   /** Event status, scores and venue/broadcast metadata available for this snapshot. */
   score?: Score;
-  /** Normalized teams or competitors for the event. */
+  /** The event's teams or competitors. Their IDs are the same for every sportsbook. */
   teams_normalized?: TeamNormalized[];
   /** Season and fixture metadata. */
   schedule?: Schedule;
@@ -3024,7 +3042,7 @@ export interface PublicScheduleResponse {
    * by the schedule list.
    */
   upcoming?: PublicScheduleUpcomingEvent[];
-  /** Completed events from the public schedule's lookback window. */
+  /** Finished events of the past seven days. */
   finals?: PublicScheduleFinalEvent[];
 }
 
@@ -3064,7 +3082,7 @@ export interface PublicScheduleEventPrice {
 
 /** One item of `lines` in `PublicScheduleEventParticipant`. */
 export interface PublicScheduleEventLine {
-  /** Canonical market-line identifier for this participant's quoted line. */
+  /** The line's ID. */
   id?: string;
   /** Prices keyed by sportsbook affiliate ID. */
   prices?: Record<string, PublicScheduleEventPrice>;
@@ -3077,13 +3095,13 @@ export interface PublicScheduleEventLine {
 
 /** One item of `participants` in `PublicScheduleEventClosingMarket`. */
 export interface PublicScheduleEventParticipant {
-  /** Normalized participant identifier, interpreted together with type. */
+  /** The participant's ID: the ID of a team, a player, or a result, as `type` says. */
   id?: number;
   /** Participant-kind label, such as TYPE_TEAM or TYPE_PLAYER. */
   type?: string;
   /** Display name of the team, competition, book or market represented by this object. */
   name?: string;
-  /** Canonical lines offered for this participant. */
+  /** The participant's lines. */
   lines?: PublicScheduleEventLine[];
 }
 
@@ -3145,7 +3163,7 @@ export interface PublicScheduleEventDetail {
   neutral_site?: boolean;
   /** Event status, scores and venue/broadcast metadata available for this snapshot. */
   score?: Score;
-  /** Normalized teams or competitors for the event. */
+  /** The event's teams or competitors. Their IDs are the same for every sportsbook. */
   teams_normalized?: TeamNormalized[];
   /** Season and fixture metadata. */
   schedule?: Schedule;
@@ -3165,7 +3183,7 @@ export interface PublicScheduleEventResponse {
 export interface PublicTournamentEvent {
   /** TheRundown event identifier. */
   event_id?: string;
-  /** Legacy compatibility identifier. Do not derive it by reformatting event_id. */
+  /** An older ID of the event. Don't use it in requests: send `event_id`. */
   event_uuid?: string;
   /** TheRundown sport or league identifier; see the Sports reference. */
   sport_id?: number;
@@ -3175,31 +3193,31 @@ export interface PublicTournamentEvent {
   score?: Score;
   /** Teams or individual competitors associated with the event. */
   teams?: TeamNormalized[];
-  /** Normalized teams or competitors for the event. */
+  /** The event's teams or competitors. Their IDs are the same for every sportsbook. */
   teams_normalized?: TeamNormalized[];
   /** Season and fixture metadata. */
   schedule?: Schedule;
-  /** Always empty on this keyless tournament route; no odds or market data are exposed. */
+  /** Always empty: this route has no odds. */
   markets?: Record<string, unknown>[];
 }
 
 /** PublicTournament response. */
 export interface PublicTournamentResponse {
-  /** Reserved response metadata; currently an empty object on this keyless route. */
+  /** Always an empty object on this route. */
   meta?: Record<string, unknown>;
   /** Tournament fixtures and score state included in the cached public schedule. */
   events?: PublicTournamentEvent[];
 }
 
-/** Legacy scheduled-event summary. */
+/** A scheduled event, without prices. */
 export interface ScheduledEvent {
   /** Schedule row identifier. */
   id?: string;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /**
-   * Legacy event UUID used for ordering and cursor-based requests; distinct from the canonical
-   * event_id.
+   * An older ID of the event. Only the V1 schedule uses it, for paging (`last_event_uuid`). In all
+   * other requests, send `event_id`.
    */
   event_uuid?: string;
   /** Sport identifier returned by the sports directory. */
@@ -3208,9 +3226,9 @@ export interface ScheduledEvent {
   season_type?: string;
   /** Year identifying the season, which can span two calendar years. */
   season_year?: number;
-  /** Normalized team ID of the away team. */
+  /** The away team's ID. */
   away_team_id?: number;
-  /** Normalized team ID of the home team. */
+  /** The home team's ID. */
   home_team_id?: number;
   /** Display name of the away team. */
   away_team?: string;
@@ -3258,13 +3276,13 @@ export interface ScheduledEvent {
   event_status?: string;
   /** Human-readable status detail. Omitted when empty. */
   event_status_detail?: string;
-  /** Normalized profile of the away team. */
+  /** The away team. */
   away_team_detail?: TeamNormalized;
-  /** Normalized profile of the home team. */
+  /** The home team. */
   home_team_detail?: TeamNormalized;
 }
 
-/** Legacy schedule listing response. */
+/** A list of scheduled events. */
 export interface ScheduleResponse {
   /** Scheduled events matching the requested sport and window. */
   schedules?: ScheduledEvent[];
@@ -3274,7 +3292,7 @@ export interface ScheduleResponse {
 export interface V1EventTeam {
   /** Team identifier returned by the team and roster endpoints. */
   team_id?: number;
-  /** Normalized team identifier used to join team metadata across sportsbooks. */
+  /** The team's ID in `teams_normalized`. It is the same for every sportsbook. */
   team_normalized_id?: number;
   /** Team or competitor display name in this event. */
   name?: string;
@@ -3284,21 +3302,21 @@ export interface V1EventTeam {
   is_away?: boolean;
 }
 
-/** Legacy moneyline odds update. */
+/** A moneyline in V1 format. */
 export interface V1Moneyline {
   /** Line identifier, as used by the V1 line routes. */
   line_id?: number;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
   /** Sportsbook or exchange identifier returned by the affiliates directory. */
   affiliate_id?: number;
-  /** Away team moneyline. 0.0001 = off the board. */
+  /** The away team's price. `0.0001` means that it is closed. */
   moneyline_away?: number | string;
   /** Signed change in away-side moneyline odds from the preceding stored update. */
   moneyline_away_delta?: number;
-  /** Home-side moneyline odds; 0.0001 indicates off board. */
+  /** The home team's price. `0.0001` means that it is closed. */
   moneyline_home?: number | string;
   /** Signed change in home-side moneyline odds from the preceding stored update. */
   moneyline_home_delta?: number;
@@ -3321,11 +3339,11 @@ export interface V1Moneyline {
   period_description?: string;
 }
 
-/** Legacy spread odds update, including alternate spreads when present. */
+/** A spread in V1 format, with alternate spreads when there are any. */
 export interface V1Spread {
   /** Line identifier, as used by the V1 line routes. */
   line_id?: number;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
@@ -3339,11 +3357,17 @@ export interface V1Spread {
   point_spread_home?: number;
   /** Signed change in home-side spread handicap from the preceding stored update. */
   point_spread_home_delta?: number;
-  /** Odds offered on the away-side spread. */
+  /**
+   * The price of the away team's spread. `0.0001` means that it is closed, even if the spread
+   * still shows a number.
+   */
   point_spread_away_money?: number | string;
   /** Signed change in odds offered on the away-side spread from the preceding stored update. */
   point_spread_away_money_delta?: number;
-  /** Odds offered on the home-side spread. */
+  /**
+   * The price of the home team's spread. `0.0001` means that it is closed, even if the spread
+   * still shows a number.
+   */
   point_spread_home_money?: number | string;
   /** Signed change in odds offered on the home-side spread from the preceding stored update. */
   point_spread_home_money_delta?: number;
@@ -3363,11 +3387,11 @@ export interface V1Spread {
   extended_spreads_fingerprint?: string | null;
 }
 
-/** Legacy total odds update, including alternate totals when present. */
+/** A total in V1 format, with alternate totals when there are any. */
 export interface V1Total {
   /** Line identifier, as used by the V1 line routes. */
   line_id?: number;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
@@ -3381,11 +3405,17 @@ export interface V1Total {
   total_under?: number;
   /** Signed change in under-side total threshold from the preceding stored update. */
   total_under_delta?: number;
-  /** Odds offered on the over side. */
+  /**
+   * The price of the over. `0.0001` means that it is closed, even if the total still shows a
+   * number.
+   */
   total_over_money?: number | string;
   /** Signed change in odds offered on the over side from the preceding stored update. */
   total_over_money_delta?: number;
-  /** Odds offered on the under side. */
+  /**
+   * The price of the under. `0.0001` means that it is closed, even if the total still shows a
+   * number.
+   */
   total_under_money?: number | string;
   /** Signed change in odds offered on the under side from the preceding stored update. */
   total_under_money_delta?: number;
@@ -3409,7 +3439,7 @@ export interface V1Total {
 export interface V1LineTeam {
   /** Team identifier returned by the team and roster endpoints. */
   team_id?: number;
-  /** Normalized team identifier used to join team metadata across sportsbooks. */
+  /** The team's ID in `teams_normalized`. It is the same for every sportsbook. */
   team_normalized_id?: number;
   /** Team or competitor display name. */
   name?: string;
@@ -3419,9 +3449,9 @@ export interface V1LineTeam {
   is_away?: boolean;
 }
 
-/** Legacy sportsbook line with period-specific prices. */
+/** One sportsbook's line in V1 format. */
 export interface V1Line {
-  /** Legacy line identifier used by the V1 line-history routes. */
+  /** The line's ID in V1, for the V1 line history routes. */
   line_id?: number;
   /**
    * Moneyline quotes for this period. `null` when the API can't confirm which team a price belongs
@@ -3448,7 +3478,7 @@ export interface V1Line {
   period_description?: string;
 }
 
-/** Legacy lines grouped into full-game, period and live-period segments. */
+/** V1 lines by period: the full game, its parts, and in play. */
 export interface V1LinePeriods {
   /** Full game sportsbook lines; omitted when that segment has no data. */
   period_full_game?: V1Line;
@@ -3480,7 +3510,7 @@ export interface V1LinePeriods {
   period_live_fourth_period?: V1Line;
 }
 
-/** Legacy event representation with teams, score and line-based odds. */
+/** An event in V1 format, with teams, score, and lines. */
 export interface V1Event {
   /**
    * Navigation URLs keyed by affiliate ID (as a string). Each URL is the event's page on that
@@ -3494,11 +3524,11 @@ export interface V1Event {
    * an event-page URL.
    */
   affiliate_deep_link_types?: Record<string, "catalog" | (string & {})>;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /**
-   * Legacy event UUID used for ordering and cursor-based requests; distinct from the canonical
-   * event_id.
+   * An older ID of the event. Only the V1 schedule uses it, for paging (`last_event_uuid`). In all
+   * other requests, send `event_id`.
    */
   event_uuid?: string;
   /** Sport identifier returned by the sports directory. */
@@ -3513,7 +3543,7 @@ export interface V1Event {
   score?: Score;
   /** Teams or individual competitors associated with the event or line. */
   teams?: V1EventTeam[];
-  /** Normalized team or competitor metadata for joining across sportsbooks. */
+  /** The event's teams or competitors. Their IDs are the same for every sportsbook. */
   teams_normalized?: TeamNormalized[];
   /** Season, competition and scheduled-event metadata. */
   schedule?: Schedule;
@@ -3527,7 +3557,7 @@ export interface V1Event {
   pitcher_home?: Pitcher;
 }
 
-/** Legacy event listing or delta response. */
+/** Events in V1 format, from a list or a request for changes. */
 export interface V1EventsResponse {
   /** Response metadata, including continuation or snapshot information when available. */
   meta?: DeltaMeta;
@@ -3643,7 +3673,7 @@ export interface TotalHistoryResponse {
 export interface V1TeamTotal {
   /** Line identifier, as used by the V1 line routes. */
   line_id?: number;
-  /** Canonical event identifier; preserve the exact string in subsequent requests. */
+  /** The event's ID. Send it unchanged in other requests. */
   event_id?: string;
   /** Sport identifier returned by the sports directory. */
   sport_id?: number;
@@ -3657,11 +3687,17 @@ export interface V1TeamTotal {
   total_under?: number;
   /** Signed change in under-side total threshold from the preceding stored update. */
   total_under_delta?: number;
-  /** Odds offered on the over side. */
+  /**
+   * The price of the over. `0.0001` means that it is closed, even if the total still shows a
+   * number.
+   */
   total_over_money?: number | string;
   /** Signed change in odds offered on the over side from the preceding stored update. */
   total_over_money_delta?: number;
-  /** Odds offered on the under side. */
+  /**
+   * The price of the under. `0.0001` means that it is closed, even if the total still shows a
+   * number.
+   */
   total_under_money?: number | string;
   /** Signed change in odds offered on the under side from the preceding stored update. */
   total_under_money_delta?: number;
