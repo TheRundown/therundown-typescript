@@ -35,7 +35,7 @@ import type {
 } from "../params.js";
 
 /**
- * Derived odds views: best price, consensus, dislocations, steamers, outliers, sample showcase and
+ * Best prices, consensus, +EV (positive expected value), steamers, outliers, sample odds and
  * same-book parlay prices.
  *
  * Reach it as `client.odds`.
@@ -331,13 +331,14 @@ export class Odds extends APIResource {
   }
 
   /**
-   * Get cross-venue dislocations.
+   * Get +EV (positive expected value) prices by event ID.
    *
-   * Finds prices of one game that pay more than the fair value, before the start. It looks at
-   * exchanges such as Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Fanatics
-   * Markets, Matchbook, and Onyx Odds, or at sportsbooks if you set `venue_type`. The [fair
-   * value](https://docs.therundown.io/guides/fair-value-consensus) is the average of several
-   * sportsbooks without their margin. The largest difference comes first.
+   * Pass `event_id` in the query to compare the prices for one game. A price has
+   * [+EV](https://docs.therundown.io/guides/plus-ev) when it pays more than the [fair
+   * odds](https://docs.therundown.io/guides/fair-value-consensus). The API ranks prices by
+   * probability edge unless you set `sort=ev` for expected return or `sort=profit` for estimated
+   * profit in dollars. Set `venue_type=sportsbook` for sportsbooks or `venue_type=all` to include
+   * them alongside exchanges.
    *
    * `GET /api/v2/odds/dislocations`
    *
@@ -376,13 +377,14 @@ export class Odds extends APIResource {
   }
 
   /**
-   * Get event cross-venue dislocations.
+   * Get +EV (positive expected value) prices for one event.
    *
-   * Finds prices of one game that pay more than the fair value, before the start. It looks at
-   * exchanges such as Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Fanatics
-   * Markets, Matchbook, and Onyx Odds, or at sportsbooks if you set `venue_type`. The [fair
-   * value](https://docs.therundown.io/guides/fair-value-consensus) is the average of several
-   * sportsbooks without their margin. The largest difference comes first.
+   * Pass `eventID` in the path. You get the same +EV prices as a [request with `event_id` in the
+   * query](https://docs.therundown.io/api-reference/generated/v2-odds/get-ev). A price has
+   * [+EV](https://docs.therundown.io/guides/plus-ev) when it pays more than the [fair
+   * odds](https://docs.therundown.io/guides/fair-value-consensus). The API ranks prices by
+   * probability edge unless you set `sort=ev` for expected return or `sort=profit` for estimated
+   * profit in dollars.
    *
    * `GET /api/v2/events/{eventID}/odds/dislocations`
    *
@@ -422,13 +424,14 @@ export class Odds extends APIResource {
   }
 
   /**
-   * Get cross-venue dislocations by sport and date.
+   * Get +EV (positive expected value) prices by sport and date.
    *
-   * Finds prices that pay more than the fair value, in all games of a sport on one day, before
-   * their start. It looks at exchanges such as Kalshi, Polymarket, Polymarket US, Novig, ProphetX,
-   * Gemini, Fanatics Markets, Matchbook, and Onyx Odds, or at sportsbooks if you set `venue_type`.
-   * The [fair value](https://docs.therundown.io/guides/fair-value-consensus) is the average of
-   * several sportsbooks without their margin.
+   * Compare prematch prices for all games on one date. Set `offset` to choose when the day starts.
+   * A price has [+EV](https://docs.therundown.io/guides/plus-ev) when it pays more than the [fair
+   * odds](https://docs.therundown.io/guides/fair-value-consensus). The API ranks prices by
+   * probability edge unless you set `sort=ev` for expected return or `sort=profit` for estimated
+   * profit in dollars. Set `venue_type=sportsbook` for sportsbooks or `venue_type=all` to include
+   * them alongside exchanges.
    *
    * `GET /api/v2/sports/{sportID}/odds/dislocations/{date}`
    *
