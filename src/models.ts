@@ -1818,7 +1818,7 @@ export interface BulkConsensusResponse {
   consensus?: ConsensusMarket[] | null;
 }
 
-/** Ranked positive-edge price dislocation compared against fair-value sportsbook consensus. */
+/** A +EV price compared with the fair odds from independent sportsbooks. */
 export interface DislocationRow {
   /** TheRundown event identifier. */
   event_id?: string;
@@ -1840,7 +1840,7 @@ export interface DislocationRow {
    * for that.
    */
   side?: string;
-  /** Participant identifier for the dislocated side. */
+  /** Participant identifier for the selected side. */
   participant_id?: number;
   /**
    * Numeric participant type, when present: `1` team, `2` player, `3` result (such as Over or
@@ -1878,7 +1878,7 @@ export interface DislocationRow {
   dislocation_bps?: number;
   /** Expected value percentage relative to fair_probability. */
   ev_pct?: number;
-  /** Full Kelly staking fraction for the dislocation. */
+  /** Full Kelly fraction for this price. */
   kelly_fraction?: number;
   /**
    * USD size the exchange reports for this price. What it measures depends on the venue, as listed
@@ -1914,11 +1914,11 @@ export interface DislocationRow {
   updated_at?: string;
 }
 
-/** Cross-venue dislocations response. */
+/** +EV prices and result metadata. */
 export interface DislocationsResponse {
   /** Response source, freshness, result count and diagnostic metadata. */
   meta?: OddsDiscoveryMeta;
-  /** Ranked positive-edge dislocation rows. */
+  /** Ranked +EV prices. */
   dislocations?: DislocationRow[];
 }
 
@@ -1956,7 +1956,7 @@ export interface OddsSampleResponse {
   closing?: Record<string, unknown>;
   /** Sample fair-value sportsbook consensus with exchange cross-checks (Ultra+). */
   consensus?: Record<string, unknown>;
-  /** Sample ranked positive-edge cross-venue dislocation rows (Ultra+). */
+  /** Fixed example of +EV prices. The sample is free with any valid API key. */
   dislocations?: DislocationRow[];
 }
 

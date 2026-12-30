@@ -139,6 +139,16 @@ console.log(response.headers.get("content-type")); // every header is available
 
 Response fields are optional in the types because the API leaves out fields that have no value. Prices are `number | string`: the `oddsFormat` parameter decides which.
 
+## +EV (positive expected value)
+
+Compare a prematch price with fair odds estimated from independent sportsbooks. These calls require an Ultra plan or higher.
+
+- Use `client.odds.dislocations` for an event ID in the query.
+- Use `client.odds.dislocationsForEvent` for an event ID in the path.
+- Use `client.odds.dislocationsByDate` to scan a sport on one date.
+
+The API returns the estimated percentage return in `ev_pct` and the difference between fair and implied probability in `dislocation_bps` (basis points). The method names and the `dislocations` response field stay the same.
+
 ## Pagination
 
 Endpoints that page have an `...All` method that returns an async iterator and fetches pages as you go:

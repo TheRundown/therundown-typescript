@@ -32,7 +32,7 @@ These changes are in the types only. TypeScript reports the places in your code:
 - `onResumeFailed` on the multiplexed stream, with `ResumeFailure`: it tells you when the stream gave up on replaying the plays a `plays` subscription missed, with the subscription's id and the positions the replay started from. It is called once the subscription is live again, so a catch-up from REST can start then.
 - `resync_hint` is now typed: `ResyncHintFrame` on the multiplexed stream and `ResyncHintMessage` on the markets stream. Before, it arrived untyped.
 - `client.markets.historyAll` reads an event's whole price history page by page, and `client.markets.history` takes a `cursor`.
-- `client.odds.dislocations`, `client.odds.dislocationsForEvent` and `client.odds.dislocationsByDate` for price differences between sportsbooks and exchanges, and `client.odds.sample` for the free sample.
+- `client.odds.dislocations`, `client.odds.dislocationsForEvent` and `client.odds.dislocationsByDate` for +EV (positive expected value) prices, and `client.odds.sample` for the free sample.
 - `client.v1.lines.moneyline`, `spread` and `total` read a line's history page by page: they take `limit` and `cursor`, and the responses have `meta`. While `meta.has_more` is true, call again with `cursor` set to `meta.next_cursor`.
 - `meta` of a stream message has `timestamp_ms`: when the server published it, in Unix milliseconds. Compare it with your clock to see whether your program keeps up.
 - `AvailableMarket` has `book_count`: with `includeCounts`, the number of sportsbooks that price the market, from `client.markets.available` and `availableByDate`.
